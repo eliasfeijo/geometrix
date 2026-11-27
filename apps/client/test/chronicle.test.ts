@@ -9,7 +9,12 @@ import {
   type TeamEvent,
 } from "@geometrix/sim";
 import { describe, expect, it } from "vitest";
-import { narrate, plainText, variant } from "../src/chronicle/narrate.ts";
+import {
+  battleDetail,
+  narrate,
+  plainText,
+  variant,
+} from "../src/chronicle/narrate.ts";
 import { TEMPLATES } from "../src/chronicle/templates.ts";
 import { CHRONICLE_KEEP, GameStore } from "../src/store.ts";
 import { encounterWorld, testWorld, welcomeOf } from "./helpers.ts";
@@ -209,6 +214,46 @@ describe("narrate (spec K-3, D17)", () => {
         expect(line).toContain("andarilho");
       }
     }
+  });
+
+  it("adds a battle's size and load to the end's best moments", () => {
+    const ended: EventBody = {
+      type: "battleEnded",
+      battle: 20,
+      reason: "won",
+      winner: { side: 0, team: 0 },
+      sideTeams: [0, 1, null],
+      survivors: [ref(1, "square")],
+      loot: [
+        { creep: ref(1, "square"), taken: stock(100, 4) },
+        { creep: ref(2, "square"), taken: stock(20, 0) },
+      ],
+      spoils: [77],
+      entered: 6,
+      spoiled: stock(0, 3),
+      x: 3,
+      y: 4,
+    };
+    const detail = (body: EventBody) =>
+      battleDetail({ ...body, tick: 0, index: 0 });
+    expect(detail(ended)).toBe(
+      "6 combatentes, com andarilhos · o vencedor levou 120 matéria e 4 cristal · em despojos: 3 cristal",
+    );
+    expect(detail({ ...ended, winner: { side: 2, team: null } })).toContain(
+      "os andarilhos levaram 120 matéria",
+    );
+    expect(
+      detail({
+        ...ended,
+        reason: "idle",
+        winner: null,
+        sideTeams: [0, 1],
+        loot: [],
+        spoiled: stock(0, 0),
+        entered: 2,
+      }),
+    ).toBe("2 combatentes");
+    expect(detail(bodies("square")[0]!)).toBeNull();
   });
 
   it("picks the variant by (tick × 7919 + index) mod n", () => {

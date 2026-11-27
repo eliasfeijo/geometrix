@@ -544,6 +544,9 @@ with the 20 px area); the red sword of the hostile sign and the red "in battle" 
 
 ## F7 — Soak and playtest
 
+- [x] **The best moments say a battle's size and load** (added by the owner, 2026-11-27, after E-min's checkpoint C1:
+  GDD 01 "The moments on the end screen", E-min spec D9 revised; "recheio de info interessante é sempre bem vinda").
+  Client only, from the `battleEnded` event the highlight holds
 - [ ] The soak on the new default world, with a restart during a hold
 - [ ] `geo net` on the new default world (moved from F5)
 - [ ] The PLAYTEST R groups (spec §8)

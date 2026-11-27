@@ -4,7 +4,7 @@
 
 import type { EndSummary } from "@geometrix/sim";
 import { useGame } from "./context.ts";
-import { narrate, plainText } from "./chronicle/narrate.ts";
+import { battleDetail, narrate, plainText } from "./chronicle/narrate.ts";
 import { durationWords, teamName, worldClock } from "./format.ts";
 import { endHow, realSeconds, resultHeadline } from "./match-end.ts";
 
@@ -94,6 +94,9 @@ function EndScreen(props: {
                 <li key={`${event.tick}.${event.index}`}>
                   <span class="muted small">{clock(event.tick)}</span>{" "}
                   {plainText(narrate(event))}
+                  {battleDetail(event) !== null && (
+                    <div class="muted small">{battleDetail(event)}</div>
+                  )}
                 </li>
               ))}
             </ul>

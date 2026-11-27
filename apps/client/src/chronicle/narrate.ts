@@ -176,6 +176,37 @@ function template(event: TeamEvent): {
   }
 }
 
+/**
+ * What a battle among the end's best moments adds to its sentence (GDD 01
+ * "The moments on the end screen"): how many entered it, whether wanderers
+ * were in it, what the winners took and what was left as spoils.
+ */
+export function battleDetail(event: TeamEvent): string | null {
+  if (event.type !== "battleEnded") return null;
+  const taken = event.loot.reduce(
+    (sum, l) => ({
+      materia: sum.materia + l.taken.materia,
+      cristal: sum.cristal + l.taken.cristal,
+    }),
+    zero,
+  );
+  const wanderers = event.sideTeams.includes(null);
+  const parts = [
+    `${event.entered} combatentes${wanderers ? ", com andarilhos" : ""}`,
+  ];
+  if (taken.materia + taken.cristal > 0) {
+    const who =
+      event.winner?.team === null
+        ? "os andarilhos levaram"
+        : "o vencedor levou";
+    parts.push(`${who} ${stockText(taken)}`);
+  }
+  if (event.spoiled.materia + event.spoiled.cristal > 0) {
+    parts.push(`em despojos: ${stockText(event.spoiled)}`);
+  }
+  return parts.join(" · ");
+}
+
 const zero: Stock = { materia: 0, cristal: 0 };
 
 /** The sentence of an event, as segments; a placeholder left over stays as is. */
