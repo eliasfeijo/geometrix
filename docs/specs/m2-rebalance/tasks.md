@@ -547,10 +547,36 @@ with the 20 px area); the red sword of the hostile sign and the red "in battle" 
 - [x] **The best moments say a battle's size and load** (added by the owner, 2026-11-27, after E-min's checkpoint C1:
   GDD 01 "The moments on the end screen", E-min spec D9 revised; "recheio de info interessante é sempre bem vinda").
   Client only, from the `battleEnded` event the highlight holds
-- [ ] The soak on the new default world, with a restart during a hold
-- [ ] `geo net` on the new default world (moved from F5)
+- [x] The soak on the new default world, with a restart during a hold
+- [x] `geo net` on the new default world (moved from F5)
 - [ ] The PLAYTEST R groups (spec §8)
 - [ ] **Checkpoint C3:** the owner's sessions; the hypothesis questions; the ×N chosen
+
+### F7 record (2026-11-27)
+
+**The best moments** (`apps/client`): `battleDetail` in `chronicle/narrate.ts`, a second line under a battle on the end
+screen. Client only; nothing in `sim`, `junction`, `battle`, the protocol or the versions changed.
+
+**The soak** now also checks a restart during a hold: the headless clients keep the `battleHold` messages, each
+interruption records which battles they were told were held, and the run fails when no interruption lands in a hold.
+One run (seed 42, ×360, 2.7 min, port 8083, `SIM_VERSION` 15): OK. All 6 interruptions landed in a hold (5 kills and
+the SIGTERM); every battle a kill cut through went on; the replay and the battle logs give the same hashes; the
+clients' views, chronicles and summaries match; the clock ran out (a draw at 120 real minutes at ×8). 33 battles;
+memory at most 225 MB; median loop speed 100%.
+
+**`geo net --seed 42 --days 3`** on the new default world (the whole match, 16 world hours): 202 B/s per client
+(target ≤ 2,048), 111.1 µs of view and diff per send for 2 teams (≤ 250; 91.4 + 19.7 of hash), battle frames
+5,539 B/s in the worst battle (≤ 16,384), 0 divergences in 115,200 checks. 39 creeps at the peak.
+
+**Tick cost:** `geo sim --seed 42` takes 4.0 and 4.1 s for 57,600 ticks with the report, at most ~71 µs per world
+tick (F3 measured 65–78 µs with both teams near the cap). The parked `roadTarget` cache stays parked.
+
+**Interpretations to validate at C3:**
+
+1. A battle's size is how many ever entered it (`entered`, wanderers included), not each side's count ("3 contra 2"
+   in E-min's D10 example): the event does not hold the sides' entrants, and adding them would change the `sim`.
+2. The load is two parts: what the winners took, and what was left as spoils on the map. A part that is zero is not
+   said. It is a second line under the moment's sentence, only on the end screen (not in the chronicle).
 
 ## F8 — The final balance pass (after K's merge)
 

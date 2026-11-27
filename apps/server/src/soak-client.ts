@@ -70,6 +70,7 @@ export class SoakClient {
   private readonly perSecond = new Map<number, number>();
   private current: TeamView | null = null;
   private events: TeamEvent[] = [];
+  private readonly holds = new Set<number>();
   readonly report: SoakClientReport;
 
   constructor(options: SoakClientOptions) {
@@ -106,6 +107,14 @@ export class SoakClient {
     return this.events;
   }
 
+  /**
+   * The battles the server holds now (R plan section 6), as this client was
+   * told. Dropped when a socket opens: the holds are sent again (R F5).
+   */
+  get held(): readonly number[] {
+    return [...this.holds];
+  }
+
   /** A short drop on the client's side: close and reconnect (spec C-4). */
   drop(): void {
     this.socket?.terminate();
@@ -131,7 +140,10 @@ export class SoakClient {
     const socket = new WebSocket(`${base}/ws?token=${token}${resume}`);
     this.socket = socket;
     let opened = false;
-    socket.on("open", () => (opened = true));
+    socket.on("open", () => {
+      opened = true;
+      this.holds.clear();
+    });
     socket.on("message", (data) => {
       if (this.socket === socket) this.received(String(data));
     });
@@ -201,6 +213,9 @@ export class SoakClient {
         break;
       }
       case "battleHold":
+        if (message.state === null) this.holds.delete(message.battleId);
+        else this.holds.add(message.battleId);
+        break;
       case "ack":
       case "reject":
         break;
