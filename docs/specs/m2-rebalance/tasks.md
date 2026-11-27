@@ -549,7 +549,7 @@ with the 20 px area); the red sword of the hostile sign and the red "in battle" 
   Client only, from the `battleEnded` event the highlight holds
 - [x] The soak on the new default world, with a restart during a hold
 - [x] `geo net` on the new default world (moved from F5)
-- [ ] The PLAYTEST R groups (spec §8)
+- [x] The PLAYTEST R groups (spec §8)
 - [ ] **Checkpoint C3:** the owner's sessions; the hypothesis questions; the ×N chosen
 
 ### F7 record (2026-11-27)
