@@ -20,5 +20,7 @@ export * from "./delta.ts";
  * difficulty on join and world creation, battlePause and battleHold (M2 R).
  * 9: the world's result and summary in the delta, the team's vote and the
  * teams that left it, rejectConcede and the result in the lobby (M2 E-min).
+ * 10: the dodge battle input and the participants' kits in the battle view
+ * and its frames (M2 kits).
  */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;

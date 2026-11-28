@@ -42,7 +42,12 @@ export type BattleSent = {
 };
 
 const KINDS = {
-  participants: { carry: "value", kit: "value" },
+  participants: {
+    carry: "value",
+    // The kits' bar, guard, stun and cooldowns (kits plan section 9): compared
+    // by value, so a held bar sends a change every tick for its holder only.
+    kit: "value",
+  },
   projectiles: {},
   piles: {},
 } satisfies Record<"participants" | "projectiles" | "piles", FieldKinds>;
