@@ -3,7 +3,9 @@
 How to run a geometrix playtest session. The earlier sessions (M1 readability, the M1.5 fog, the M2 encounter, the
 lab groups 1–6 and 8) are done; their scripts are summarized below, and their findings live in each slice's
 `tasks.md`. The junction groups J1–J5 were played freely at slice D's checkpoint C2 (2026-11-25; J6 left to P).
-**Pending:** the rebalance groups R1–R5 (checkpoint C3) and lab group 7 (the movement options).
+The rebalance groups (checkpoint C3) were played on 2026-11-28 (R4 and R5 skipped by the owner; findings in R's
+[F7 record](specs/m2-rebalance/tasks.md)).
+**Pending:** lab group 7 (the movement options).
 **Next:** the friends' playtest (slice P, [ROADMAP](ROADMAP.md)), whose script is written in P's spec.
 
 The game's interface is in Portuguese; the labels below are quoted as they appear on screen, with a gloss.
@@ -277,7 +279,7 @@ Q4 Did the marks lead you to the moments that mattered?
 Q5 The new sentences (the first blood, a team leaving, the vote, the world's end): is the tone right?
 ```
 
-## The rebalance (checkpoint C3)
+## The rebalance (checkpoint C3) — played 2026-11-28
 
 Slice R's sessions ([spec §8](specs/m2-rebalance/spec.md)): did 2 hours feel like a match, can a team rebuild, does
 help arrive, can the player read what is coming, and which ×N. The default params are the 2-hour world at **×8** (no

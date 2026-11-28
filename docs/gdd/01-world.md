@@ -72,7 +72,8 @@
     ([08](08-chronicle-chat-and-console.md)).
   - **The moments on the end screen** (owner, 2026-11-27, E-min checkpoint C1): a battle among them says more than
     who won, such as its size and load ("recheio de info interessante é sempre bem vinda"; built in R's F7, wording checked at C3). They stay
-    ordered by importance, not by time, shown clearly as the match's **best moments**.
+    ordered by importance, not by time, shown clearly as the match's **best moments**. The creeps' names in them are
+    in their team's color, as on the map (owner, R's checkpoint C3, 2026-11-28).
 - **The pace of the friends' playtest** (owner, R and E-min design round, 2026-11-25; slice R): a match lasts **about
   2 real hours**, from the start to the clock. It gets there with a **shorter world at a moderate ×N** (around ×6 to
   ×12), not with a higher ×N on the 72-hour world: the duration, costs, production, regeneration and the wanderers
@@ -95,6 +96,11 @@
   (numbers provisional).
 
 ## Proposal
+
+### A battle's size per team in the best moments
+The owner at R's checkpoint C3 (2026-11-28): "em vez de mostrar \"10 combatentes\", poderia mostrar a quantidade de
+combatentes de cada time com sua cor, além do total". Not picked for C3's closing: the battle's highlight holds only
+the total, so it needs a `sim` change.
 
 ### Time as a parameter
 - Every duration (gathering, production, siege, the whole match) is a **balancing parameter** in data, never a

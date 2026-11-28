@@ -1,6 +1,6 @@
 # M2 tasks — Rebalance and pace
 
-**Status:** F0, F1 and F2 done (2026-11-25), F3 and F5 done (2026-11-26), F4 and F6 done (2026-11-27); next F7, after E-min's F4, (see "Running the phases"). Branches `m2/rebalance-f<n>-<slug>` (skill `commit`).
+**Status:** F0, F1 and F2 done (2026-11-25), F3 and F5 done (2026-11-26), F4 and F6 done (2026-11-27), F7 done with C3 (2026-11-28); next F8, after K's merge (see "Running the phases"). Branches `m2/rebalance-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## Running the phases: waves, lanes and models
@@ -550,7 +550,7 @@ with the 20 px area); the red sword of the hostile sign and the red "in battle" 
 - [x] The soak on the new default world, with a restart during a hold
 - [x] `geo net` on the new default world (moved from F5)
 - [x] The PLAYTEST R groups (spec §8)
-- [ ] **Checkpoint C3:** the owner's sessions; the hypothesis questions; the ×N chosen
+- [x] **Checkpoint C3:** the owner's sessions; the hypothesis questions; the ×N chosen
 
 ### F7 record (2026-11-27)
 
@@ -608,7 +608,7 @@ worktree (the F7 lane stopped after the tasks above; its context is this record)
   terminal: `cd /mnt/c/Users/Elias/workspace/geometrix && scripts/merge-phase.sh m2/rebalance-f7-soak-playtest
   ~/workspace/geometrix/r-f7-merge.txt --cleanup`. Do not merge or push yourself.
 
-### C3 (in progress)
+### C3 (2026-11-28)
 
 **R1, first run** (2026-11-28, ×8, hard bot, seed 42, Blue; with the script's early rush): Blue won by elimination at
 00:50 of the world (6:20 real). The owner gathered all 6 creeps near the bot's core and won dominating a circle: "A
@@ -670,6 +670,26 @@ without a human at ×N, the opening hold's purpose) stays open.
   triangle against a wanderer, they clicked it after the countdown, the creep was released, and the battle ran on the
   world clock and ended in 1 second. In battle the drop has no button, only **Q** (the screen's help line); the
   world's panel calls the release "Liberar".
+
+**The fixes at the closing** (owner's pick, 2026-11-28; client only, no version bump):
+
+- The battle roster says **"Liberar"** and **"Dominar"** (was "soltar", "dominar"), and the played participant has a
+  **"Largar carga"** button beside the Q key.
+- The creeps' names in **"Melhores momentos"** are in their team's color, as on the map.
+- Not picked, kept for later: the battle's size per team (GDD 01's proposal; needs the `sim`).
+
+`npm run check` green (3,146 tests). **Not seen in a browser:** the new buttons and the colored names. To validate:
+"Largar carga" is disabled with no load, on the world clock and while the battle is held.
+
+**What C3 leaves open:**
+
+- The longest match played was ~31 real minutes: **no human has played the whole 2 hours**.
+- The bots need tuning (GDD 07). Not played: easy (R4), ×6 and ×12 (R5).
+- Regrouping after the leader dies (G's squads, spec D3) and the silent 5-minute domination timeout (G spec D6 ends
+  it).
+- "Seguir…" disabled for a while in R1, not explained.
+- Finding a wanderer to fight can take a long walk (R2).
+- Not answered: what "ele me ajudou a reagrupar" meant in R1's Q4.
 
 ## F8 — The final balance pass (after K's merge)
 
