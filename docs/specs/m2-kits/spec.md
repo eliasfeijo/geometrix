@@ -123,6 +123,7 @@ Format: *When [trigger], the system shall [response].* "Ready" means the kit is 
   shall not turn the creep. The cooldown starts at once (D6).
 - **DG-2** While the dash moves the creep, projectiles and melee hits shall pass it by: it is untouchable.
 - **DG-3** The dodge shall reset the bar, end the square's charge and drop the triangle's guard (D6).
+  A Space still held starts over at once: the bar fills again and the charge has its full time (owner, 2026-11-28).
 - **DG-4** A dash onto an exit cell counts towards the escape like walking onto it (lab F-1).
 - **DG-5** The load shall stretch the dodge's cooldown in proportion to the occupied fraction of capacity, up to the
   params' maximum with a full purse; the distance does not change (D7).
@@ -139,6 +140,8 @@ Format: *When [trigger], the system shall [response].* "Ready" means the kit is 
   against it, with the bar's charge (D4).
 - **SQ-5** The charge shall have no cooldown of its own: after a strike, the attack's cooldown starts, and the bar
   and the charge come back with it (D5).
+  After the collision's strike the hold is spent: a release before the bar fills again does nothing (owner,
+  2026-11-28).
 - **SQ-6** A strike with at least half the bar on a guarding triangle shall break its guard (D13).
 
 ### ▲ The triangle: frontal guard (`battle`)

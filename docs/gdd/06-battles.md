@@ -127,6 +127,10 @@
   - **the micro-stun stops movement only** (walking, the dodge, the charge); a new stun keeps the longer remaining
     time, never the sum;
   - **breaking the guard:** a square's strike with at least half the bar drops it; a weaker strike only hits.
+- **A hold interrupted** (owner, 2026-11-28, K's F2): after the charge's collision strikes, **the hold is spent**:
+  releasing Space during the attack's cooldown does nothing (held on, the bar and the charge come back when it ends).
+  **After a dodge with Space held, the hold starts over** on the same press: the bar fills again and the charge has
+  its full time.
 - **The kits' second round** (owner, 2026-11-28, before K's F1; [kits spec](../specs/m2-kits/spec.md) D21–D24;
   numbers provisional, in the params; both validated at K1 against today's rule):
   - **▲ the lance:** the triangle's basic attack becomes an **instant blow, with no projectile, on the first enemy in
