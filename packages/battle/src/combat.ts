@@ -185,6 +185,9 @@ export function attack(
       // The cell it is born on is the first of its range.
       cellsLeft: kit.range - 1,
       damage,
+      cellsPerSecond: kit.projectileCellsPerSecond,
+      range: kit.range,
+      fan: false,
     });
   }
 }
@@ -195,8 +198,9 @@ export function attack(
  * gains points at its speed and enters the next cells, checking each. It hits
  * the first enemy it finds, vanishes into rock or off the grid, and vanishes
  * when it would go past its range: it stays on its last cell as long as on
- * any other. A guarding triangle that meets it face to face blocks it
- * (kits spec TR-2). A shot that vanishes without a hit says so (`missed`, spec
+ * any other. A guarding triangle that meets it face to face turns a basic
+ * shot around, and blocks a fan's or any with the reflection at 0 (kits spec
+ * TR-2, TR-5). A shot that vanishes without a hit says so (`missed`, spec
  * L-8), from the last cell it was on.
  */
 export function moveProjectiles(
@@ -206,15 +210,38 @@ export function moveProjectiles(
 ): void {
   const spent = new Set<Projectile>();
   for (const projectile of state.projectiles) {
+    // Whether the shot is over: on a body, or blocked by a guard. One turned
+    // around flies on.
     const hit = (): boolean => {
       const target = enemyAt(state, projectile.cell, projectile.side);
       if (target === undefined) return false;
       if (target.kit.guard && target.facing === opposite(projectile.dir)) {
+        const { reflectPermille } = state.params.kits.guard;
+        const from = refById(state, projectile.owner);
+        if (!projectile.fan && reflectPermille > 0) {
+          // The triangle's shot now, from where it stands, with its full
+          // range ahead and its own speed (TR-5, plan P12).
+          projectile.dir = opposite(projectile.dir);
+          projectile.side = target.side;
+          projectile.owner = target.id;
+          projectile.damage = Math.floor(
+            (projectile.damage * reflectPermille) / 1000,
+          );
+          projectile.cellsLeft = projectile.range;
+          emit(log, {
+            type: "reflected",
+            participant: participantRef(target),
+            from,
+            cell: target.cell,
+            dir: projectile.dir,
+          });
+          return false;
+        }
         // Stopped on the guard: no hit, so no damage and no clock reset.
         emit(log, {
           type: "blocked",
           participant: participantRef(target),
-          from: refById(state, projectile.owner),
+          from,
           cell: target.cell,
         });
         return true;
@@ -230,11 +257,7 @@ export function moveProjectiles(
       spent.add(projectile);
       continue;
     }
-    const owner = refById(state, projectile.owner);
-    projectile.points += pointsPerTick(
-      state.params,
-      state.params.dna[owner.dna].projectileCellsPerSecond,
-    );
+    projectile.points += pointsPerTick(state.params, projectile.cellsPerSecond);
     while (projectile.points >= CELL_COST) {
       projectile.points -= CELL_COST;
       const next = neighbor(state.arena, projectile.cell, projectile.dir);
@@ -242,7 +265,7 @@ export function moveProjectiles(
         spent.add(projectile);
         emit(log, {
           type: "missed",
-          by: owner,
+          by: refById(state, projectile.owner),
           cell: projectile.cell,
           dir: projectile.dir,
         });

@@ -84,7 +84,7 @@ Interpretations, to validate in the playtest:
       P7); the basic shot on release (TR-3); its cooldown (TR-4); the dodge drops it
 - [x] Blocking face to face, the fan's too; the flank and the back hit; a blocked shot is not damage (TR-2)
 - [x] Breaking the guard at half a bar (SQ-6, D13)
-- [ ] The reflection: the basic shot turns with the triangle's side, the damage by `reflectPermille`, the full range and
+- [x] The reflection: the basic shot turns with the triangle's side, the damage by `reflectPermille`, the full range and
       its own speed; the fan only blocked; 0 only blocks (TR-2, TR-5, P12)
 - [ ] The lance: an instant hit up to its reach, past allies, stopped by rock; the shot with it off (TR-6, P13)
 - [ ] The fan: three lanes, the bar's range, the rock and the grid's edge, its cooldown and the basic one's (CI-1..CI-3)

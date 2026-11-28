@@ -125,8 +125,10 @@ function shootAtGuard(state: BattleState): BattleEvent[] {
 }
 
 describe("blocking (TR-2)", () => {
-  test("face to face, the shot stops with no damage", () => {
-    const state = duel("triangle", "circle");
+  test("with the reflection at 0, the shot stops with no damage", () => {
+    const state = duel("triangle", "circle", (p) => {
+      p.kits.guard.reflectPermille = 0;
+    });
     const events = shootAtGuard(state);
     expect(of(events, "blocked")).toHaveLength(1);
     expect(of(events, "hit")).toEqual([]);
@@ -178,5 +180,65 @@ describe("breaking the guard (SQ-6)", () => {
     expect(of(events, "hit")).toHaveLength(1);
     expect(of(events, "guardBroken")).toEqual([]);
     expect(one(state).kit.guard).toBe(true);
+  });
+});
+
+describe("the reflection (TR-2, TR-5)", () => {
+  test("the shot turns, as the triangle's, and hits the shooter", () => {
+    const state = duel("triangle", "circle", (p) => {
+      p.kits.guard.reflectPermille = 500;
+    });
+    run(state, 4, press(1));
+    const events = run(state, 20, tap(2));
+    expect(of(events, "reflected")).toMatchObject([{ dir: "right" }]);
+    expect(of(events, "hit")).toMatchObject([
+      { by: { id: 1 }, target: { id: 2 }, damage: 12 },
+    ]);
+  });
+
+  test("it takes the full range again and keeps its speed", () => {
+    const state = duel("triangle", "circle");
+    run(state, 4, press(1));
+    stepBattle(state, tap(2));
+    const { cellsPerSecond, range } = state.projectiles[0]!;
+    // The shooter steps out of the lane, so the shot flies on.
+    put(state, 2, 5, 0);
+    while (state.projectiles[0]?.side !== 0) run(state, 1);
+    expect(state.projectiles[0]).toMatchObject({
+      owner: 1,
+      dir: "right",
+      cellsPerSecond,
+      range,
+    });
+    const missed = of(run(state, 40), "missed");
+    // From (2, 3), six cells to the right.
+    expect(missed).toMatchObject([{ by: { id: 1 }, cell: 3 * 9 + 8 }]);
+  });
+
+  test("between two guards it turns again", () => {
+    const state = duel("triangle", "triangle", (p) => {
+      p.kits.lance.enabled = 0;
+    });
+    run(state, 4, [...press(1), ...press(2)]);
+    // A shot of the second triangle's already on its way to the first.
+    state.projectiles.push({
+      id: state.nextId++,
+      owner: 2,
+      side: 1,
+      cell: 3 * 9 + 4,
+      dir: "left",
+      points: 0,
+      cellsLeft: 3,
+      damage: 20,
+      cellsPerSecond: 10,
+      range: 4,
+      fan: false,
+    });
+    const events = run(state, 20);
+    expect(of(events, "reflected").slice(0, 2)).toMatchObject([
+      { participant: { id: 1 } },
+      { participant: { id: 2 } },
+    ]);
+    expect(of(events, "hit")).toEqual([]);
   });
 });

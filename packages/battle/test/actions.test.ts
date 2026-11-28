@@ -72,6 +72,9 @@ function projectile(
     points: 0,
     cellsLeft,
     damage: 20,
+    cellsPerSecond: 10,
+    range: 6,
+    fan: false,
   });
 }
 

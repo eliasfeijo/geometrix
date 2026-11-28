@@ -77,6 +77,17 @@ export type BattleEventBody =
       by: ParticipantRef;
     }
   | {
+      /**
+       * A guard turning a shot of `from` around (TR-5, D18): it now flies
+       * `dir` as `participant`'s.
+       */
+      type: "reflected";
+      participant: ParticipantRef;
+      from: ParticipantRef;
+      cell: number;
+      dir: Dir;
+    }
+  | {
       /** A dash starting (D18). */
       type: "dodge";
       participant: ParticipantRef;
