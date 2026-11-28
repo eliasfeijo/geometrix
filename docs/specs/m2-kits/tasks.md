@@ -8,13 +8,16 @@
 - [x] Design round with the owner (2026-11-25), recorded in GDD 02 and 06
 - [x] The kits' details answered by the owner (D3–D8) and the spec approved (2026-11-25), in GDD 02, 05, 06 and 07
 - [x] **Checkpoint:** the owner approves the plan (P1–P10) (2026-11-25)
+- [x] The owner's second round (2026-11-28): the seam for progression, the triangle's lance and the reflecting guard
+      (spec D21–D24, GDD 02 and 06)
+- [ ] **Checkpoint:** the owner approves the plan's amendment (P11–P14)
 
 ## F1 — The bar and the strike
 
 - [ ] The kits-off fixture: today's results (winner, ticks, each participant's outcome, HP and totals) for the
       `battle verify` seeds and a slice of the sweep, recorded before any rule changes, with its test (P6)
 - [ ] The `kits` params block in the schema, `params/battle.json` and the test params, with `checkConsistency` (§3)
-- [ ] `Participant.kit` in the state and the setup, the view's `kit` fields; `BATTLE_VERSION` 7; the fixed hashes
+- [ ] `Participant.kit` in the state and the setup, with the skill by id from the DNA and the rules branching on it (P11), the view's `kit` fields; `BATTLE_VERSION` 7; the fixed hashes
 - [ ] Stage 3a (`kits.ts`): the hold, the release, the tap window; with the kit off, Space as today (B-1, B-2)
 - [ ] The square's strike: damage and stun by the charge; the stun stops walking, keeps the longer (SQ-1, SQ-2, B-4)
 - [ ] The countdown with the hold (B-3); the kits' events so far (D18); the fixture green with every kit off
@@ -34,12 +37,16 @@
       P7); the basic shot on release (TR-3); its cooldown (TR-4); the dodge drops it
 - [ ] Blocking face to face, the fan's too; the flank and the back hit; a blocked shot is not damage (TR-2)
 - [ ] Breaking the guard at half a bar (SQ-6, D13)
+- [ ] The reflection: the basic shot turns with the triangle's side, the damage by `reflectPermille`, the full range and
+      its own speed; the fan only blocked; 0 only blocks (TR-2, TR-5, P12)
+- [ ] The lance: an instant hit up to its reach, past allies, stopped by rock; the shot with it off (TR-6, P13)
 - [ ] The fan: three lanes, the bar's range, the rock and the grid's edge, its cooldown and the basic one's (CI-1..CI-3)
 
 ## F4 — The gambits and the reports
 
 - [ ] The vocabulary: `charge`, `guard`, `fan`; possible only when ready (G-1); `dodge` with the dash (G-2)
 - [ ] The hold and the release by decisions (P2), with tests per action on text arenas
+- [ ] The lance's reach in `attack` and `meleeReach` (G-4, P13)
 - [ ] The presets (D16, G-3); the wanderers' marksman with the fan
 - [ ] `geo battle sweep --kits on,off` and `geo junction matrix --kits on,off`, with each kit's uses per battle (H-1,
       H-2, P9)
