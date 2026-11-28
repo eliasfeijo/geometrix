@@ -76,22 +76,25 @@ function barReady(participant: Participant): boolean {
 
 /**
  * What a blow of `participant` does: with the strike on, damage and stun by
- * the bar released this tick, a tap's values with none (spec SQ-2); else
- * `damage` alone.
+ * the bar released this tick, a tap's values with none (spec SQ-2), and with
+ * enough of it a guard broken (SQ-6); else `damage` alone.
  */
 export function blow(
   params: BattleParams,
   participant: Participant,
   damage: number,
-): { damage: number; stunTicks: number } {
+): { damage: number; stunTicks: number; breakGuard?: true } {
   const { skill, released } = participant.kit;
   if (skill !== "strike" || !skillEnabled(params, skill)) {
     return { damage, stunTicks: 0 };
   }
-  const { fullDamagePermille, tapStunMs, fullStunMs } = params.kits.strike;
+  const { fullDamagePermille, tapStunMs, fullStunMs, breakGuardPermille } =
+    params.kits.strike;
   const bar = barTicks(params, skill);
   const held = released ?? 0;
+  const breaks = held * 1000 >= breakGuardPermille * bar;
   return {
+    ...(breaks && { breakGuard: true as const }),
     damage: byBar(
       damage,
       Math.floor((damage * fullDamagePermille) / 1000),

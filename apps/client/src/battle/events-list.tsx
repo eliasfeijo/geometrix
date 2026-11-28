@@ -33,6 +33,8 @@ export function eventText(
         : `${who(event.participant)} baixa a guarda`;
     case "blocked":
       return `${who(event.participant)} bloqueia ${who(event.from)}`;
+    case "guardBroken":
+      return `${who(event.by)} quebra a guarda de ${who(event.participant)}`;
     case "dodge":
       return `${who(event.participant)} esquiva`;
     case "stunned":

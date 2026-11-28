@@ -71,6 +71,12 @@ export type BattleEventBody =
       cell: number;
     }
   | {
+      /** A charged strike of `by` breaking a guard (SQ-6, D18). */
+      type: "guardBroken";
+      participant: ParticipantRef;
+      by: ParticipantRef;
+    }
+  | {
       /** A dash starting (D18). */
       type: "dodge";
       participant: ParticipantRef;

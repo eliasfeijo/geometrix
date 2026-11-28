@@ -149,3 +149,34 @@ describe("blocking (TR-2)", () => {
     expect(of(run(state, 1, tap(2)), "hit")).toHaveLength(1);
   });
 });
+
+describe("breaking the guard (SQ-6)", () => {
+  /** The square (2) holds `ticks`, then strikes the guarding triangle. */
+  function strikeGuard(ticks: number) {
+    const state = duel("triangle", "square", (p) => {
+      p.kits.strike.enabled = 1;
+    });
+    put(state, 2, 3, 3, "left");
+    run(state, 4, press(1));
+    run(state, ticks, press(2));
+    const events = stepBattle(state, [intent(2, false)]);
+    return { state, events };
+  }
+
+  test("half the bar drops it, with the damage and the stun", () => {
+    // 1,000 ms of bar are 20 ticks.
+    const { state, events } = strikeGuard(10);
+    expect(of(events, "guardBroken")).toHaveLength(1);
+    expect(of(events, "stunned")).toHaveLength(1);
+    expect(one(state).kit).toMatchObject({ guard: false, held: 0 });
+    expect(one(state).kit.skillCooldownTicks).toBe(20);
+    expect(one(state).hp).toBeLessThan(one(state).maxHp);
+  });
+
+  test("a weaker strike only hits", () => {
+    const { state, events } = strikeGuard(9);
+    expect(of(events, "hit")).toHaveLength(1);
+    expect(of(events, "guardBroken")).toEqual([]);
+    expect(one(state).kit.guard).toBe(true);
+  });
+});
