@@ -656,6 +656,12 @@ it is born at ~5).
 clear in both tabs (Q12); the replay's timeline moves freely after a release (Q13, E-min's C1 fix confirmed by the
 owner).
 
+**R4 skipped by the owner** (2026-11-28): "não precisamos testar o fácil, ele não vai ser mais divertido e já sabemos
+que o bot difícil e normal precisam ser ajustados de qualquer jeito, o modo fácil só serve de parâmetro quando o
+difícil estiver realmente difícil e o normal estiver difícil o suficiente para justificar um playtest comparando com o
+easy, que provavelmente é um normal nerfado atualmente". **Finding: the hard and normal bots need tuning**; the three
+levels are compared by a human only after that.
+
 ## F8 — The final balance pass (after K's merge)
 
 - [ ] The §7 sweeps again with the kits; the numbers that move
