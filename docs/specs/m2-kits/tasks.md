@@ -87,7 +87,7 @@ Interpretations, to validate in the playtest:
 - [x] The reflection: the basic shot turns with the triangle's side, the damage by `reflectPermille`, the full range and
       its own speed; the fan only blocked; 0 only blocks (TR-2, TR-5, P12)
 - [x] The lance: an instant hit up to its reach, past allies, stopped by rock; the shot with it off (TR-6, P13)
-- [ ] The fan: three lanes, the bar's range, the rock and the grid's edge, its cooldown and the basic one's (CI-1..CI-3)
+- [x] The fan: three lanes, the bar's range, the rock and the grid's edge, its cooldown and the basic one's (CI-1..CI-3)
 
 ## F4 — The gambits and the reports
 

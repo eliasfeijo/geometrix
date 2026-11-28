@@ -289,3 +289,76 @@ describe("the lance (TR-6)", () => {
     expect(state.projectiles).toHaveLength(1);
   });
 });
+
+describe("the fan (CI-1..CI-3)", () => {
+  /** The circle (1) holds `ticks` and lets go. */
+  function fan(ticks: number, edit: Edit = () => {}, x = 2, y = 3) {
+    const state = duel("circle", "triangle", (p) => {
+      p.kits.guard.enabled = 0;
+      p.kits.fan.enabled = 1;
+      edit(p);
+    });
+    put(state, 1, x, y, "right");
+    put(state, 2, 7, 5);
+    run(state, ticks, press(1));
+    const events = stepBattle(state, [intent(1, false)]);
+    return { state, events };
+  }
+  const lanes = (state: BattleState) =>
+    state.projectiles.map((p) => Math.floor(p.cell / 9)).sort();
+
+  test("three lanes, with its cooldown and the basic one's", () => {
+    const { state, events } = fan(10);
+    expect(of(events, "fan")).toHaveLength(1);
+    expect(lanes(state)).toEqual([2, 3, 4]);
+    expect(state.projectiles.every((p) => p.fan)).toBe(true);
+    expect(one(state).kit.skillCooldownTicks).toBe(120);
+    expect(one(state).cooldownTicks).toBeGreaterThan(0);
+  });
+
+  test("the range grows with the bar, 3 to 8 cells", () => {
+    expect(fan(4).state.projectiles[0]!.range).toBe(4);
+    expect(fan(40).state.projectiles[0]!.range).toBe(8);
+  });
+
+  test("no shot starts off the grid or on rock", () => {
+    expect(lanes(fan(10, () => {}, 2, 0).state)).toEqual([0, 1]);
+    expect(fan(10, () => {}, 8, 3).state.projectiles).toEqual([]);
+  });
+
+  test("walking fills the bar", () => {
+    const walker = duel("circle", "triangle", (p) => {
+      p.kits.fan.enabled = 1;
+    });
+    run(walker, 10, [intent(1, true, "up")]);
+    expect(one(walker).kit.held).toBe(10);
+    expect(xyOf(walker, 1)[1]).toBeLessThan(3);
+  });
+
+  test("goes out in the attack's cooldown", () => {
+    const { state } = fan(0);
+    run(state, 8, press(1));
+    one(state).cooldownTicks = 10;
+    expect(of(stepBattle(state, [intent(1, false)]), "fan")).toHaveLength(1);
+  });
+
+  test("while it cools down, a release is the basic shot (CI-3)", () => {
+    const { state } = fan(10);
+    run(state, 60);
+    run(state, 10, press(1));
+    const events = stepBattle(state, [intent(1, false)]);
+    expect(of(events, "attacked")).toHaveLength(1);
+    expect(of(events, "fan")).toEqual([]);
+  });
+
+  test("a guard only blocks it, with the reflection on (TR-2)", () => {
+    const state = duel("triangle", "circle", (p) => {
+      p.kits.fan.enabled = 1;
+    });
+    run(state, 4, press(1));
+    run(state, 10, press(2));
+    const events = run(state, 20, [intent(2, false)]);
+    expect(of(events, "blocked")).toHaveLength(1);
+    expect(of(events, "reflected")).toEqual([]);
+  });
+});

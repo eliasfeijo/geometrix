@@ -88,6 +88,13 @@ export type BattleEventBody =
       dir: Dir;
     }
   | {
+      /** The fan going out (D18), after its `attacked`. */
+      type: "fan";
+      participant: ParticipantRef;
+      dir: Dir;
+      range: number;
+    }
+  | {
       /** A dash starting (D18). */
       type: "dodge";
       participant: ParticipantRef;

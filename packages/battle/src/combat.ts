@@ -8,7 +8,7 @@
 // tick both land their blow, whatever their ids. Whoever is struck down still
 // moves in stage 4 and dies in stage 6, where it stands.
 
-import { clearLine, isRock, neighbor, opposite } from "./arena.ts";
+import { clearLine, isRock, neighbor, opposite, type Dir } from "./arena.ts";
 import {
   emit,
   participantRef,
@@ -16,7 +16,7 @@ import {
   type BattleEventLog,
 } from "./events.ts";
 import { addToPile } from "./carry.ts";
-import { barTicks, blow, dropGuard, skillEnabled } from "./kits.ts";
+import { barTicks, blow, byBar, dropGuard, skillEnabled } from "./kits.ts";
 import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
 import {
   carryTotal,
@@ -120,6 +120,64 @@ export function chargeStrike(
   kit.spent = true;
 }
 
+/** The lanes beside the facing one. */
+const BESIDE: Record<Dir, readonly [Dir, Dir]> = {
+  up: ["left", "right"],
+  down: ["left", "right"],
+  left: ["up", "down"],
+  right: ["up", "down"],
+};
+
+/**
+ * The fan (kits spec CI-1..CI-3): three shots at once, on the cell in front
+ * and the two front diagonals, each straight along its lane, with the range
+ * of the bar released. A start cell that is rock or off the grid has none.
+ * It starts its own cooldown.
+ */
+function fireFan(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  released: number,
+  damage: number,
+): void {
+  const { fan } = state.params.kits;
+  const { projectileCellsPerSecond } = state.params.dna[participant.dna];
+  const { facing: dir } = participant;
+  const range = byBar(
+    fan.minRange,
+    fan.maxRange,
+    released,
+    barTicks(state.params, "fan"),
+  );
+  participant.kit.skillCooldownTicks = msToTicks(state.params, fan.cooldownMs);
+  emit(log, {
+    type: "fan",
+    participant: participantRef(participant),
+    dir,
+    range,
+  });
+  const front = neighbor(state.arena, participant.cell, dir);
+  if (front < 0) return;
+  const sides = BESIDE[dir].map((d) => neighbor(state.arena, front, d));
+  for (const cell of [front, ...sides]) {
+    if (cell < 0 || isRock(state.arena, cell)) continue;
+    state.projectiles.push({
+      id: state.nextId++,
+      owner: participant.id,
+      side: participant.side,
+      cell,
+      dir,
+      points: 0,
+      cellsLeft: range - 1,
+      damage,
+      cellsPerSecond: projectileCellsPerSecond,
+      range,
+      fan: true,
+    });
+  }
+}
+
 /**
  * Stage 3, the attack (spec A-1..A-3), after the turn: everyone whose
  * cooldown is over and who means to attack (or armed the latch) strikes
@@ -127,7 +185,8 @@ export function chargeStrike(
  * first, so a cooldown of n ticks lets one attack out every n ticks. A melee
  * attack hits the first enemy on the clear line within range (the cell in
  * front, with range 1), or misses; the guard skill's, with the lance on, is
- * one of those, up to the lance's reach (kits spec TR-6, plan P13); a ranged one spawns a projectile on the
+ * one of those, up to the lance's reach (kits spec TR-6, plan P13);
+ * a released fan goes out whatever the attack's cooldown, and restarts it; a ranged one spawns a projectile on the
  * cell in front, unless that is rock or off the grid.
  */
 export function attack(
@@ -138,8 +197,9 @@ export function attack(
   for (const participant of state.participants) {
     if (participant.cooldownTicks > 0) participant.cooldownTicks -= 1;
     const { intent } = participant;
-    if (participant.cooldownTicks > 0) continue;
     const { skill, released } = participant.kit;
+    const fanned = skill === "fan" && released !== null;
+    if (participant.cooldownTicks > 0 && !fanned) continue;
     if (released === null) {
       // With the skill on, a held Space attacks only on release (P1).
       if (skillEnabled(state.params, skill)) {
@@ -152,6 +212,10 @@ export function attack(
     participant.cooldownTicks = msToTicks(state.params, kit.cooldownMs);
     const dir = participant.facing;
     announceAttack(state, log, participant);
+    if (fanned) {
+      fireFan(state, log, participant, released, damage);
+      continue;
+    }
     const { lance } = state.params.kits;
     const lanced = skill === "guard" && lance.enabled === 1;
     if (lanced || kit.projectileCellsPerSecond === 0) {
