@@ -242,3 +242,50 @@ describe("the reflection (TR-2, TR-5)", () => {
     expect(of(events, "hit")).toEqual([]);
   });
 });
+
+describe("the lance (TR-6)", () => {
+  const lance: Edit = (p) => {
+    p.kits.guard.enabled = 0;
+    p.kits.lance.enabled = 1;
+  };
+  const jab = (state: BattleState) => run(state, 1, tap(1));
+
+  test("hits at once up to its reach, with no projectile", () => {
+    const state = duel("triangle", "circle", lance);
+    put(state, 2, 4, 3);
+    expect(of(jab(state), "hit")).toMatchObject([{ target: { id: 2 } }]);
+    expect(state.projectiles).toEqual([]);
+    const far = duel("triangle", "circle", lance);
+    expect(of(jab(far), "hit")).toEqual([]);
+    expect(far.projectiles).toEqual([]);
+  });
+
+  test("passes an ally", () => {
+    const params = paramsWith(lance);
+    const setup = setupOf(FIELD, [
+      [member("triangle"), member("square")],
+      [member("circle")],
+    ]);
+    const state = humans(createBattle(setup, params));
+    put(state, 1, 2, 3, "right");
+    put(state, 2, 3, 3);
+    put(state, 3, 4, 3);
+    expect(of(jab(state), "hit")).toMatchObject([{ target: { id: 3 } }]);
+  });
+
+  test("is stopped by rock", () => {
+    const rows = [...FIELD];
+    rows[3] = ".1.#...2.";
+    const setup = setupOf(rows, [[member("triangle")], [member("circle")]]);
+    const state = humans(createBattle(setup, paramsWith(lance)));
+    put(state, 1, 2, 3, "right");
+    put(state, 2, 4, 3);
+    expect(of(jab(state), "hit")).toEqual([]);
+  });
+
+  test("off, the triangle shoots", () => {
+    const state = duel("triangle", "circle", (p) => (p.kits.guard.enabled = 0));
+    jab(state);
+    expect(state.projectiles).toHaveLength(1);
+  });
+});

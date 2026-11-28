@@ -126,7 +126,8 @@ export function chargeStrike(
  * towards where it faces, and restarts the cooldown. The cooldown counts down
  * first, so a cooldown of n ticks lets one attack out every n ticks. A melee
  * attack hits the first enemy on the clear line within range (the cell in
- * front, with range 1), or misses; a ranged one spawns a projectile on the
+ * front, with range 1), or misses; the guard skill's, with the lance on, is
+ * one of those, up to the lance's reach (kits spec TR-6, plan P13); a ranged one spawns a projectile on the
  * cell in front, unless that is rock or off the grid.
  */
 export function attack(
@@ -151,8 +152,11 @@ export function attack(
     participant.cooldownTicks = msToTicks(state.params, kit.cooldownMs);
     const dir = participant.facing;
     announceAttack(state, log, participant);
-    if (kit.projectileCellsPerSecond === 0) {
-      const line = clearLine(state.arena, participant.cell, dir, kit.range);
+    const { lance } = state.params.kits;
+    const lanced = skill === "guard" && lance.enabled === 1;
+    if (lanced || kit.projectileCellsPerSecond === 0) {
+      const reach = lanced ? lance.range : kit.range;
+      const line = clearLine(state.arena, participant.cell, dir, reach);
       for (const cell of line) {
         const target = enemyAt(state, cell, participant.side);
         if (target === undefined) continue;
