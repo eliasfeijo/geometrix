@@ -578,6 +578,36 @@ tick (F3 measured 65–78 µs with both teams near the cap). The parked `roadTar
 2. The load is two parts: what the winners took, and what was left as spoils on the map. A part that is zero is not
    said. It is a second line under the moment's sentence, only on the end screen (not in the chronicle).
 
+**C3 handoff** (the orchestrator, 2026-11-28). The owner runs C3 in a fresh interactive session opened in this
+worktree (the F7 lane stopped after the tasks above; its context is this record). What C3 needs:
+
+- **Setup:** a server on a `GEO_PORT` other than 8080 and a scratch `GEO_DB`, from this worktree; one PLAYTEST group
+  per message (R1–R5 in `docs/PLAYTEST.md`, "The rebalance (checkpoint C3)") with its answer template; the owner's
+  times in real minutes from the world's ×N. Short sessions with the end: `--set end.concedeAfterSeconds=0` (15 real
+  minutes by default); a human vote takes `dev:multi --clients 3`. Stop the server before `npm run check`.
+- **The owner's usage is high** (the week at 90% on 2026-11-27): keep the context lean, read only what each group
+  needs, no reruns of the soak or `geo net`.
+- **From E-min's F5 record ("For R's F7 and checkpoint C3"):** play the end against the **hard** bot at the default
+  costs (E1 used easy, which has no defense); the owner does not play the bot "seriously": expect an early attack
+  with all 6 creeps near its core, watch how the strategist answers that rush and ask about the micro against it; the
+  script says how to bring creeps along ("Seguir…": E1's first try stalled without it); E1's observations (a 10-minute
+  match has little story, the easy bot kept farming while three creeps approached, Blue's economy passed Orange's
+  with roads only in the second third); the bot × bot world only ends at the clock.
+- **From R's F6:** zoomed out, the list opens on most clicks near a core or deposit, and the red sword looks like the
+  red "in battle" mark; the F6 record lists what C3 should play.
+- **Also ask:** whether the replay's timeline follows after a release now (E-min C1's fix, checked headless only, the
+  owner did not confirm it), and the two interpretations above on the best moments.
+- **The ×N:** the candidates are `params/default.json` (×8), `params/pace-x6.json` and `params/pace-x12.json`. The
+  chosen ×N is a decision (`gdd-decision`, with the owner's words); if it is not ×8, the default params follow it in a
+  commit on this branch, then `npm run check:fast`.
+- **Findings** go to this record (a "C3" subsection) and the GDD (decisions or open questions with the owner's words);
+  nothing is implemented in the playtest unless the owner asks for a small fix.
+- **Closing:** tick C3, `npm run check` green, rewrite the dashboard's Now on this branch (no orchestrator is running;
+  R F7 done, next per R's waves: K's F1, then R's F8 after K's merge), write the merge message to
+  `~/workspace/geometrix/r-f7-merge.txt` (outside the worktree), and end with the line for the owner's own WSL
+  terminal: `cd /mnt/c/Users/Elias/workspace/geometrix && scripts/merge-phase.sh m2/rebalance-f7-soak-playtest
+  ~/workspace/geometrix/r-f7-merge.txt --cleanup`. Do not merge or push yourself.
+
 ## F8 — The final balance pass (after K's merge)
 
 - [ ] The §7 sweeps again with the kits; the numbers that move
