@@ -261,5 +261,5 @@ triangle's design round. Hypothesis 4 (latency) held in K-D.
 - [x] `params/battle.json` with the kits that passed K1 (all but the lance, K1 record)
 - [ ] `geo net` with a watcher (16 KB/s), `geo sim` 3 days of seed 42 (the wanderers against the square), `geo
       verify --seed 42`, `npm run soak`
-- [ ] The K2 world battle script in PLAYTEST
+- [x] The K2 world battle script in PLAYTEST
 - [ ] **Checkpoint K2:** a world battle against a wanderer and the bot; the spec §7 criteria; K closes

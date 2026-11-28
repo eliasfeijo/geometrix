@@ -529,6 +529,86 @@ Interpretations to validate (lab tasks, F7 record): yes or no for each of 1–5.
 | 5–6 | Blind (~30 battles) | The RTT drawn by the page among 0–300 ms, a 1–5 score before revealing it |
 | 8 | Closing | The tables, the hypothesis questions and the next rule (none before the junction) |
 
+## The world with kits (checkpoint K2)
+
+Slice K's world phase ([spec §8](specs/m2-kits/spec.md)): a battle in the world client against a wanderer
+and against the bot's creeps, with the kits that passed K1 (strike and charge, guard, reflection, fan,
+dodge; the lance stays off). The world's `params/battle.json` has these kits enabled. One group at a time;
+stop the server (Ctrl+C) between groups.
+
+### Setup (K2)
+
+```sh
+npm run dev:multi -- --clients 1 --bot --seed 42
+```
+
+One tab, Blue, with the bot playing Orange. The world multiplier is **×8** (the params' default): an hour of world
+time lasts 7.5 real minutes. The wanderers are born after **2400 world seconds (5 real minutes at ×8)**. Open the
+chronicle on the right and keep it visible.
+
+### Group K2-A: a wanderer battle (~15 min)
+
+1. Wait until the chronicle says a wanderer was born ("surge na mata do rio"). Find it on the map (a
+   sand-colored circle in the band along the river). Wanderers are circles and have the circle's kit (the fan).
+2. Dominate a **Blue collector carrying a load** (a colored dot inside its circle) and make it cross the
+   band near the wanderer. The wanderer attacks **loaded** creeps in sight.
+3. When the battle screen opens by itself, wait for the countdown (**"A batalha começa em X s"**) and fight.
+   Your kits are active: **esquiva** (double tap a direction), **golpe e investida** (hold Space to charge,
+   release to strike), **guarda** (hold Space past a tap to guard, release fires the basic shot), **leque**
+   (hold Space to charge the fan's range, release fires three projectiles).
+4. At the end, read the end table and press **Esc** ("Voltar ao mapa"). Look at the map and the chronicle:
+   where did your creep come back, what happened to the loads?
+
+```
+GROUP K2-A
+Q1 Did the fight pay off the risk? Would you attack a wanderer again with the same creep?
+Q2 Which kit made the difference (the dodge, the charge, the guard, the fan)?
+Q3 Could you see the wanderer's kit coming (it has the circle's fan) in time to answer it?
+Q4 After Esc, did you understand from the map and the chronicle how it ended?
+```
+
+### Group K2-B: battles against the bot with every kit (~25 min)
+
+1. Release your creep ("Liberar"). Walk a **Blue square** toward the Orange core. When an Orange creep is in
+   sight, right-click it → **"Atacar"**. Fight with the square's strike and charge, the dodge.
+2. Release, then dominate a **Blue triangle**. Walk it toward an Orange creep and attack. Fight with the
+   triangle's guard and the reflection, the dodge.
+3. Release, then dominate a **Blue circle**. Walk it toward an Orange creep and attack. Fight with the
+   circle's fan and the dodge.
+4. Optional: in a battle, press **P** to pause and resume with **P**; watch both countdowns
+   (**"Pausando em X s"**, **"Pausada · P retoma"**, **"Retomando em X s"**). In the roster, click
+   **"Dominar"** on another Blue participant to take it mid-fight (no countdown, the bar changes to "tempo real").
+
+```
+GROUP K2-B
+Q5 Square: did the charge and the dodge let you reach the circle? Did the strike's stun feel readable?
+Q6 Triangle: did the guard block the shots you expected? Did the reflection turn a fight?
+Q7 Circle: did the fan cover the area you wanted? Did the cooldown feel right?
+Q8 Across the three: did the double-tap dodge feel like an attacking move (closing and opening space)?
+Q9 Taking a creep mid-fight: did it feel like control, or like arriving late?
+Q10 The locked time (your creep standing still in the world while the battle runs): did it bother you?
+```
+
+### Measured by the agent before K2
+
+- Junction matrix: aggressor circle × square victim, fighting — win rate (target ≤ 75%). Run `npm run geo -- junction matrix --seeds 1-100`.
+- Battle sweep: any DNA pair exceeding 75% wins in all three arenas. Run `npm run geo -- battle sweep --seeds 1-100 --kits on,off`.
+- Wanderers against the square: share of loaded squares a wanderer kills in 3 days of seed 42. Run `npm run geo -- sim --seed 42 --days 3`.
+- AI kit use: each kit used in at least half of battles where its DNA fights > 10 s. Check sweep and matrix reports.
+- Kits off = today: with every kit off, sweep gives same wins and durations as before K. Run `npm run geo -- battle sweep --kits off`.
+- Duration: median 1×1 and 3×3 with kits on, reported for R. Run `npm run geo -- battle sweep --kits on`.
+- Auto-resolve cost: 3×3 of 120 battle seconds ≤ 50 ms median; junction matrix ≤ 2× its ~10 s. Run `npm run geo -- battle sweep --kits on` and `npm run geo -- junction matrix --kits on`.
+- Network: battle frame with kits' fields within watcher budget (16 KB/s). Run `npm run geo -- net --seed 42 --days 3` with a watcher.
+- Determinism: `npm run geo -- battle verify --seeds 1,42,649`, `npm run geo -- verify --seed 42`, `npm run soak` green.
+
+### The checkpoint questions (K2)
+
+```
+K2-1 The hypothesis (spec §1): do the kits give the grid interesting micro? Does the square get a game against the kiting circle? Do the gambits use the kits credibly? Do the kits hold the latency the grid held?
+K2-2 From Group K2-A: did the fight pay off the risk? Which kit made the difference? Could you see the wanderer's kit coming?
+K2-3 From Group K2-B: square — did the charge and dodge let you reach the circle? Triangle — did the guard and reflection work? Circle — did the fan cover the area? Across the three: did the dodge feel like an attacking move? Taking a creep mid-fight: control or arriving late? Locked time: did it bother you?
+```
+
 ## Validating the replay (owner)
 
 Pending since M1 F8. After a session:
