@@ -1,0 +1,117 @@
+// The triangle's guard and lance and the circle's fan (M2 kits spec TR, CI,
+// SQ-6), on text arenas.
+
+import { describe, expect, test } from "vitest";
+import type { BattleEvent } from "../src/events.ts";
+import type { Dir } from "../src/arena.ts";
+import type { Dna } from "../src/params.ts";
+import { createBattle } from "../src/setup.ts";
+import type { BattleState, Participant } from "../src/state.ts";
+import { stepBattle } from "../src/step.ts";
+import {
+  FIELD,
+  humans,
+  member,
+  paramsWith,
+  put,
+  run,
+  setupOf,
+  xyOf,
+} from "./helpers.ts";
+
+type Edit = Parameters<typeof paramsWith>[0];
+
+/** Participant 1 at (2, 3) facing right, 2 at (5, 3) facing left. */
+function duel(a: Dna, b: Dna, edit: Edit = () => {}): BattleState {
+  const params = paramsWith((p) => {
+    p.kits.guard.enabled = 1;
+    edit(p);
+  });
+  const setup = setupOf(FIELD, [[member(a)], [member(b)]]);
+  const state = humans(createBattle(setup, params));
+  put(state, 1, 2, 3, "right");
+  put(state, 2, 5, 3, "left");
+  return state;
+}
+
+const one = (state: BattleState): Participant => state.participants[0]!;
+const intent = (id: number, attack: boolean, move: Dir | null = null) => ({
+  type: "intent",
+  id,
+  move,
+  attack,
+});
+const press = (id: number) => [intent(id, true), { type: "attackOnce", id }];
+const of = (events: BattleEvent[], type: BattleEvent["type"]) =>
+  events.filter((e) => e.type === type);
+
+describe("the guard (TR-1, TR-3, TR-4)", () => {
+  test("rises past the tap window and stands still, turning nothing", () => {
+    const state = duel("triangle", "circle");
+    run(state, 3, press(1));
+    expect(one(state).kit.guard).toBe(false);
+    run(state, 1);
+    expect(one(state).kit.guard).toBe(true);
+    const points = one(state).movePoints;
+    const events = run(state, 20, [
+      intent(1, true, "up"),
+      { type: "face", id: 1, dir: "down" },
+    ]);
+    expect(xyOf(state, 1)).toEqual([2, 3]);
+    expect(one(state)).toMatchObject({ facing: "right", movePoints: points });
+    expect(of(events, "attacked")).toEqual([]);
+  });
+
+  test("drops at a full bar and rises again after the cooldown", () => {
+    const state = duel("triangle", "circle");
+    // 2,000 ms of bar are 40 ticks, 1,000 ms of cooldown 20.
+    run(state, 39, press(1));
+    expect(one(state).kit.guard).toBe(true);
+    const events = run(state, 1);
+    expect(of(events, "guard")).toMatchObject([{ up: false }]);
+    expect(one(state).kit).toMatchObject({
+      guard: false,
+      held: 0,
+      skillCooldownTicks: 20,
+    });
+    run(state, 19);
+    expect(one(state).kit.guard).toBe(false);
+    run(state, 1);
+    expect(one(state).kit.guard).toBe(true);
+  });
+
+  test("released, fires the basic attack and starts the cooldown", () => {
+    const state = duel("triangle", "circle");
+    run(state, 10, press(1));
+    const events = stepBattle(state, [intent(1, false)]);
+    expect(of(events, "attacked")).toHaveLength(1);
+    expect(one(state).kit).toMatchObject({
+      guard: false,
+      skillCooldownTicks: 20,
+    });
+  });
+
+  test("the dodge drops it and starts its cooldown", () => {
+    const state = duel("triangle", "circle", (p) => {
+      p.kits.dodge.enabled = 1;
+    });
+    run(state, 10, press(1));
+    run(state, 1, [{ type: "dodge", id: 1, dir: "up" }]);
+    expect(one(state).kit.guard).toBe(false);
+    expect(one(state).kit.skillCooldownTicks).toBeGreaterThan(0);
+  });
+
+  test("a change of controller drops it", () => {
+    const state = duel("triangle", "circle");
+    run(state, 10, press(1));
+    run(state, 1, [{ type: "control", id: 1, controller: "gambits" }]);
+    expect(one(state).kit.guard).toBe(false);
+  });
+
+  test("with the guard off, a held Space attacks as before (B-1)", () => {
+    const state = duel("triangle", "circle", (p) => (p.kits.guard.enabled = 0));
+    const events = run(state, 20, press(1));
+    expect(of(events, "attacked").length).toBeGreaterThan(0);
+    expect(one(state).kit.guard).toBe(false);
+  });
+});

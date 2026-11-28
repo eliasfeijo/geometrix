@@ -107,8 +107,63 @@ export function blow(
   };
 }
 
+/**
+ * A raised guard comes down, however it does (kits spec TR-4): released, full,
+ * broken or dodged out of, its cooldown starts.
+ */
+export function dropGuard(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+): void {
+  const { kit } = participant;
+  if (!kit.guard) return;
+  kit.guard = false;
+  kit.skillCooldownTicks = msToTicks(
+    state.params,
+    state.params.kits.guard.cooldownMs,
+  );
+  emit(log, {
+    type: "guard",
+    participant: participantRef(participant),
+    up: false,
+  });
+}
+
+/**
+ * The guard on a held tick (spec TR-1, plan P7): up once the hold passes the
+ * tap window with the bar filling, down when the bar is full. A Space still
+ * held fills the bar again after the cooldown (D9).
+ */
+function holdGuard(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  tapTicks: number,
+): void {
+  const { kit } = participant;
+  if (kit.held >= barTicks(state.params, "guard")) {
+    dropGuard(state, log, participant);
+    kit.held = 0;
+    return;
+  }
+  if (kit.guard || kit.held === 0 || kit.pressed <= tapTicks) return;
+  if (kit.dash !== null) return;
+  kit.guard = true;
+  emit(log, {
+    type: "guard",
+    participant: participantRef(participant),
+    up: true,
+  });
+}
+
 /** Lets go of whatever the hold built, e.g. when the controller changes. */
-export function resetHold(participant: Participant): void {
+export function resetHold(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+): void {
+  dropGuard(state, log, participant);
   participant.kit.pressed = 0;
   participant.kit.held = 0;
   participant.kit.charged = 0;
@@ -142,7 +197,7 @@ export function startDash(
   kit.dodgeCooldownTicks = Math.floor((base * stretch) / 1000);
   kit.held = 0;
   kit.charged = 0;
-  kit.guard = false;
+  dropGuard(state, log, participant);
   emit(log, { type: "dodge", participant: participantRef(participant), dir });
 }
 
@@ -158,7 +213,7 @@ export function endDashes(state: BattleState): void {
 }
 
 /** Stage 3a: the cooldowns, the hold and the release. */
-export function stepKits(state: BattleState): void {
+export function stepKits(state: BattleState, log: BattleEventLog): void {
   const { params } = state;
   const tapTicks = msToTicks(params, params.kits.tapMs);
   for (const participant of state.participants) {
@@ -176,17 +231,20 @@ export function stepKits(state: BattleState): void {
         kit.held = Math.min(kit.held + 1, barTicks(params, kit.skill));
         kit.spent = false;
       }
+      if (kit.skill === "guard") {
+        holdGuard(state, log, participant, tapTicks);
+      }
       continue;
     }
     if (kit.pressed === 0) continue;
     // A hold the charge's collision spent is already over (owner, 2026-11-28).
     // Else, one whose ticks all fell in a cooldown built nothing: a tap.
     if (kit.spent) {
-      resetHold(participant);
+      resetHold(state, log, participant);
       continue;
     }
     if (kit.pressed <= tapTicks || kit.held === 0) intent.attackLatch = true;
     else kit.released = kit.held;
-    resetHold(participant);
+    resetHold(state, log, participant);
   }
 }

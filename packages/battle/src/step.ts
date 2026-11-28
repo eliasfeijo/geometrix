@@ -76,7 +76,7 @@ export function stepBattle(
   const fighting = state.tick >= countdown;
   if (countdown > 0 && state.tick === countdown) releaseHeldBag(state);
   if (fighting) {
-    stepKits(state);
+    stepKits(state, log);
     attack(state, log, hits);
     moveParticipants(state, log, hits);
   }

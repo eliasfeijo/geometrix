@@ -58,6 +58,12 @@ export type BattleEventBody =
       dir: Dir;
     }
   | {
+      /** The guard going up or coming down (kits spec D18). */
+      type: "guard";
+      participant: ParticipantRef;
+      up: boolean;
+    }
+  | {
       /** A dash starting (D18). */
       type: "dodge";
       participant: ParticipantRef;

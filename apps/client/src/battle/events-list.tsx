@@ -27,6 +27,10 @@ export function eventText(
       return `${who(event.participant)} investe`;
     case "collision":
       return `${who(event.participant)} investe em ${who(event.target)}`;
+    case "guard":
+      return event.up
+        ? `${who(event.participant)} levanta a guarda`
+        : `${who(event.participant)} baixa a guarda`;
     case "dodge":
       return `${who(event.participant)} esquiva`;
     case "stunned":

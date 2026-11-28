@@ -39,7 +39,8 @@ export function moveGain(state: BattleState, participant: Participant): number {
  */
 export function turnToIntent(state: BattleState): void {
   for (const participant of state.participants) {
-    if (participant.intent.move !== null && participant.kit.dash === null) {
+    const { dash, guard } = participant.kit;
+    if (participant.intent.move !== null && dash === null && !guard) {
       participant.facing = participant.intent.move;
     }
   }
@@ -111,6 +112,8 @@ export function moveParticipants(
       participant.kit.stunTicks -= 1;
       continue;
     }
+    // Nor does a guarding creep walk or save up points (TR-1).
+    if (participant.kit.guard) continue;
     let gain = moveGain(state, participant);
     // Walking with the bar held is the charge (SQ-3), on top of the load's
     // brake; its ticks run out, the bar stays (D5).
