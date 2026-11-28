@@ -642,6 +642,16 @@ it is born at ~5).
   color, besides the total (needs the `sim`: the highlight holds only `entered`); creep names in the best moments
   colored as on the map (client only).
 
+**R2** (2026-11-28, two tabs on Blue, normal bot):
+
+- Q8: "Seguir" did what was expected, but finding a wanderer to fight took a long walk, and on the way "a segunda aba
+  parou de seguir sem motivo aparente". **Cause (from the log):** the server releases a domination after 5 real
+  minutes without input (M1's rule): the second tab's follow order was at tick 338 and its release at 2,738, exactly
+  300 real seconds at ×8; the creep went back to its rules. Nothing told the player why. G ends this timeout (G spec
+  D6).
+- Q9: the 5 seconds were enough; a creep another tab dominates could not be dominated through "Entrar".
+- Q10: "Largar carga" is useful and was found.
+
 ## F8 — The final balance pass (after K's merge)
 
 - [ ] The §7 sweeps again with the kits; the numbers that move
