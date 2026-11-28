@@ -378,3 +378,52 @@ describe("the dodge's dash (DG-1, P5)", () => {
     expect(refusal(waiting)).toBe("no dodge in the countdown");
   });
 });
+
+describe("untouchable on the dash (DG-2, DG-4, P4)", () => {
+  const dodge = { type: "dodge", id: 2, dir: "up" };
+  const dodging = () => duel((p) => (p.kits.dodge.enabled = 1));
+
+  test("a blow on the dash's tick is lost", () => {
+    const state = dodging();
+    const events = run(state, 1, [
+      dodge,
+      { type: "attackOnce", id: 1 },
+      space(false),
+    ]);
+    expect(types(events)).toContain("attacked");
+    expect(types(events)).not.toContain("hit");
+  });
+
+  test("a shot passes through, and hits again after the dash", () => {
+    const state = dodging();
+    const shot = (x: number) => ({
+      id: 99,
+      owner: 1,
+      side: 0,
+      cell: 3 * state.arena.width + x,
+      dir: "right" as const,
+      points: 0,
+      cellsLeft: 3,
+      damage: 10,
+    });
+    // The shot waits on the cell the dash goes through.
+    put(state, 2, 5, 3);
+    state.projectiles.push(shot(6));
+    const dash = { type: "dodge", id: 2, dir: "right" };
+    const events = run(state, 1, [dash]);
+    expect(xyOf(state, 2)).toEqual([6, 3]);
+    expect(types(events)).not.toContain("hit");
+    expect(state.projectiles).toHaveLength(1);
+    run(state, 1);
+    state.projectiles = [shot(7)];
+    expect(types(run(state, 1))).toContain("hit");
+  });
+
+  test("a dash onto an exit cell counts towards the escape", () => {
+    const state = dodging();
+    put(state, 2, 4, 2);
+    run(state, 2, [dodge]);
+    expect(xyOf(state, 2)).toEqual([4, 0]);
+    expect(state.participants[1]!.exitTicks).toBeGreaterThan(0);
+  });
+});

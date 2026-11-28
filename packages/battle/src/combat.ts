@@ -46,14 +46,19 @@ export function participantAt(
   return state.participants.find((p) => p.cell === cell);
 }
 
-/** An enemy of `side` on `cell`: allies neither block nor take the shot (D4). */
+/**
+ * An enemy of `side` on `cell` that can be hit: allies neither block nor take
+ * the shot (D4), and a dashing creep lets shots and blows pass (kits spec
+ * DG-2).
+ */
 function enemyAt(
   state: BattleState,
   cell: number,
   side: number,
 ): Participant | undefined {
   const there = participantAt(state, cell);
-  return there !== undefined && there.side !== side ? there : undefined;
+  if (there === undefined || there.side === side) return undefined;
+  return there.kit.dash === null ? there : undefined;
 }
 
 /** The events of an attack going out, charged strike included. */
@@ -100,11 +105,14 @@ export function chargeStrike(
     target: participantRef(target),
   });
   announceAttack(state, log, participant);
-  hits.push({
-    by: participant.id,
-    target: target.id,
-    ...blow(state.params, participant, participant.damage ?? damage),
-  });
+  // The blow on a dashing creep is lost (DG-2); the strike is spent anyway.
+  if (target.kit.dash === null) {
+    hits.push({
+      by: participant.id,
+      target: target.id,
+      ...blow(state.params, participant, participant.damage ?? damage),
+    });
+  }
   kit.held = 0;
   kit.charged = 0;
   kit.spent = true;
