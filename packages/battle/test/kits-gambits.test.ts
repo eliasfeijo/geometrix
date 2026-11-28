@@ -7,6 +7,7 @@ import {
   copyGambits,
   createBattle,
   createMind,
+  meleeReach,
   type Action,
   type BattleParams,
   type BattleState,
@@ -231,5 +232,30 @@ describe("fan (CI-1, CI-2)", () => {
         then,
       ),
     ).toBeNull();
+  });
+});
+
+describe("the lance's reach (G-4)", () => {
+  const on: Edit = (p) => {
+    p.kits.lance.enabled = 1;
+  };
+
+  test("attack stops within reach and strikes from there", () => {
+    const then: Action = { type: "attack", target: nearest };
+    const state = playing("triangle", "square", then, on);
+    const events = fight(state, 100);
+    expect(first(events, "hit")).toBeDefined();
+    expect(state.projectiles).toEqual([]);
+    expect(Math.abs((one(state).cell % 9) - 7)).toBe(2);
+  });
+
+  test("the berth from a lanced triangle counts its reach", () => {
+    const cells = (edit: Edit) => {
+      const state = duel("circle", "triangle", edit);
+      const mind = createMind(state, battleView(state), one(state));
+      return meleeReach(mind).size;
+    };
+    expect(cells(() => {})).toBe(0);
+    expect(cells(on)).toBeGreaterThan(0);
   });
 });

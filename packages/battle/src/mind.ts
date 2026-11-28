@@ -15,9 +15,14 @@ import {
   type Dir,
 } from "./arena.ts";
 import type { Target } from "./gambits.ts";
-import type { DnaParams } from "./params.ts";
+import type { BattleParams, DnaParams } from "./params.ts";
 import { nextInt } from "./rng.ts";
-import { carryTotal, type BattleState, type Participant } from "./state.ts";
+import {
+  carryTotal,
+  findParticipant,
+  type BattleState,
+  type Participant,
+} from "./state.ts";
 import type { BattleView, ViewParticipant, ViewProjectile } from "./view.ts";
 
 export type Mind = {
@@ -27,6 +32,7 @@ export type Mind = {
   self: ViewParticipant;
   /** The same participant in the state, for the AI's memory. */
   participant: Participant;
+  /** How self attacks, the lance counted (`attackOf`). */
   kit: DnaParams;
   enemies: ViewParticipant[];
   /** Same side, without self. */
@@ -36,6 +42,18 @@ export type Mind = {
   /** Steps from self around rock, bodies ignored (they move); lazy. */
   stepsCache: Int32Array | null;
 };
+
+/**
+ * How a participant attacks, as the gambits read it (kits spec G-4, plan
+ * P13): its DNA's numbers, and with the lance on, the guard's kit is a melee
+ * attacker of the lance's reach.
+ */
+function attackOf(params: BattleParams, participant: Participant): DnaParams {
+  const dna = params.dna[participant.dna];
+  const { lance } = params.kits;
+  if (participant.kit.skill !== "guard" || lance.enabled !== 1) return dna;
+  return { ...dna, range: lance.range, projectileCellsPerSecond: 0 };
+}
 
 export function createMind(
   state: BattleState,
@@ -57,7 +75,7 @@ export function createMind(
     view,
     self,
     participant,
-    kit: state.params.dna[self.dna],
+    kit: attackOf(state.params, participant),
     enemies,
     allies,
     occupied,
@@ -166,8 +184,8 @@ export function projectileIncoming(mind: Mind): boolean {
 
 /**
  * The cells within `gambits.meleeBerthSteps` steps (around rock) of a melee
- * enemy (a kit with no projectile): where it hits at once or after a step or
- * two. A ranged action walks around them when it can (checkpoint C12: the
+ * enemy (no projectile: `attackOf`), one more for each cell of reach past the
+ * first: where it hits at once or after a step or two. A ranged action walks around them when it can (checkpoint C12: the
  * circle took the shortest way to its firing cell, past the square that
  * waited at the corner). The cell self stands on is left out, so it can step
  * away from there.
@@ -178,10 +196,12 @@ export function meleeReach(mind: Mind): Set<number> {
   const cells = new Set<number>();
   if (berth === 0) return cells;
   for (const enemy of mind.enemies) {
-    if (params.dna[enemy.dna].projectileCellsPerSecond !== 0) continue;
+    const attacker = findParticipant(mind.state, enemy.id)!;
+    const { projectileCellsPerSecond, range } = attackOf(params, attacker);
+    if (projectileCellsPerSecond !== 0) continue;
     const steps = rockStepsFrom(arena, enemy.cell);
     for (let cell = 0; cell < steps.length; cell++) {
-      if (steps[cell]! >= 1 && steps[cell]! <= berth) cells.add(cell);
+      if (steps[cell]! >= 1 && steps[cell]! < berth + range) cells.add(cell);
     }
   }
   cells.delete(mind.self.cell);
