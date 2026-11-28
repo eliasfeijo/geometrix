@@ -58,6 +58,12 @@ export type BattleEventBody =
       dir: Dir;
     }
   | {
+      /** A dash starting (D18). */
+      type: "dodge";
+      participant: ParticipantRef;
+      dir: Dir;
+    }
+  | {
       /** The charge running into an enemy: its strike goes out (D18). */
       type: "collision";
       participant: ParticipantRef;

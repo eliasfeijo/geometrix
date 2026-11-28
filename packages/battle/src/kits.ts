@@ -9,6 +9,8 @@
 // latency does not change the rule. With the skill off, Space is the attack
 // it always was (B-1).
 
+import type { Dir } from "./arena.ts";
+import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { msToTicks, type BattleParams, type Skill } from "./params.ts";
 import type { BattleState, Participant } from "./state.ts";
 
@@ -111,6 +113,34 @@ export function resetHold(participant: Participant): void {
   participant.kit.held = 0;
   participant.kit.charged = 0;
   participant.kit.spent = false;
+}
+
+/**
+ * The dodge (spec DG-1): the dash starts, to be moved by stage 4, and the
+ * cooldown with it.
+ */
+export function startDash(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  dir: Dir,
+): void {
+  const { cells, cooldownMs } = state.params.kits.dodge;
+  const { kit } = participant;
+  kit.dash = { dir, cellsLeft: cells };
+  kit.dodgeCooldownTicks = msToTicks(state.params, cooldownMs[participant.dna]);
+  emit(log, { type: "dodge", participant: participantRef(participant), dir });
+}
+
+/**
+ * Start of the tick: a dash that made its last move in the previous one is
+ * over. Kept until now, it covers that whole tick (plan P4) and the view
+ * after it.
+ */
+export function endDashes(state: BattleState): void {
+  for (const { kit } of state.participants) {
+    if (kit.dash?.cellsLeft === 0) kit.dash = null;
+  }
 }
 
 /** Stage 3a: the cooldowns, the hold and the release. */

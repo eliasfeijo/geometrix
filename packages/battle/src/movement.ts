@@ -39,7 +39,7 @@ export function moveGain(state: BattleState, participant: Participant): number {
  */
 export function turnToIntent(state: BattleState): void {
   for (const participant of state.participants) {
-    if (participant.intent.move !== null) {
+    if (participant.intent.move !== null && participant.kit.dash === null) {
       participant.facing = participant.intent.move;
     }
   }
@@ -57,6 +57,26 @@ function strikesOnCollision(
     held > 0 &&
     participant.cooldownTicks === 0
   );
+}
+
+/**
+ * The dashes (kits spec DG-1, plan P5), before the walkers, in id order and
+ * with no rng: one cell per tick, stopping for good before rock, a creep, a
+ * cell another dash took, or the grid's end. They add their cells to `taken`.
+ */
+function moveDashes(state: BattleState, taken: Set<number>): void {
+  for (const participant of state.participants) {
+    const { dash } = participant.kit;
+    if (dash === null) continue;
+    const target = neighbor(state.arena, participant.cell, dash.dir);
+    if (target < 0 || isRock(state.arena, target) || taken.has(target)) {
+      dash.cellsLeft = 0;
+      continue;
+    }
+    participant.cell = target;
+    taken.add(target);
+    dash.cellsLeft -= 1;
+  }
 }
 
 /**
@@ -81,7 +101,10 @@ export function moveParticipants(
 ): void {
   const taken = new Set(state.participants.map((p) => p.cell));
   const contenders = new Map<number, Participant[]>();
+  moveDashes(state, taken);
   for (const participant of state.participants) {
+    // The dash is this tick's whole movement.
+    if (participant.kit.dash !== null) continue;
     const dir = participant.intent.move;
     // A stun stops the walk, and no points pile up under it (spec B-4).
     if (participant.kit.stunTicks > 0) {

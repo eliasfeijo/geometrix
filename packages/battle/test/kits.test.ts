@@ -2,6 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 import type { BattleEvent } from "../src/events.ts";
+import { validateCommand } from "../src/commands.ts";
 import { createBattle } from "../src/setup.ts";
 import { battleView } from "../src/view.ts";
 import type { BattleState, Participant } from "../src/state.ts";
@@ -14,6 +15,7 @@ import {
   put,
   run,
   setupOf,
+  xyOf,
 } from "./helpers.ts";
 
 type Edit = Parameters<typeof paramsWith>[0];
@@ -310,5 +312,69 @@ describe("the charge's collision (SQ-4, P8)", () => {
       { type: "intent", id: 1, move: "right", attack: false },
     ]);
     expect(types(events)).not.toContain("attacked");
+  });
+});
+
+describe("the dodge's dash (DG-1, P5)", () => {
+  const dodge = (id: number, dir: string) => ({ type: "dodge", id, dir });
+  /** The duel with the dodge on, the creeps far apart. */
+  function ready(edit: Edit = () => {}): BattleState {
+    const state = duel((p) => {
+      p.kits.dodge.enabled = 1;
+      edit(p);
+    });
+    put(state, 1, 3, 3, "right");
+    put(state, 2, 6, 3, "left");
+    return state;
+  }
+
+  test("one cell per tick, without turning, then over", () => {
+    const state = ready();
+    const events = run(state, 1, [dodge(1, "up")]);
+    expect(types(events)).toContain("dodge");
+    expect(xyOf(state, 1)).toEqual([3, 2]);
+    run(state, 1);
+    expect(xyOf(state, 1)).toEqual([3, 1]);
+    run(state, 5);
+    expect(xyOf(state, 1)).toEqual([3, 1]);
+    expect(square(state).facing).toBe("right");
+    expect(square(state).kit.dash).toBeNull();
+  });
+
+  test("stops before a creep and before the grid's end", () => {
+    const state = ready();
+    put(state, 2, 5, 3);
+    run(state, 3, [dodge(1, "right")]);
+    expect(xyOf(state, 1)).toEqual([4, 3]);
+    const edge = ready();
+    put(edge, 1, 3, 0);
+    run(edge, 3, [dodge(1, "up")]);
+    expect(xyOf(edge, 1)).toEqual([3, 0]);
+    expect(square(edge).kit.dash).toBeNull();
+  });
+
+  test("two dashes for one cell: the lower id takes it", () => {
+    const state = ready();
+    put(state, 2, 5, 3);
+    run(state, 1, [dodge(2, "left"), dodge(1, "right")]);
+    expect(xyOf(state, 1)).toEqual([4, 3]);
+    expect(xyOf(state, 2)).toEqual([5, 3]);
+  });
+
+  test("refused when off, cooling down, stunned or in the countdown", () => {
+    const refusal = (state: BattleState) =>
+      validateCommand(state, dodge(1, "up"));
+    expect(refusal(duel())).toBe("the dodge is off");
+    const state = ready();
+    expect(refusal(state)).toBeNull();
+    square(state).kit.stunTicks = 2;
+    expect(refusal(state)).toBe("stunned");
+    square(state).kit.stunTicks = 0;
+    run(state, 1, [dodge(1, "up")]);
+    expect(refusal(state)).toBe("the dodge is cooling down");
+    const waiting = ready((p) => {
+      p.start.countdownMs = 1000;
+    });
+    expect(refusal(waiting)).toBe("no dodge in the countdown");
   });
 });
