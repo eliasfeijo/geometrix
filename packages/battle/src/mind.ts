@@ -18,7 +18,7 @@ import type { Target } from "./gambits.ts";
 import type { DnaParams } from "./params.ts";
 import { nextInt } from "./rng.ts";
 import { carryTotal, type BattleState, type Participant } from "./state.ts";
-import type { BattleView, ViewParticipant } from "./view.ts";
+import type { BattleView, ViewParticipant, ViewProjectile } from "./view.ts";
 
 export type Mind = {
   state: BattleState;
@@ -140,16 +140,23 @@ export function dangerCells(mind: Mind): Set<number> {
   const cells = new Set<number>();
   for (const projectile of mind.view.projectiles) {
     if (projectile.side === mind.self.side) continue;
-    cells.add(projectile.cell);
-    const line = clearLine(
-      mind.state.arena,
-      projectile.cell,
-      projectile.dir,
-      projectile.cellsLeft,
-    );
-    for (const cell of line) cells.add(cell);
+    for (const cell of lineOf(mind, projectile)) cells.add(cell);
   }
   return cells;
+}
+
+/** A projectile's own cell and those it can still reach. */
+function lineOf(mind: Mind, projectile: ViewProjectile): number[] {
+  const { cell, dir, cellsLeft } = projectile;
+  return [cell, ...clearLine(mind.state.arena, cell, dir, cellsLeft)];
+}
+
+/** The enemy projectiles whose line passes through self. */
+export function incomingShots(mind: Mind): ViewProjectile[] {
+  return mind.view.projectiles.filter(
+    (p) =>
+      p.side !== mind.self.side && lineOf(mind, p).includes(mind.self.cell),
+  );
 }
 
 /** An enemy projectile whose line passes through self (spec D14). */

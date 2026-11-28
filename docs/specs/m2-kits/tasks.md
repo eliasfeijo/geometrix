@@ -116,7 +116,7 @@ Interpretations, to validate in the playtest:
 ## F4 — The gambits and the reports
 
 - [x] The vocabulary: `charge`, `guard`, `fan`; possible only when ready (G-1); `dodge` with the dash (G-2)
-- [ ] The hold and the release by decisions (P2), with tests per action on text arenas
+- [x] The hold and the release by decisions (P2), with tests per action on text arenas
 - [ ] The lance's reach in `attack` and `meleeReach` (G-4, P13)
 - [ ] The presets (D16, G-3); the wanderers' marksman with the fan
 - [ ] `geo battle sweep --kits on,off` and `geo junction matrix --kits on,off`, with each kit's uses per battle (H-1,
