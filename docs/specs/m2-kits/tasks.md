@@ -40,8 +40,9 @@ Interpretations, to validate in the playtest:
    would silence it): one tap per decision, and a tap not yet out is dropped at the next decision.
 2. Until F3, a triangle's or circle's release past the tap window fires its basic shot.
 3. The params blocks are named by ability: `kits.strike`, `guard`, `fan`, `lance`, `dodge` (P11).
-4. `params/battle.json` has every kit on (plan §3), and the world server reads that file: until F6 the world's battles
-   already play F1's rules (the attack on release, the stun), with the screens of before.
+4. **Decided by the owner (2026-11-28):** every kit is off (`enabled` 0) in `params/battle.json` until K1, because the
+   world server reads that file and only what passes K1 reaches the world (spec D20). F4's `--kits on` forces every
+   switch on, and F5's lab form turns them on per battle; F6 writes what passed. The sweep above ran with them on.
 5. The `strike` event is only the charged strike's; `stunned` is every stun's, a tap's included.
 
 ## F2 — The charge and the dodge
