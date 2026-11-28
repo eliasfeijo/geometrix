@@ -52,6 +52,24 @@ export type BattleEventBody =
       chargePermille: number;
     }
   | {
+      /** The square's charge starting (kits spec D18): walking, bar held. */
+      type: "charge";
+      participant: ParticipantRef;
+      dir: Dir;
+    }
+  | {
+      /** A dash starting (D18). */
+      type: "dodge";
+      participant: ParticipantRef;
+      dir: Dir;
+    }
+  | {
+      /** The charge running into an enemy: its strike goes out (D18). */
+      type: "collision";
+      participant: ParticipantRef;
+      target: ParticipantRef;
+    }
+  | {
       /** A blow's stun on the target's walk, `ticks` long. */
       type: "stunned";
       by: ParticipantRef;

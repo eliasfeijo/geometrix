@@ -33,7 +33,7 @@ import { applyCommands } from "./commands.ts";
 import { createEventLog, type BattleEvent } from "./events.ts";
 import { checkEnd, leaveArena } from "./exits.ts";
 import { moveParticipants, turnToIntent } from "./movement.ts";
-import { stepKits } from "./kits.ts";
+import { endDashes, stepKits } from "./kits.ts";
 import { countdownTicks } from "./params.ts";
 import type { BattleState } from "./state.ts";
 
@@ -68,6 +68,7 @@ export function stepBattle(
   if (state.ended !== null) return [];
   const log = createEventLog(state.tick);
   const hits: Hit[] = [];
+  endDashes(state);
   applyCommands(state, log, commands);
   runGambits(state, log);
   turnToIntent(state);
@@ -77,7 +78,7 @@ export function stepBattle(
   if (fighting) {
     stepKits(state);
     attack(state, log, hits);
-    moveParticipants(state);
+    moveParticipants(state, log, hits);
   }
   moveProjectiles(state, log, hits);
   applyHits(state, log, hits);

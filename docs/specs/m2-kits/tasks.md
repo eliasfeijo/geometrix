@@ -1,6 +1,6 @@
 # M2 tasks — The DNA kits
 
-**Status:** F1 done (2026-11-28); F2 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
+**Status:** F2 done (2026-11-28); F3 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -47,12 +47,36 @@ Interpretations, to validate in the playtest:
 
 ## F2 — The charge and the dodge
 
-- [ ] The charge: the bonus by the bar on the braked gain, the limit, its return with the attack's cooldown (SQ-3,
+- [x] The charge: the bonus by the bar on the braked gain, the limit, its return with the attack's cooldown (SQ-3,
       SQ-5)
-- [ ] The charge's collision: the strike in the same tick with the bar's charge (SQ-4, P8)
-- [ ] The dodge command and its refusals; the dash before the walkers, one cell per tick (DG-1, P5)
-- [ ] Untouchable on the dash's ticks, against projectiles and blows (DG-2, P4); the dash onto an exit cell (DG-4)
-- [ ] The dodge's priority: resets the bar, ends the charge (DG-3); the load's cooldown (DG-5); the countdown drops it
+- [x] The charge's collision: the strike in the same tick with the bar's charge (SQ-4, P8)
+- [x] The dodge command and its refusals; the dash before the walkers, one cell per tick (DG-1, P5)
+- [x] Untouchable on the dash's ticks, against projectiles and blows (DG-2, P4); the dash onto an exit cell (DG-4)
+- [x] The dodge's priority: resets the bar, ends the charge (DG-3); the load's cooldown (DG-5); the countdown drops it
+
+**F2 record (2026-11-28).** `npm run check` green (140 files, 3,183 tests), `geo battle verify` deterministic, the
+kits-off fixture unchanged. `geo battle sweep` (kits off, as `params/battle.json` is): 3 × 3 median 38.5 s of battle,
+cost 39.7 ms per 2,400 ticks (target 50). The charge and the dodge with the kits on are measured in F4.
+
+Decided by the owner (2026-11-28, spec SQ-5 and DG-3, GDD 06): after the collision's strike the hold is spent (a
+release in the cooldown does nothing); after a dodge with Space held, the hold starts over.
+
+What F3 onwards needs to know:
+- New state: `kit.spent`. `BATTLE_VERSION` stays 7 (no kit is on in any world yet); the lab fixture's hash was
+  re-pinned.
+- `startDash` already sets `guard` to false; the guard's cooldown on that drop (TR-4) is F3's.
+- `kit.dash` stays, with `cellsLeft` 0, until the next tick starts (`endDashes`): `dash !== null` is "untouchable".
+  `enemyAt` skips a dashing creep, so shots and melee blows go through it; F3's lance gets that by using it.
+- `chargeStrike` (combat.ts) is called from the walk (stage 4). New events: `dodge`, `charge`, `collision`.
+- The gambits do not dodge or charge yet (F4); no page sends `dodge` (F5, F6).
+
+Interpretations, to validate in the playtest:
+1. The charge's time counts every tick with a walk intent and the bar held, blocked against rock too; not stunned ones.
+2. The collision needs only Space down and the attack ready: even a one-tick hold walking into an enemy strikes.
+3. A collision with a dashing enemy still spends the strike.
+4. A dash blocked at once still spends the cooldown and is untouchable for that tick.
+5. A dashing creep may attack, and a `face` command still turns it; the dash itself does not.
+6. Space released on the dodge's own tick, the bar just reset, is a tap.
 
 ## F3 — The guard and the fan
 

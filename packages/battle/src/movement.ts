@@ -2,6 +2,9 @@
 // one creep, four directions, at the DNA's battle speed slowed by the carry.
 
 import { isRock, neighbor } from "./arena.ts";
+import { emit, participantRef, type BattleEventLog } from "./events.ts";
+import { chargeStrike, participantAt, type Hit } from "./combat.ts";
+import { canCharge, chargePermille, skillEnabled } from "./kits.ts";
 import { CELL_COST, pointsPerTick } from "./params.ts";
 import { nextInt } from "./rng.ts";
 import { carryTotal, type BattleState, type Participant } from "./state.ts";
@@ -36,9 +39,43 @@ export function moveGain(state: BattleState, participant: Participant): number {
  */
 export function turnToIntent(state: BattleState): void {
   for (const participant of state.participants) {
-    if (participant.intent.move !== null) {
+    if (participant.intent.move !== null && participant.kit.dash === null) {
       participant.facing = participant.intent.move;
     }
+  }
+}
+
+/** A square holding Space, its attack ready (kits spec SQ-1, SQ-4). */
+function strikesOnCollision(
+  state: BattleState,
+  participant: Participant,
+): boolean {
+  const { skill, held } = participant.kit;
+  return (
+    skill === "strike" &&
+    skillEnabled(state.params, skill) &&
+    held > 0 &&
+    participant.cooldownTicks === 0
+  );
+}
+
+/**
+ * The dashes (kits spec DG-1, plan P5), before the walkers, in id order and
+ * with no rng: one cell per tick, stopping for good before rock, a creep, a
+ * cell another dash took, or the grid's end. They add their cells to `taken`.
+ */
+function moveDashes(state: BattleState, taken: Set<number>): void {
+  for (const participant of state.participants) {
+    const { dash } = participant.kit;
+    if (dash === null) continue;
+    const target = neighbor(state.arena, participant.cell, dash.dir);
+    if (target < 0 || isRock(state.arena, target) || taken.has(target)) {
+      dash.cellsLeft = 0;
+      continue;
+    }
+    participant.cell = target;
+    taken.add(target);
+    dash.cellsLeft -= 1;
   }
 }
 
@@ -57,17 +94,39 @@ export function turnToIntent(state: BattleState): void {
  * the same cell: the rng picks one, among the candidates in id order, with
  * one call per dispute, disputes in the order of their first candidate's id.
  */
-export function moveParticipants(state: BattleState): void {
+export function moveParticipants(
+  state: BattleState,
+  log: BattleEventLog,
+  hits: Hit[],
+): void {
   const taken = new Set(state.participants.map((p) => p.cell));
   const contenders = new Map<number, Participant[]>();
+  moveDashes(state, taken);
   for (const participant of state.participants) {
+    // The dash is this tick's whole movement.
+    if (participant.kit.dash !== null) continue;
     const dir = participant.intent.move;
     // A stun stops the walk, and no points pile up under it (spec B-4).
     if (participant.kit.stunTicks > 0) {
       participant.kit.stunTicks -= 1;
       continue;
     }
-    participant.movePoints += moveGain(state, participant);
+    let gain = moveGain(state, participant);
+    // Walking with the bar held is the charge (SQ-3), on top of the load's
+    // brake; its ticks run out, the bar stays (D5).
+    if (dir !== null && canCharge(state.params, participant)) {
+      const { kit } = participant;
+      gain = Math.floor((gain * chargePermille(state.params, kit.held)) / 1000);
+      if (kit.charged === 0) {
+        emit(log, {
+          type: "charge",
+          participant: participantRef(participant),
+          dir,
+        });
+      }
+      kit.charged += 1;
+    }
+    participant.movePoints += gain;
     if (dir === null) {
       participant.movePoints = Math.min(participant.movePoints, CELL_COST);
       continue;
@@ -76,6 +135,12 @@ export function moveParticipants(state: BattleState): void {
     const target = neighbor(state.arena, participant.cell, dir);
     if (target < 0 || isRock(state.arena, target) || taken.has(target)) {
       participant.movePoints = CELL_COST;
+      if (strikesOnCollision(state, participant)) {
+        const there = participantAt(state, target);
+        if (there !== undefined && there.side !== participant.side) {
+          chargeStrike(state, log, hits, participant, there);
+        }
+      }
       continue;
     }
     const list = contenders.get(target);

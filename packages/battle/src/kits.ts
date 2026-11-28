@@ -9,8 +9,10 @@
 // latency does not change the rule. With the skill off, Space is the attack
 // it always was (B-1).
 
+import type { Dir } from "./arena.ts";
+import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { msToTicks, type BattleParams, type Skill } from "./params.ts";
-import type { BattleState, Participant } from "./state.ts";
+import { carryTotal, type BattleState, type Participant } from "./state.ts";
 
 export function skillEnabled(params: BattleParams, skill: Skill): boolean {
   return params.kits[skill].enabled === 1;
@@ -32,6 +34,34 @@ export function byBar(
   bar: number,
 ): number {
   return tap + Math.floor(((full - tap) * Math.min(held, bar)) / bar);
+}
+
+/** The longest charge, in ticks walked while holding (spec D5). */
+export function chargeMaxTicks(params: BattleParams): number {
+  return msToTicks(params, params.kits.strike.chargeMaxMs);
+}
+
+/** Whether a walking step of `participant` charges (spec SQ-3). */
+export function canCharge(
+  params: BattleParams,
+  participant: Participant,
+): boolean {
+  const { skill, held, charged } = participant.kit;
+  return (
+    skill === "strike" &&
+    skillEnabled(params, skill) &&
+    held > 0 &&
+    charged < chargeMaxTicks(params)
+  );
+}
+
+/**
+ * The charge's speed, in per mille (spec SQ-3): from none with an empty bar to
+ * the params' maximum with a full one.
+ */
+export function chargePermille(params: BattleParams, held: number): number {
+  const { chargeSpeedPermille } = params.kits.strike;
+  return byBar(1000, chargeSpeedPermille, held, barTicks(params, "strike"));
 }
 
 /**
@@ -82,6 +112,49 @@ export function resetHold(participant: Participant): void {
   participant.kit.pressed = 0;
   participant.kit.held = 0;
   participant.kit.charged = 0;
+  participant.kit.spent = false;
+}
+
+/**
+ * The dodge (spec DG-1): the dash starts, to be moved by stage 4, and the
+ * cooldown with it, stretched by the load up to the params' maximum with a
+ * full bag (DG-5). It has priority (DG-3): the bar and the charge go back to
+ * nothing and the guard drops. A Space still held starts over (owner,
+ * 2026-11-28).
+ */
+export function startDash(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  dir: Dir,
+): void {
+  const { cells, cooldownMs } = state.params.kits.dodge;
+  const { kit } = participant;
+  kit.dash = { dir, cellsLeft: cells };
+  const { fullLoadCooldownPermille } = state.params.kits.dodge;
+  const stretch = byBar(
+    1000,
+    fullLoadCooldownPermille,
+    carryTotal(participant.carry),
+    participant.capacity,
+  );
+  const base = msToTicks(state.params, cooldownMs[participant.dna]);
+  kit.dodgeCooldownTicks = Math.floor((base * stretch) / 1000);
+  kit.held = 0;
+  kit.charged = 0;
+  kit.guard = false;
+  emit(log, { type: "dodge", participant: participantRef(participant), dir });
+}
+
+/**
+ * Start of the tick: a dash that made its last move in the previous one is
+ * over. Kept until now, it covers that whole tick (plan P4) and the view
+ * after it.
+ */
+export function endDashes(state: BattleState): void {
+  for (const { kit } of state.participants) {
+    if (kit.dash?.cellsLeft === 0) kit.dash = null;
+  }
 }
 
 /** Stage 3a: the cooldowns, the hold and the release. */
@@ -101,11 +174,17 @@ export function stepKits(state: BattleState): void {
       kit.pressed += 1;
       if (barReady(participant)) {
         kit.held = Math.min(kit.held + 1, barTicks(params, kit.skill));
+        kit.spent = false;
       }
       continue;
     }
     if (kit.pressed === 0) continue;
-    // A hold whose ticks all fell in a cooldown built nothing: a tap.
+    // A hold the charge's collision spent is already over (owner, 2026-11-28).
+    // Else, one whose ticks all fell in a cooldown built nothing: a tap.
+    if (kit.spent) {
+      resetHold(participant);
+      continue;
+    }
     if (kit.pressed <= tapTicks || kit.held === 0) intent.attackLatch = true;
     else kit.released = kit.held;
     resetHold(participant);

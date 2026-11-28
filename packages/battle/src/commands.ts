@@ -7,7 +7,8 @@
 import { DIRS, type Dir } from "./arena.ts";
 import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { copyGambits, type Gambit } from "./gambits.ts";
-import { resetHold } from "./kits.ts";
+import { resetHold, startDash } from "./kits.ts";
+import { countdownTicks } from "./params.ts";
 import {
   freeEntryCells,
   freeStretch,
@@ -44,6 +45,8 @@ export type BattleCommand =
   | { type: "drop"; id: number }
   /** Takes from the cell's pile, on the next tick (spec D8, C-2). */
   | { type: "pickup"; id: number }
+  /** Dashes towards `dir` (kits spec DG-1, plan section 6). */
+  | { type: "dodge"; id: number; dir: Dir }
   /** Who commands a participant (spec D12); `human` releases the previous one. */
   | { type: "control"; id: number; controller: Controller }
   /** Replaces a participant's gambits whole (spec L-7). */
@@ -62,6 +65,7 @@ const PARTICIPANT_COMMANDS: readonly string[] = [
   "face",
   "drop",
   "pickup",
+  "dodge",
 ];
 
 /** Commands of the lab, which the gambits never issue. */
@@ -72,6 +76,20 @@ const CONTROLLERS: readonly Controller[] = ["gambits", "human"];
 const isDir = (value: unknown): value is Dir => DIRS.includes(value as Dir);
 
 const BAGS: readonly Bag[] = ["drop", "pickup"];
+
+/** Why a participant cannot dodge now (kits spec B-1, B-3, B-4), or null. */
+function dodgeIssue(
+  state: BattleState,
+  participant: Participant,
+): string | null {
+  const { params } = state;
+  if (params.kits.dodge.enabled !== 1) return "the dodge is off";
+  if (state.tick < countdownTicks(params)) return "no dodge in the countdown";
+  if (participant.kit.stunTicks > 0) return "stunned";
+  if (participant.kit.dodgeCooldownTicks > 0)
+    return "the dodge is cooling down";
+  return null;
+}
 
 /** Why a join cannot happen now (spec E-1), or null. */
 function joinIssue(
@@ -164,7 +182,10 @@ export function validateCommand(
       return "bag must be drop, pickup or null";
     }
   }
-  if (type === "face" && !isDir(command.dir)) return "dir must be a direction";
+  if ((type === "face" || type === "dodge") && !isDir(command.dir)) {
+    return "dir must be a direction";
+  }
+  if (type === "dodge") return dodgeIssue(state, participant);
   return null;
 }
 
@@ -231,6 +252,9 @@ export function applyCommand(
       return;
     case "face":
       participant.facing = command.dir;
+      return;
+    case "dodge":
+      startDash(state, log, participant, command.dir);
       return;
     // The bag acts once, on stage 7; the last of the two in a tick wins.
     case "drop":

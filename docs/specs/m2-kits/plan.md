@@ -108,6 +108,8 @@ type Kit = {
   held: number;
   /** The square: ticks walked while holding (the charge's limit, D5); the charge is spent at chargeMaxMs. */
   charged: number;
+  /** The collision spent the hold: until the bar fills again, a release does nothing (F2). */
+  spent: boolean;
   stunTicks: number;
   /** The dash in flight: direction and cells left (DG-1), or null. */
   dash: { dir: Dir; cellsLeft: number } | null;

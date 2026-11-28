@@ -49,6 +49,11 @@ export type Kit = {
   held: number;
   /** The square: ticks walked while holding (the charge's limit). */
   charged: number;
+  /**
+   * The charge's collision used the hold up: until the bar fills again, a
+   * release does nothing.
+   */
+  spent: boolean;
   /** Ticks of walking the stun still stops. */
   stunTicks: number;
   /** The dash in flight: direction and cells left, or null. */
