@@ -41,7 +41,8 @@ The prompt is the skill call plus the lane rules:
 /implement-phase M2 <slice> F<n>
 
 You are lane <A|B>, dispatched by the orchestrator session named "<name>" (reach it with SendMessage; ListAgents
-shows it). <Who else is running; whether the machine is quiet for timing readings.> Rules, on top of the skill:
+shows it). <Who else is running; whether the machine is quiet for timing readings.> You already run inside your own
+worktree: do not call EnterWorktree. Rules, on top of the skill:
 1. Before you ask the owner anything (AskUserQuestion, a gap, a checkpoint), first SendMessage the orchestrator one
    short line saying what you need. Then ask here and wait; the owner answers in this session.
 2. Do not rewrite the Now section of docs/dashboard/current-status.md. The phase's record goes in the tasks.md.
@@ -110,3 +111,12 @@ not to touch, the measurements to report, the branch's commit scopes.
 - **Handing the orchestrator to a new session:** the lane prompts name the orchestrator session, so finish or stop
   the running lanes first (or `SendMessage` them the new name). The handoff lives in the dashboard's Now (what is
   merged, what is dispatched, the next lane's notes), never only in the old session's `tmp/`.
+- **A lane calling `EnterWorktree`** on its own directory stops on a permission prompt (the path is outside
+  `.claude/worktrees/`) that only the owner can answer with `claude attach` (wave 4, E-min F5). The prompt template
+  says not to.
+- **High weekly usage** (wave 4: 90%): dispatch the phase with a rule to stop before its checkpoint and wait idle;
+  the owner then chooses the checkpoint now, after the reset, or in a fresh session. For a fresh session the
+  handoff goes in the phase's record ("C3 handoff": setup, the notes, the closing and the owner's merge line) and the
+  Now, and the prompt is one line pointing at it.
+- **During a checkpoint** the lane flips between `working` and `blocked` on every answer: watch for `done` or a stop
+  only, and rely on the lane's messages.
