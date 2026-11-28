@@ -173,7 +173,7 @@ Interpretations, to validate in the playtest:
 - [x] The drawing: the bar, the charge, the guard, the stun, the dash (U-2); the kits' events in the list
 - [x] `kit-panel.tsx`: the dominated creep's bar and cooldowns
 - [x] The kit switches in the setup form, kept in the exported log (U-3, P10); a lab log with kits in `battle verify`
-- [ ] The gambits editor's new actions
+- [x] The gambits editor's new actions
 - [ ] The PLAYTEST lab group for K1 (each DNA dominated against each, the AI with and without kits, the short blind
       session)
 - [ ] **Checkpoint K1:** the owner plays each kit in the lab; each kit passes, changes or stays off

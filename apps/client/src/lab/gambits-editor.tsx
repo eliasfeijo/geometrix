@@ -211,6 +211,23 @@ function ActionFields(props: {
           ))}
         </select>
       )}
+      {a.type === "dodge" && (
+        <label title="Sem o dash pronto, passa para a próxima regra">
+          <input
+            id={`${props.id}-dash-only`}
+            type="checkbox"
+            checked={a.dashOnly === true}
+            onChange={(e) =>
+              props.onChange(
+                e.currentTarget.checked
+                  ? { type: "dodge", dashOnly: true }
+                  : { type: "dodge" },
+              )
+            }
+          />
+          só com o dash
+        </label>
+      )}
     </span>
   );
 }

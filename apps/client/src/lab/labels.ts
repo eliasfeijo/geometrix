@@ -115,5 +115,8 @@ export function conditionText(condition: Condition): string {
 
 export function actionText(action: Action): string {
   const label = ACTION_LABELS[action.type];
+  if (action.type === "dodge" && action.dashOnly === true) {
+    return `${label} só com o dash`;
+  }
   return "target" in action ? `${label} ${targetLabel(action.target)}` : label;
 }
