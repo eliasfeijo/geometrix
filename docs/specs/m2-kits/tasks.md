@@ -1,6 +1,6 @@
 # M2 tasks — The DNA kits
 
-**Status:** F4 done (2026-11-28); F5 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
+**Status:** F5 implemented and checkpoint K1 played (2026-11-28); F6 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -169,20 +169,96 @@ Interpretations, to validate in the playtest:
 
 ## F5 — The lab
 
-- [ ] `input.ts`: the hold and its release, the double tap sending the dodge, the first tap still walking (U-1, P3)
-- [ ] The drawing: the bar, the charge, the guard, the stun, the dash (U-2); the kits' events in the list
-- [ ] `kit-panel.tsx`: the dominated creep's bar and cooldowns
-- [ ] The kit switches in the setup form, kept in the exported log (U-3, P10); a lab log with kits in `battle verify`
-- [ ] The gambits editor's new actions
-- [ ] The PLAYTEST lab group for K1 (each DNA dominated against each, the AI with and without kits, the short blind
+- [x] `input.ts`: the hold and its release, the double tap sending the dodge, the first tap still walking (U-1, P3)
+- [x] The drawing: the bar, the charge, the guard, the stun, the dash (U-2); the kits' events in the list
+- [x] `kit-panel.tsx`: the dominated creep's bar and cooldowns
+- [x] The kit switches in the setup form, kept in the exported log (U-3, P10); a lab log with kits in `battle verify`
+- [x] The gambits editor's new actions
+- [x] The PLAYTEST lab group for K1 (each DNA dominated against each, the AI with and without kits, the short blind
       session)
-- [ ] **Checkpoint K1:** the owner plays each kit in the lab; each kit passes, changes or stays off
+- [x] **Checkpoint K1:** the owner plays each kit in the lab; each kit passes, changes or stays off ([K1 record](#k1-record-2026-11-28))
+
+**F5 record (2026-11-28).** `npm run check` green, the client builds, the kits-off fixture unchanged,
+`params/battle.json` untouched (every kit still off there). The screens were **not** opened in a browser: the drawing,
+the panel and the form are only typechecked and their logic tested.
+
+- The events list already worded the kits' events (F1–F3).
+- The double tap's dodge goes out in `KeyResult.dodge`, apart from `commands`: only the lab sends it. F6 sends it from
+  `battle-screen.tsx` and adds the `kit-panel.tsx` there; the arena's kit signs are already shared (`battle/`).
+- The switches are in `lab/kit-switches.ts`; the reflection off is `reflectPermille` 0.
+
+Interpretations, to validate in the playtest:
+1. A third quick press does not dodge again; Shift + a direction never counts as a tap; the two keys of a direction
+   (arrow, WASD) count as the same one.
+2. The switches take effect on the next battle; R restarts with the battle's own.
+3. The session counts battles with different switches as different matchups; a blind session saved before runs with
+   every kit off.
+4. The blind mode got a **short session** button (0 and 100 ms, 5 of each), for the spec §7 latency criterion.
+
+### K1 handoff
+
+- **Start:** `npm run lab` (in this branch's checkout, or `main` after the merge). Every "Kits" box starts on.
+- **Play:** [PLAYTEST](../../PLAYTEST.md), "The kits (checkpoint K1)", groups K-A to K-E. The harness's columns are
+  `npm run geo -- battle sweep --kits on,off` and `geo junction matrix --kits on,off` (F4's first read is above).
+- **Decide:**
+  1. Each kit (strike and charge, guard, reflection, lance, fan, dodge): passes, changes or stays off.
+  2. The one-sided matchups with the kits on (square over triangle 100%, circle over triangle 96%, the circle still
+     over the square; aggressor circle × square victim 92–100% against the ≤ 75% target): change a kit now, or leave
+     it for R.
+  3. Does `frontline` get a `dodge` rule? Without one the ■ AI dodges in only 7–9% of battles (target 50%).
+  4. The guard is used in 37% of the matrix battles (target 50%): accept or change.
+  5. The F1–F5 interpretations.
+- **Closing:** F5 is on branch `m2/kits-f5-lab`, **not merged** (worktree `~/workspace/geometrix/kits-f5`). The K1
+  session records the findings and the owner's decisions here and in the GDD (`gdd-decision`) in `docs` commits on
+  that branch, implements nothing in the playtest, marks the checkpoint, rewrites the dashboard's Now and merges
+  (`scripts/merge-phase.sh m2/kits-f5-lab <message-file> --cleanup` from the integration checkout).
+
+### K1 record (2026-11-28)
+
+Nothing was implemented at the checkpoint.
+
+**Verdicts (owner, accepting the agent's recommendations).** Strike and charge, guard, reflection, fan and dodge
+**pass**; the **lance stays off** (code and switch kept). F6 turns on in `params/battle.json` what passed. The
+`frontline` preset gets a `dodge` rule. The guard's AI use under 50% is accepted for now. The one-sided matchups go to
+R's balance, with the changes below.
+
+**Changes asked (owner), not implemented yet** ([GDD 06](../../gdd/06-battles.md); proposed home in the
+[ROADMAP](../../ROADMAP.md)):
+
+1. The dodge is also an attacking move (dash into charge, lance or fan, closing and opening space), the AI uses it so,
+   and the target is a dodge in at least half the battles for **every** DNA.
+2. The guard blocks frontal melee too (the lance included), except the square's charged strike.
+3. The square still loses easily to the circle: dash into charge shall catch it (e.g. a faster charge).
+4. A design round on the triangle's role before the friends' playtest (new basic attack weaker than the old one, and
+   the only skill that is not aggressive, the reflection aside).
+
+**Findings.**
+
+- **K-A:** each kit did what the owner wanted; the attack going out on release was not bothersome; the other's kit was
+  readable in time; no bugs. ■ × ● felt decided: the square could not reach the circle even with dash and charge
+  (3 against 5 cells/s; the charge's ×1.75 lasts 1.5 s). The arc left under the square after the charge ends was
+  unclear (it is the bar, kept until release or collision).
+- **K-B:** with the kits the square has a chance against the circle (the owner won one) and the triangle took a support
+  role. The ■ AI opening with its charge may waste it. Wanted: a quick spear silhouette showing the lance's reach
+  (kept for when the lance returns).
+- **K-C:** the shot is easier and punishes better than the lance; every lance battle against the circle was lost.
+  The reflection helps against the circle; the guard does nothing against melee.
+- **K-D:** short blind session (kits on, `pedras`, 5 battles per RTT): median grade 5 at 0 ms and at 100 ms
+  (key → screen 80 and 188 ms), no worsening noticed. Owner's wins: ■ × ▲ 10/10, ▲ × ● 1/10, ● × ▲ 9/10. As ●, the
+  normal AI had trouble timing its guard.
+- **Measured for K-E** (AI × AI 1 × 1, three lab arenas, seeds 1–100, an ad hoc script over `battleSweep`; first
+  side's wins, kits off · all on · on without the lance): ■ × ▲ 49% · 100% · 100%; ■ × ● 0% · 4% · 4%; ▲ × ● 64% · 4%
+  · 16%. The lance does not explain ■ over ▲.
+
+**Not answered:** the F1–F5 interpretations (not put to the owner, to save the week's usage), which kit to switch off
+first, the hypothesis questions 1–3 in the owner's words, ADR-0009 and `gambits.meleeBerthSteps`. Take them in the
+triangle's design round. Hypothesis 4 (latency) held in K-D.
 
 ## F6 — The world
 
 - [ ] The protocol: the dodge input, the frame's kit fields, `PROTOCOL_VERSION` (the next after R's)
 - [ ] The world's battle screen: the input, the drawing and the panel (U-4)
-- [ ] `params/battle.json` with the kits that passed K1
+- [ ] `params/battle.json` with the kits that passed K1 (all but the lance, K1 record)
 - [ ] `geo net` with a watcher (16 KB/s), `geo sim` 3 days of seed 42 (the wanderers against the square), `geo
       verify --seed 42`, `npm run soak`
 - [ ] The K2 world battle script in PLAYTEST

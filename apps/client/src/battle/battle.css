@@ -164,3 +164,19 @@
   font-weight: 700;
   font-size: 18px;
 }
+
+/* The dominated creep's kit (kits spec D17). */
+.battle-kit-meter {
+  width: 100%;
+}
+
+.battle-kit dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+}
+
+.battle-kit dd {
+  margin: 0;
+}

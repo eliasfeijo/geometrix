@@ -20,7 +20,8 @@ type Props = {
   onClear(): void;
   /** The form's setup has someone for the owner to play. */
   canStartBlind: boolean;
-  onStartBlind(): void;
+  /** `short`: only 0 and 100 ms (the kits' K1). */
+  onStartBlind(short: boolean): void;
   onEndBlind(): void;
   /** No blind battle is on screen (e.g. after a reload): offer the next. */
   canNextBlind: boolean;
@@ -54,9 +55,17 @@ export function SessionPanel(props: Props) {
           <button
             type="button"
             disabled={!props.canStartBlind}
-            onClick={props.onStartBlind}
+            onClick={() => props.onStartBlind(false)}
           >
             Começar sessão às cegas
+          </button>
+          <button
+            type="button"
+            disabled={!props.canStartBlind}
+            title="Só 0 e 100 ms, 5 de cada (o K1 dos kits)"
+            onClick={() => props.onStartBlind(true)}
+          >
+            Sessão curta (0 e 100 ms)
           </button>
           <span class="lab-hint">
             {props.canStartBlind

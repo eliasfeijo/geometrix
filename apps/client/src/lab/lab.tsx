@@ -53,7 +53,7 @@ import {
 } from "../battle/motion.ts";
 import type { Ended, Speed } from "./protocol.ts";
 import { ResultTable } from "../battle/result-table.tsx";
-import { RTT_CHOICES } from "./channel.ts";
+import { RTT_CHOICES, SHORT_RTT_CHOICES } from "./channel.ts";
 import { GradePanel } from "./grade-panel.tsx";
 import { SessionPanel } from "./session-panel.tsx";
 import {
@@ -68,6 +68,8 @@ import {
   type Grade,
   type LabSession,
 } from "./session.ts";
+import { allKits, switchedParams, type KitSwitches } from "./kit-switches.ts";
+import { KitPanel } from "../battle/kit-panel.tsx";
 import { ReinforceForm, SetupForm } from "./setup-form.tsx";
 
 const params = LAB_PARAMS;
@@ -116,6 +118,7 @@ function download(log: BattleLog): void {
 /** What the record of a battle needs from its start (plan P14). */
 type BattleInfo = {
   setup: BattleSetup;
+  kits: KitSwitches;
   arena: string;
   you: number | null;
   rttMs: number;
@@ -130,6 +133,8 @@ const storage = pageStorage();
 export function Lab() {
   const [draft, setDraft] = useState(defaultDraft);
   const [arena, setArena] = useState<Arena | null>(null);
+  /** The params of the battle on screen: its kit switches applied. */
+  const [battleParams, setBattleParams] = useState(params);
   const [frames, setFrames] = useState<Frames | null>(null);
   const [events, setEvents] = useState<BattleEvent[]>([]);
   const [effects, setEffects] = useState<Effect[]>([]);
@@ -166,6 +171,7 @@ export function Lab() {
   /** Whom the last start dominated (its place in the setup), for a restart. */
   const lastYou = useRef<number | null>(null);
   const lastArena = useRef("");
+  const lastKits = useRef(allKits(true));
   const info = useRef<BattleInfo | null>(null);
   const lastEnded = useRef<EndedEvent | null>(null);
   const names = useRef(0);
@@ -305,8 +311,9 @@ export function Lab() {
       blind: battle.blind,
       rttMs: battle.rttMs,
       arena: battle.arena,
-      matchup: matchupOf(battle.setup, battle.arena),
+      matchup: matchupOf(battle.setup, battle.arena, battle.kits),
       setup: battle.setup,
+      kits: battle.kits,
       played,
       switched: battle.switched,
       winnerSide: result.winnerSide,
@@ -343,19 +350,23 @@ export function Lab() {
     const [rttMs, ...rest] = blind.bag as [number, ...number[]];
     updateSession((old) => ({ ...old, blind: { ...blind, bag: rest } }));
     names.current = blind.setup.sides.flat().length;
-    start(blind.setup, blind.you, blind.arena, rttMs);
+    // A session saved before the switches ran with every kit off.
+    const kits = blind.kits ?? allKits(false);
+    start(blind.setup, kits, blind.you, blind.arena, rttMs);
   }
 
   /** One setup for the whole blind session (spec section 8): the form's. */
-  function startBlind() {
+  function startBlind(short: boolean) {
     const you = youOf(draft);
     if (you === null || session.blind !== null) return;
     const setup = setupOf(draft, LAB_KITS, LAB_ARENAS[draft.arena]);
-    const bag = shuffledBag(RTT_CHOICES, BLIND_PER_RTT, Math.random);
+    const rtts = short ? SHORT_RTT_CHOICES : RTT_CHOICES;
+    const bag = shuffledBag(rtts, BLIND_PER_RTT, Math.random);
     const blind = {
       setup,
+      kits: draft.kits,
       arena: draft.arena,
-      matchup: matchupOf(setup, draft.arena),
+      matchup: matchupOf(setup, draft.arena, draft.kits),
       you,
       bag,
       total: bag.length,
@@ -389,6 +400,7 @@ export function Lab() {
 
   function start(
     setup: BattleSetup,
+    kits: KitSwitches,
     you: number | null,
     arenaName: string,
     blindRttMs: number | null = null,
@@ -421,10 +433,14 @@ export function Lab() {
     lastSetup.current = setup;
     lastYou.current = you;
     lastArena.current = arenaName;
+    lastKits.current = kits;
+    const switched = switchedParams(params, kits);
+    setBattleParams(switched);
     lastEnded.current = null;
     const rttMs = blindRttMs ?? rtt;
     info.current = {
       setup,
+      kits,
       arena: arenaName,
       you,
       rttMs,
@@ -440,7 +456,7 @@ export function Lab() {
     // Dominating someone plays in real time: instant goes back to ×1.
     const startSpeed = you !== null && speed === "instant" ? 1 : speed;
     if (startSpeed !== speed) setSpeed(startSpeed);
-    connection.start(setup, params, startSpeed);
+    connection.start(setup, switched, startSpeed);
     // The owner takes the creep at once: the control crosses the network
     // during the start countdown (spec D21).
     if (you !== null) {
@@ -455,6 +471,7 @@ export function Lab() {
     names.current = namesUsed(draft);
     start(
       setupOf(draft, LAB_KITS, LAB_ARENAS[draft.arena]),
+      draft.kits,
       youOf(draft),
       draft.arena,
     );
@@ -469,6 +486,7 @@ export function Lab() {
       if (blindEnd !== null) return;
       start(
         lastSetup.current,
+        lastKits.current,
         lastYou.current,
         lastArena.current,
         battle.rttMs,
@@ -476,7 +494,14 @@ export function Lab() {
       );
       return;
     }
-    start(lastSetup.current, lastYou.current, lastArena.current, null, false);
+    start(
+      lastSetup.current,
+      lastKits.current,
+      lastYou.current,
+      lastArena.current,
+      null,
+      false,
+    );
   }
 
   /** The owner took or let go of someone: the battle is neither's to count. */
@@ -554,6 +579,7 @@ export function Lab() {
       ? input.current.down(event, dominated)
       : input.current.up(event, dominated);
     if (result.handled) event.preventDefault();
+    if (result.dodge !== undefined) send(result.dodge);
     for (const command of result.commands) send(command);
     holdPrediction();
     if (result.cycle) cycle();
@@ -641,9 +667,10 @@ export function Lab() {
       <header class="lab-top" ref={top}>
         <h1>Laboratório de batalha</h1>
         <p class="lab-hint">
-          Setas ou WASD andam · Shift + seta vira · espaço ataca · Q larga a
-          bolsa · E cata · Tab domina o próximo · 0 solta · R reinicia · P ou
-          Esc pausa.
+          Setas ou WASD andam · Shift + seta vira · espaço ataca (segurar: a
+          habilidade do DNA) · toque duplo na direção esquiva · Q larga a bolsa
+          · E cata · Tab domina o próximo · 0 solta · R reinicia · P ou Esc
+          pausa.
         </p>
       </header>
       {/* The battle first, as wide as the page allows (plan C6); the build
@@ -715,7 +742,7 @@ export function Lab() {
             {arena !== null && current !== null ? (
               <ArenaView
                 arena={arena}
-                params={params}
+                params={battleParams}
                 previous={frames!.previous}
                 current={current}
                 arrivedAt={frames!.at}
@@ -794,6 +821,9 @@ export function Lab() {
               </ul>
             )}
           </section>
+          {yourCreep !== undefined && (
+            <KitPanel p={yourCreep} params={battleParams} />
+          )}
           <EventsList lines={lines} />
         </aside>
       </div>

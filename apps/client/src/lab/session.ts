@@ -11,6 +11,7 @@
 // the measured delay hidden until the grade from 1 to 5.
 
 import type { BattleSetup, Outcome } from "@geometrix/battle";
+import { switchesText, type KitSwitches } from "./kit-switches.ts";
 import type { KeyValueStore } from "../session.ts";
 import { DNA_GLYPHS } from "../battle/labels.ts";
 import type { LatencySummary } from "./latency.ts";
@@ -40,6 +41,8 @@ export type BattleRecord = {
   /** The matchup, for the summary: the arena and each side's DNAs. */
   matchup: string;
   setup: BattleSetup;
+  /** The kit switches of the battle; absent before the kits (all off). */
+  kits?: KitSwitches;
   /**
    * Whom the owner dominated from the start, or null if the owner only
    * watched. `switched` when the owner took or let go of a participant
@@ -60,6 +63,7 @@ export type BattleRecord = {
 /** A blind session: the fixed setup and the RTTs still to play. */
 export type BlindSession = {
   setup: BattleSetup;
+  kits?: KitSwitches;
   arena: string;
   matchup: string;
   /** Whom the owner plays: its place in the setup. */
@@ -78,9 +82,14 @@ const KEY = "geometrix:lab:session";
 
 /**
  * The matchup of a setup, for the summary: the arena and each side's DNAs,
- * with the starting HP when it is not full (e.g. "pedras · ■ × ●50%").
+ * with the starting HP when it is not full (e.g. "pedras · ■ × ●50%"), then
+ * the kit switches, so that battles with and without a kit count apart.
  */
-export function matchupOf(setup: BattleSetup, arena: string): string {
+export function matchupOf(
+  setup: BattleSetup,
+  arena: string,
+  kits?: KitSwitches,
+): string {
   const side = (members: BattleSetup["sides"][number]) =>
     members
       .map((p) => {
@@ -89,7 +98,8 @@ export function matchupOf(setup: BattleSetup, arena: string): string {
         return `${DNA_GLYPHS[p.dna]}${hp}`;
       })
       .join("");
-  return `${arena} · ${setup.sides.map(side).join(" × ")}`;
+  const matchup = `${arena} · ${setup.sides.map(side).join(" × ")}`;
+  return kits === undefined ? matchup : `${matchup} · ${switchesText(kits)}`;
 }
 
 /** localStorage, or a store in memory where even reaching it throws. */

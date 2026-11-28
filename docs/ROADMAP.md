@@ -42,6 +42,15 @@ flowchart LR
     P --> T["T · more teams"]
 ```
 
+### Before P: the triangle and the kits' follow-ups (proposal, 2026-11-28)
+
+**Decided** (owner, kits K1): the triangle's role gets a design round before the friends' playtest, and K1's changes
+are in [GDD 06](gdd/06-battles.md). **Proposed** (agent, to approve): one short slice between K and P holds both. Its
+design round covers the triangle (its basic attack, the lance, an aggressive use of the guard) and the open K1 points;
+then, in the lab first, the guard against melee, the square catching the circle, the attacking dodge in the gambits
+and the ■ preset's dodge rule. Order: K's F6 (what passed) → this slice → R's F8 (so the final balance pass measures
+the changed kits) → P. **Scope warning:** it grows M2 and delays P.
+
 ### Why this order (owner, 2026-11-20)
 
 > "The battle has to come in with the junction, and right after it we prepare the ground for the multiplayer

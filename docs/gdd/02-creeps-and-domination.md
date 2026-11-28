@@ -79,6 +79,9 @@
 - **The triangle's lance and reflecting guard** (owner, 2026-11-28, before K's F1; details in
   [06](06-battles.md)): the triangle's basic attack becomes a lance, an instant blow up to 2 cells away, and its guard
   also reflects the basic shots that come at its face; both configurable and validated at K1.
+- **Revised at the kits' checkpoint K1** (owner, 2026-11-28; details in [06](06-battles.md)): the lance stays off,
+  the guard also blocks frontal melee except the square's charged strike, the dodge is also an attacking move, the
+  square shall catch the circle, and the triangle's role gets its own design round.
 - **Squads and the embodied creep** (owner, slice G's design round, 2026-11-25; slice G, before P). Why: the
   difference between a *dominated* and a *selected* creep was vague, and dominating was an extra step whose only gain
   was control. Three layers:

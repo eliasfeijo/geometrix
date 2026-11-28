@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { COLORS } from "../map/colors.ts";
 import { DnaShape } from "../map/creep-shape.tsx";
 import { arcDash } from "../map/shapes.ts";
+import { KitMarks } from "./kit-signs.tsx";
 import { effectProgress, liveEffects, type Effect } from "./effects.ts";
 import { cellPoint, glideProgress, positions } from "./interpolate.ts";
 import {
@@ -579,6 +580,8 @@ export function ArenaView(props: Props) {
           <g
             key={`p${p.id}`}
             class="battle-creep"
+            // Untouchable while it dashes (kits spec DG-2).
+            opacity={p.kit.dashing ? 0.45 : 1}
             onClick={() => props.onSelect(p.id)}
           >
             {p.id === props.selected && (
@@ -627,6 +630,14 @@ export function ArenaView(props: Props) {
               stroke={COLORS.outline}
               stroke-width={0.12}
               stroke-linecap="round"
+            />
+            <KitMarks
+              p={p}
+              params={props.params}
+              cx={cx}
+              cy={cy}
+              dx={dx}
+              dy={dy}
             />
             {/* The HP bar, a little wider than the cell. */}
             <rect

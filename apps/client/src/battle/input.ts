@@ -11,7 +11,10 @@
 // position (`code`), so WASD works on any layout; with Ctrl, Alt or Meta they
 // belong to the browser (Ctrl + R still reloads). A new intent goes out only
 // when it changes: with latency, one message on press and one on release, never
-// one per cell.
+// one per cell. With a kit on, the battle itself tells a tap from a hold by the
+// ticks Space is down (kits plan P3); a direction pressed again within
+// DOUBLE_TAP_MS of its last press asks for the dodge that way (kits spec U-1),
+// the first press still walking.
 
 import type { Bag, BattleCommand, Dir } from "@geometrix/battle";
 
@@ -31,7 +34,12 @@ export type KeyLike = {
   ctrlKey?: boolean;
   altKey?: boolean;
   metaKey?: boolean;
+  /** When the key was pressed, in ms (the DOM event's `timeStamp`). */
+  timeStamp?: number;
 };
+
+/** The double tap's window (kits plan P3): the input's, not the battle's. */
+export const DOUBLE_TAP_MS = 250;
 
 const MOVE_KEYS: Record<string, Dir> = {
   ArrowUp: "up",
@@ -49,6 +57,11 @@ export type KeyResult = {
   /** The key belongs to the lab: the page stops its default. */
   handled: boolean;
   commands: InputCommand[];
+  /**
+   * A double tap's dodge, to send before the commands. Apart from them
+   * because the world's screen does not send it yet (kits plan, F6).
+   */
+  dodge?: Extract<BattleCommand, { type: "dodge" }>;
   /** Tab: dominate the next participant. */
   cycle?: boolean;
   /** 0: release the domination. */
@@ -74,6 +87,8 @@ export class KeyboardInput {
   private attack = false;
   /** Bag keys held (Q, E), the last pressed at the end. */
   private bags: Bag[] = [];
+  /** When each direction was last pressed, for the double tap. */
+  private taps = new Map<Dir, number>();
   /** The last intent sent, to send only changes. */
   private sent: Sent = { move: null, attack: false, bag: null };
 
@@ -105,7 +120,18 @@ export class KeyboardInput {
     if (!known) return IGNORED;
     if (key.repeat || id === null) return { handled: true, commands: [] };
     const commands: InputCommand[] = [];
+    let dodge: KeyResult["dodge"];
     if (dir !== undefined) {
+      if (!key.shiftKey && key.timeStamp !== undefined) {
+        const last = this.taps.get(dir);
+        if (last !== undefined && key.timeStamp - last <= DOUBLE_TAP_MS) {
+          dodge = { type: "dodge", id, dir };
+          // A third press starts over: it does not dodge again by itself.
+          this.taps.delete(dir);
+        } else {
+          this.taps.set(dir, key.timeStamp);
+        }
+      }
       if (key.shiftKey) {
         commands.push({ type: "face", id, dir });
       } else {
@@ -119,7 +145,11 @@ export class KeyboardInput {
       this.bags = [...this.bags.filter((b) => b !== bag), bag];
       commands.push({ type: bag, id });
     }
-    return { handled: true, commands: [...commands, ...this.intent(id)] };
+    const result: KeyResult = {
+      handled: true,
+      commands: [...commands, ...this.intent(id)],
+    };
+    return dodge === undefined ? result : { ...result, dodge };
   }
 
   /** A key released. */
@@ -142,6 +172,7 @@ export class KeyboardInput {
     this.held = [];
     this.attack = false;
     this.bags = [];
+    this.taps.clear();
     return id === null ? [] : this.intent(id);
   }
 
@@ -151,6 +182,7 @@ export class KeyboardInput {
    */
   retarget(id: number): InputCommand[] {
     this.sent = { move: null, attack: false, bag: null };
+    this.taps.clear();
     return this.intent(id);
   }
 

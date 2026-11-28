@@ -143,6 +143,17 @@
     Owner: "se só alterar o ataque básico estaríamos nerfando o triângulo e diminuindo seu potencial nas batalhas.
     Devemos deixar configurável e validar isso no K1." With the reflection at 0 the guard only blocks (the 2026-11-25
     rule).
+- **The kits at checkpoint K1** (owner, 2026-11-28; [K1 record](../specs/m2-kits/tasks.md#k1-record-2026-11-28);
+  numbers provisional):
+  - the charged strike and charge, the guard, the reflection, the fan and the dodge **pass**; the **lance stays off**,
+    behind its switch, so the triangle fires its projectile;
+  - **the dodge is also an attacking move** (dash into a charge, a lance or a fan; closing or opening space), the
+    gambits use it so, and every DNA should dodge in at least half the battles;
+  - **▲ the guard blocks frontal melee too** (the lance included), **except the square's charged strike** (revises
+    "not melee hits" below);
+  - **the square shall catch the circle** with a dash into a charge, its everyday play against whoever flees;
+  - **the triangle's role gets its own design round** before the friends' playtest;
+  - the `frontline` preset gets a dodge rule; the guard's low use by the AI is accepted until that round.
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).
@@ -220,6 +231,8 @@ sequenceDiagram
   None before the junction (C9).
 
 ## Open questions
+- **The guard against melee** (from K1): is a square's strike held past a tap but under half the bar blocked or does it
+  hit? Does a blocked melee blow still stun?
 - **Battles without a human at ×N, and what the opening hold is for** (owner, R F4 playtest, 2026-11-27): on the world
   clock a battle runs ×N faster than real time (junction T-1), so the automatic battles end in a few real seconds,
   even with R's 5 s hold (D6). The owner sees the hold as time for humans to react to a battle that opens, also one

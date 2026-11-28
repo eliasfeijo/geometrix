@@ -12,6 +12,9 @@ export type Scheduler = {
 /** The RTTs of the lab's selector, in ms (spec D17). */
 export const RTT_CHOICES = [0, 50, 100, 150, 200, 300] as const;
 
+/** The short blind session's RTTs (kits spec section 7, latency). */
+export const SHORT_RTT_CHOICES = [0, 100] as const;
+
 /** The jitter of each leg, in per mille of its delay (spec section 6). */
 export const JITTER_PERMILLE = 200;
 
