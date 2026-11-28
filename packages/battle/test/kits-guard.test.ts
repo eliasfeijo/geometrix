@@ -115,3 +115,37 @@ describe("the guard (TR-1, TR-3, TR-4)", () => {
     expect(one(state).kit.guard).toBe(false);
   });
 });
+
+const tap = (id: number) => [...press(id), intent(id, false)];
+
+/** The circle (2) shoots once at the triangle (1), which holds its guard. */
+function shootAtGuard(state: BattleState): BattleEvent[] {
+  run(state, 4, press(1));
+  return run(state, 20, tap(2));
+}
+
+describe("blocking (TR-2)", () => {
+  test("face to face, the shot stops with no damage", () => {
+    const state = duel("triangle", "circle");
+    const events = shootAtGuard(state);
+    expect(of(events, "blocked")).toHaveLength(1);
+    expect(of(events, "hit")).toEqual([]);
+    expect(one(state).hp).toBe(one(state).maxHp);
+    expect(state.projectiles).toEqual([]);
+    expect(state.idleTicks).toBe(state.tick);
+  });
+
+  test.each<Dir>(["up", "left"])("facing %s, the shot hits", (facing) => {
+    const state = duel("triangle", "circle");
+    one(state).facing = facing;
+    const events = shootAtGuard(state);
+    expect(of(events, "hit")).toHaveLength(1);
+  });
+
+  test("a melee blow is not blocked", () => {
+    const state = duel("triangle", "square");
+    put(state, 2, 3, 3, "left");
+    run(state, 4, press(1));
+    expect(of(run(state, 1, tap(2)), "hit")).toHaveLength(1);
+  });
+});

@@ -64,6 +64,13 @@ export type BattleEventBody =
       up: boolean;
     }
   | {
+      /** A shot of `from` stopped on a guard, without damage (D18). */
+      type: "blocked";
+      participant: ParticipantRef;
+      from: ParticipantRef;
+      cell: number;
+    }
+  | {
       /** A dash starting (D18). */
       type: "dodge";
       participant: ParticipantRef;

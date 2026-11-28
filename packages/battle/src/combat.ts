@@ -8,7 +8,7 @@
 // tick both land their blow, whatever their ids. Whoever is struck down still
 // moves in stage 4 and dies in stage 6, where it stands.
 
-import { clearLine, isRock, neighbor } from "./arena.ts";
+import { clearLine, isRock, neighbor, opposite } from "./arena.ts";
 import {
   emit,
   participantRef,
@@ -193,7 +193,8 @@ export function attack(
  * gains points at its speed and enters the next cells, checking each. It hits
  * the first enemy it finds, vanishes into rock or off the grid, and vanishes
  * when it would go past its range: it stays on its last cell as long as on
- * any other. A shot that vanishes without a hit says so (`missed`, spec
+ * any other. A guarding triangle that meets it face to face blocks it
+ * (kits spec TR-2). A shot that vanishes without a hit says so (`missed`, spec
  * L-8), from the last cell it was on.
  */
 export function moveProjectiles(
@@ -206,6 +207,16 @@ export function moveProjectiles(
     const hit = (): boolean => {
       const target = enemyAt(state, projectile.cell, projectile.side);
       if (target === undefined) return false;
+      if (target.kit.guard && target.facing === opposite(projectile.dir)) {
+        // Stopped on the guard: no hit, so no damage and no clock reset.
+        emit(log, {
+          type: "blocked",
+          participant: participantRef(target),
+          from: refById(state, projectile.owner),
+          cell: target.cell,
+        });
+        return true;
+      }
       hits.push({
         by: projectile.owner,
         target: target.id,
