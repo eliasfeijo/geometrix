@@ -44,6 +44,39 @@ function barReady(participant: Participant): boolean {
     : participant.kit.skillCooldownTicks === 0;
 }
 
+/**
+ * What a blow of `participant` does: with the strike on, damage and stun by
+ * the bar released this tick, a tap's values with none (spec SQ-2); else
+ * `damage` alone.
+ */
+export function blow(
+  params: BattleParams,
+  participant: Participant,
+  damage: number,
+): { damage: number; stunTicks: number } {
+  const { skill, released } = participant.kit;
+  if (skill !== "strike" || !skillEnabled(params, skill)) {
+    return { damage, stunTicks: 0 };
+  }
+  const { fullDamagePermille, tapStunMs, fullStunMs } = params.kits.strike;
+  const bar = barTicks(params, skill);
+  const held = released ?? 0;
+  return {
+    damage: byBar(
+      damage,
+      Math.floor((damage * fullDamagePermille) / 1000),
+      held,
+      bar,
+    ),
+    stunTicks: byBar(
+      msToTicks(params, tapStunMs),
+      msToTicks(params, fullStunMs),
+      held,
+      bar,
+    ),
+  };
+}
+
 /** Lets go of whatever the hold built, e.g. when the controller changes. */
 export function resetHold(participant: Participant): void {
   participant.kit.pressed = 0;

@@ -110,3 +110,71 @@ describe("the hold and the release (B-2, P1)", () => {
     ).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("the charged strike (SQ-1, SQ-2) and the stun (B-4)", () => {
+  const circle = (state: BattleState) => state.participants[1]!;
+
+  test("a tap deals the DNA's damage and the short stun", () => {
+    const state = duel();
+    hold(state, 1);
+    expect(circle(state).hp).toBe(90);
+    expect(circle(state).kit.stunTicks).toBe(2);
+  });
+
+  test("damage and stun grow with the bar, up to a full one", () => {
+    const half = duel();
+    hold(half, 10);
+    expect(circle(half).hp).toBe(120 - 45);
+    expect(circle(half).kit.stunTicks).toBe(7);
+
+    const full = duel();
+    hold(full, 50);
+    expect(circle(full).hp).toBe(120 - 60);
+    expect(circle(full).kit.stunTicks).toBe(12);
+  });
+
+  test("a strike into an empty cell misses and cools the attack", () => {
+    const state = duel();
+    put(state, 2, 6, 3);
+    hold(state, 20);
+    expect(circle(state).hp).toBe(120);
+    expect(square(state).cooldownTicks).toBe(20);
+  });
+
+  test("the stun stops the walk for its ticks, and nothing piles up", () => {
+    const state = duel();
+    hold(state, 20);
+    const walk = { type: "intent", id: 2, move: "down", attack: false };
+    const from = circle(state).cell;
+    const points = circle(state).movePoints;
+    run(state, 12, [walk]);
+    expect(circle(state).cell).toBe(from);
+    expect(circle(state).movePoints).toBe(points);
+    expect(circle(state).facing).toBe("down");
+    run(state, 4);
+    expect(circle(state).cell).not.toBe(from);
+  });
+
+  test("the stunned creep still attacks", () => {
+    const state = duel();
+    hold(state, 20);
+    const events = run(state, 1, [{ type: "attackOnce", id: 2 }]);
+    expect(types(events)).toContain("attacked");
+  });
+
+  test("a new stun keeps the longer time, never the sum", () => {
+    const state = duel();
+    run(state, 20, press);
+    circle(state).kit.stunTicks = 30;
+    stepBattle(state, [space(false)]);
+    // One tick of the old one went in this step's walk, before the blow.
+    expect(circle(state).kit.stunTicks).toBe(29);
+  });
+
+  test("with the strike off, a hit does not stun", () => {
+    const state = duel((p) => (p.kits.strike.enabled = 0));
+    run(state, 1, press);
+    expect(circle(state).hp).toBe(90);
+    expect(circle(state).kit.stunTicks).toBe(0);
+  });
+});

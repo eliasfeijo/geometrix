@@ -62,6 +62,11 @@ export function moveParticipants(state: BattleState): void {
   const contenders = new Map<number, Participant[]>();
   for (const participant of state.participants) {
     const dir = participant.intent.move;
+    // A stun stops the walk, and no points pile up under it (spec B-4).
+    if (participant.kit.stunTicks > 0) {
+      participant.kit.stunTicks -= 1;
+      continue;
+    }
     participant.movePoints += moveGain(state, participant);
     if (dir === null) {
       participant.movePoints = Math.min(participant.movePoints, CELL_COST);

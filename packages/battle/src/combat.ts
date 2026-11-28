@@ -16,7 +16,7 @@ import {
   type BattleEventLog,
 } from "./events.ts";
 import { addToPile } from "./carry.ts";
-import { skillEnabled } from "./kits.ts";
+import { blow, skillEnabled } from "./kits.ts";
 import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
 import {
   carryTotal,
@@ -27,8 +27,16 @@ import {
   type Projectile,
 } from "./state.ts";
 
-/** A blow that landed this tick, applied in stage 6. */
-export type Hit = { by: number; target: number; damage: number };
+/**
+ * A blow that landed this tick, applied in stage 6; `stunTicks` stops the
+ * target's walking (the strike).
+ */
+export type Hit = {
+  by: number;
+  target: number;
+  damage: number;
+  stunTicks?: number;
+};
 
 /** The participant on `cell`, if any (one cell, one creep: spec D5). */
 export function participantAt(
@@ -91,7 +99,7 @@ export function attack(
         hits.push({
           by: participant.id,
           target: target.id,
-          damage,
+          ...blow(state.params, participant, damage),
         });
         break;
       }
@@ -197,7 +205,7 @@ export function applyHits(
   hits: readonly Hit[],
 ): void {
   const killers = new Map<number, number>();
-  for (const { by, target: targetId, damage } of hits) {
+  for (const { by, target: targetId, damage, stunTicks = 0 } of hits) {
     const target = findParticipant(state, targetId)!;
     if (target.hp === 0) continue;
     const dealt = Math.min(damage, target.hp);
@@ -215,6 +223,8 @@ export function applyHits(
       cell: target.cell,
     });
     if (target.hp === 0) killers.set(targetId, by);
+    // Two stuns never add up: the longer one stays (spec B-4).
+    else target.kit.stunTicks = Math.max(target.kit.stunTicks, stunTicks);
   }
   if (killers.size === 0) return;
   for (const participant of state.participants) {
