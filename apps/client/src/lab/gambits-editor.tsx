@@ -46,7 +46,11 @@ export function actionOf(type: Action["type"], keep?: Action): Action {
     case "attack":
     case "approach":
     case "keepDistance":
+    case "charge":
+    case "fan":
       return { type, target };
+    case "dodge":
+      return keep?.type === "dodge" ? keep : { type };
     default:
       return { type };
   }

@@ -14,7 +14,8 @@
 //   keepDistance  stand aligned with the target between range − 1 and range,
 //                 and fire from there; back off when it comes closer; lines
 //                 up as attack does, around the melee reach too
-//   dodge         step to a free cell off every incoming projectile's line
+//   dodge         with the dash ready, dash to where no incoming projectile
+//                 passes; else step to such a cell (`dashOnly`: no step)
 //   protect       stand next to the most wounded ally, on the side of the
 //                 enemy nearest to it; there, fire at that enemy if aligned
 //   flee          go to the nearest exit cell and stay
@@ -30,7 +31,7 @@ import {
   rockStepsFrom,
   type Dir,
 } from "./arena.ts";
-import type { BattleCommand } from "./commands.ts";
+import { dodgeIssue, type BattleCommand } from "./commands.ts";
 import type { Action, Condition, Target } from "./gambits.ts";
 import { skillEnabled } from "./kits.ts";
 import {
@@ -164,23 +165,48 @@ function keepDistance(mind: Mind, by: Target): Commands {
   return lineUp(mind, target, goals);
 }
 
-function dodge(mind: Mind): Commands {
+/** One of `list` (non-empty): drawn by the rng when there is more than one. */
+function draw<T>(mind: Mind, list: readonly T[]): T {
+  return list.length === 1
+    ? list[0]!
+    : list[nextInt(mind.state.rng, list.length)]!;
+}
+
+/** Whether a creep may step onto `cell`: in the grid, no rock, nobody on it. */
+function free(mind: Mind, cell: number): boolean {
+  return (
+    cell >= 0 && mind.state.arena.rock[cell] === 0 && !mind.occupied.has(cell)
+  );
+}
+
+/** Where a dash towards `dir` would stop, or self's cell if it cannot move. */
+function dashLanding(mind: Mind, dir: Dir): number {
+  let cell = mind.self.cell;
+  for (let i = 0; i < mind.state.params.kits.dodge.cells; i++) {
+    const next = neighbor(mind.state.arena, cell, dir);
+    if (!free(mind, next)) break;
+    cell = next;
+  }
+  return cell;
+}
+
+function dodge(mind: Mind, dashOnly: boolean): Commands {
   const danger = dangerCells(mind);
-  if (!danger.has(mind.self.cell)) return null;
-  const { arena } = mind.state;
+  const from = mind.self.cell;
+  if (!danger.has(from)) return null;
+  if (dodgeIssue(mind.state, mind.participant) === null) {
+    const dashes = DIRS.filter((dir) => !danger.has(dashLanding(mind, dir)));
+    if (dashes.length > 0) {
+      const dir = draw(mind, dashes);
+      return [{ type: "dodge", id: mind.self.id, dir }, ...still(mind)];
+    }
+  }
+  if (dashOnly) return null;
   const safe = DIRS.filter((dir) => {
-    const cell = neighbor(arena, mind.self.cell, dir);
-    return (
-      cell >= 0 &&
-      arena.rock[cell] === 0 &&
-      !mind.occupied.has(cell) &&
-      !danger.has(cell)
-    );
+    const cell = neighbor(mind.state.arena, from, dir);
+    return free(mind, cell) && !danger.has(cell);
   });
-  if (safe.length === 0) return null;
-  const dir =
-    safe.length === 1 ? safe[0]! : safe[nextInt(mind.state.rng, safe.length)]!;
-  return go(mind, dir);
+  return safe.length === 0 ? null : go(mind, draw(mind, safe));
 }
 
 /** The first of `list` with the smallest `key`, ties drawn by the rng. */
@@ -274,7 +300,11 @@ export function actionCommands(
     case "keepDistance":
       return keepDistance(mind, action.target);
     case "dodge":
-      return dodge(mind);
+      return dodge(mind, action.dashOnly === true);
+    case "charge":
+    case "guard":
+    case "fan":
+      return null;
     case "protect":
       return protect(mind, when);
     case "flee":
