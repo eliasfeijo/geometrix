@@ -608,6 +608,21 @@ worktree (the F7 lane stopped after the tasks above; its context is this record)
   terminal: `cd /mnt/c/Users/Elias/workspace/geometrix && scripts/merge-phase.sh m2/rebalance-f7-soak-playtest
   ~/workspace/geometrix/r-f7-merge.txt --cleanup`. Do not merge or push yourself.
 
+### C3 (in progress)
+
+**R1, first run** (2026-11-28, ×8, hard bot, seed 42, Blue; with the script's early rush): Blue won by elimination at
+00:50 of the world (6:20 real). The owner gathered all 6 creeps near the bot's core and won dominating a circle: "A
+partida acabou rápido pq vc mesmo instruiu atacar cedo com todos meus creeps". One battle, 12 creeps entered, Blue
+lost 2 and Orange 6; no new creep was born (Blue delivered 628 matéria).
+
+- From the log: the Blue group was in within 54 world seconds of the opening; Orange's creeps joined one at a time
+  over 229.
+- Around 00:29 **"Seguir…"** stayed disabled for a while on the triangle Bento (collecting), then enabled. Not
+  explained: the button is disabled only offline or after the end, with an unapplied draft in the rules editor, or at
+  10 rules (Bento had 5).
+- Bento then followed carrying its load, walked slowly and joined late (215 world seconds into the battle).
+- The owner suggests another match without forcing early encounters, to see whether the experience changes.
+
 ## F8 — The final balance pass (after K's merge)
 
 - [ ] The §7 sweeps again with the kits; the numbers that move
