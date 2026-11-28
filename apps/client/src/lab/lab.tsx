@@ -53,7 +53,7 @@ import {
 } from "../battle/motion.ts";
 import type { Ended, Speed } from "./protocol.ts";
 import { ResultTable } from "../battle/result-table.tsx";
-import { RTT_CHOICES } from "./channel.ts";
+import { RTT_CHOICES, SHORT_RTT_CHOICES } from "./channel.ts";
 import { GradePanel } from "./grade-panel.tsx";
 import { SessionPanel } from "./session-panel.tsx";
 import {
@@ -356,11 +356,12 @@ export function Lab() {
   }
 
   /** One setup for the whole blind session (spec section 8): the form's. */
-  function startBlind() {
+  function startBlind(short: boolean) {
     const you = youOf(draft);
     if (you === null || session.blind !== null) return;
     const setup = setupOf(draft, LAB_KITS, LAB_ARENAS[draft.arena]);
-    const bag = shuffledBag(RTT_CHOICES, BLIND_PER_RTT, Math.random);
+    const rtts = short ? SHORT_RTT_CHOICES : RTT_CHOICES;
+    const bag = shuffledBag(rtts, BLIND_PER_RTT, Math.random);
     const blind = {
       setup,
       kits: draft.kits,
