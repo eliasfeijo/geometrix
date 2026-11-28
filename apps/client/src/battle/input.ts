@@ -27,6 +27,12 @@ export type InputCommand = Extract<
   { type: "intent" | "attackOnce" | "face" | "drop" | "pickup" }
 >;
 
+/** The double tap's dash, a battle input too (kits plan section 6). */
+export type DodgeCommand = Extract<BattleCommand, { type: "dodge" }>;
+
+/** Everything a key result sends: its commands and, first, a dodge. */
+export type SentCommand = InputCommand | DodgeCommand;
+
 export type KeyLike = {
   code: string;
   shiftKey: boolean;
@@ -58,10 +64,10 @@ export type KeyResult = {
   handled: boolean;
   commands: InputCommand[];
   /**
-   * A double tap's dodge, to send before the commands. Apart from them
-   * because the world's screen does not send it yet (kits plan, F6).
+   * A double tap's dodge, to send before the commands (kits spec U-1): the
+   * first press still walks, so the commands hold its intent.
    */
-  dodge?: Extract<BattleCommand, { type: "dodge" }>;
+  dodge?: DodgeCommand;
   /** Tab: dominate the next participant. */
   cycle?: boolean;
   /** 0: release the domination. */
@@ -198,4 +204,14 @@ export class KeyboardInput {
     const intent = { type: "intent" as const, id, move, attack: this.attack };
     return [bag === null ? intent : { ...intent, bag }];
   }
+}
+
+/**
+ * What a key result sends, in order: the double tap's dodge first, then the
+ * commands, so the dash goes out with the first press's walk (kits spec U-1).
+ */
+export function keyCommands(result: KeyResult): SentCommand[] {
+  return result.dodge === undefined
+    ? result.commands
+    : [result.dodge, ...result.commands];
 }

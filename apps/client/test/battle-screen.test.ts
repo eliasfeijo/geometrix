@@ -117,6 +117,37 @@ describe("the battle screen's data (junction D11, N-2)", () => {
     expect(screen.events.some((e) => e.type === "hit")).toBe(true);
   });
 
+  test("a frame's kit fields reach the screen, through the delta", () => {
+    const server = new FakeServer();
+    const opening = server.open();
+    const view = opening.view;
+    // The server's base is the opening's view; the next frame changes only
+    // the first participant's kit (a held bar and a dash, kits plan §9).
+    const sent: BattleSent = emptyBattleSent();
+    diffBattleView(sent, view);
+    const changed = {
+      ...view,
+      participants: view.participants.map((p, i) =>
+        i === 0 ? { ...p, kit: { ...p.kit, held: 7, dashing: true } } : p,
+      ),
+    };
+    const frame: BattleFrameMessage = {
+      type: "battleFrame",
+      battleId: 7,
+      delta: diffBattleView(sent, changed),
+      events: [],
+    };
+    const screen = framedScreen(openedScreen(opening, 0), frame, 50);
+    expect(screen.current.participants[0]!.kit).toMatchObject({
+      held: 7,
+      dashing: true,
+    });
+    // The view before keeps the old kit: the glide is drawn from it.
+    expect(screen.previous!.participants[0]!.kit.held).toBe(
+      view.participants[0]!.kit.held,
+    );
+  });
+
   test("a frame with a roster replaces it; one without keeps it", () => {
     const server = new FakeServer();
     let screen = openedScreen(server.open(), 0);

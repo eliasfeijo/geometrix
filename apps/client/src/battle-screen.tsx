@@ -14,6 +14,7 @@ import {
   creepOfParticipant,
   holdText,
   playedParticipant,
+  predictionPaused,
   realTime,
   worldSides,
   type BattleScreen as Screen,
@@ -24,7 +25,8 @@ import {
   idleWarning,
 } from "./battle/arena-view.tsx";
 import { eventLines, EventsList } from "./battle/events-list.tsx";
-import { KeyboardInput, type KeyLike } from "./battle/input.ts";
+import { KeyboardInput, keyCommands, type KeyLike } from "./battle/input.ts";
+import { KitPanel } from "./battle/kit-panel.tsx";
 import { DNA_GLYPHS } from "./battle/labels.ts";
 import { Predictor, StepGlides, stepTicks } from "./battle/motion.ts";
 import { ResultTable } from "./battle/result-table.tsx";
@@ -64,6 +66,14 @@ export function BattleScreen() {
     stepGlides.current.reset();
     predictor.current.reset();
   }, [motion]);
+
+  // A held battle stands still (R spec D6, D28): nothing to predict. The
+  // pausing countdown still runs, so only the held states reset it.
+  const heldNow =
+    screen === null ? undefined : store.holds.value.get(screen.battleId);
+  useEffect(() => {
+    if (predictionPaused(heldNow)) predictor.current.reset();
+  }, [heldNow]);
 
   // A new battle on the screen starts from nothing held.
   useEffect(() => {
@@ -133,9 +143,10 @@ export function BattleScreen() {
     const result = down
       ? input.current.down(key, id)
       : input.current.up(key, id);
-    // Tab, 0 and R are the lab's: nothing to do in the world.
+    // Tab, 0 and R are the lab's: nothing to do in the world. The double
+    // tap's dodge is a battle input too (kits spec U-1, U-4).
     if (result.handled) event.preventDefault();
-    for (const command of result.commands) battles?.input(command);
+    for (const command of keyCommands(result)) battles?.input(command);
     holdPrediction();
   };
 
@@ -169,9 +180,18 @@ export function BattleScreen() {
     const down = (e: KeyboardEvent) => keyHandler.current(e, true);
     const up = (e: KeyboardEvent) => keyHandler.current(e, false);
     const blur = () => {
-      for (const c of input.current.releaseAll(live.current.played)) {
-        battles?.input(c);
-      }
+      const { played: id, screen: s } = live.current;
+      for (const c of input.current.releaseAll(id)) battles?.input(c);
+      // Losing the keyboard also lets go of the predict option (the lab's
+      // blur does the same): the creep must not run on without its keys.
+      const tick = s === null ? 50 : 1000 / s.params.tick.ticksPerSecond;
+      predictor.current.hold(
+        null,
+        performance.now(),
+        0,
+        -1,
+        (battles?.rttMs ?? 0) + 2 * tick,
+      );
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -263,7 +283,7 @@ export function BattleScreen() {
         </div>
         <p class="battle-hint battle-who">
           {you !== undefined
-            ? `Você joga com ${you.name}. Setas ou WASD andam · Shift + seta vira · espaço ataca · Q larga a bolsa · E cata · P pausa para todos · Esc volta ao mapa.`
+            ? `Você joga com ${you.name}. Setas ou WASD andam · Shift + seta vira · espaço ataca (segurar: a habilidade do DNA) · toque duplo na direção esquiva · Q larga a bolsa · E cata · P pausa para todos · Esc volta ao mapa.`
             : running
               ? "Assistindo. Esc volta ao mapa."
               : "A batalha acabou. Esc volta ao mapa."}
@@ -331,6 +351,7 @@ export function BattleScreen() {
             </ul>
           )}
         </section>
+        {you !== undefined && <KitPanel p={you} params={params} />}
         <EventsList lines={lines} />
         <ChroniclePanel />
       </aside>
