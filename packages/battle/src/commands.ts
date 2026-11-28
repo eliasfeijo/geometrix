@@ -7,6 +7,7 @@
 import { DIRS, type Dir } from "./arena.ts";
 import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { copyGambits, type Gambit } from "./gambits.ts";
+import { resetHold } from "./kits.ts";
 import {
   freeEntryCells,
   freeStretch,
@@ -186,6 +187,8 @@ function setController(
     pickup: false,
     bag: null,
   };
+  // What the last controller held is dropped, not released.
+  resetHold(participant);
   participant.ai = { nextDecisionTick: state.tick, target: null };
   emit(log, {
     type: "controlChanged",

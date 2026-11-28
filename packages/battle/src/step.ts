@@ -2,7 +2,9 @@
 //
 //   1. commands of the human and the lab, validated and applied
 //   2. gambits of the participants whose decision is due
-//   3. turn to the intent, then attack: attack before walking (P3)
+//   3. turn to the intent
+//   3a. the kits: the hold, the release (kits.ts)
+//   3b. attack: attack before walking (P3)
 //   4. movement: points, carry brake, rng disputes
 //   5. projectiles, after the creeps
 //   6. damage and death
@@ -31,6 +33,7 @@ import { applyCommands } from "./commands.ts";
 import { createEventLog, type BattleEvent } from "./events.ts";
 import { checkEnd, leaveArena } from "./exits.ts";
 import { moveParticipants, turnToIntent } from "./movement.ts";
+import { stepKits } from "./kits.ts";
 import { countdownTicks } from "./params.ts";
 import type { BattleState } from "./state.ts";
 
@@ -72,6 +75,7 @@ export function stepBattle(
   const fighting = state.tick >= countdown;
   if (countdown > 0 && state.tick === countdown) releaseHeldBag(state);
   if (fighting) {
+    stepKits(state);
     attack(state, log, hits);
     moveParticipants(state);
   }

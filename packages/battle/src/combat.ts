@@ -16,6 +16,7 @@ import {
   type BattleEventLog,
 } from "./events.ts";
 import { addToPile } from "./carry.ts";
+import { skillEnabled } from "./kits.ts";
 import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
 import {
   carryTotal,
@@ -65,7 +66,13 @@ export function attack(
     if (participant.cooldownTicks > 0) participant.cooldownTicks -= 1;
     const { intent } = participant;
     if (participant.cooldownTicks > 0) continue;
-    if (!intent.attack && !intent.attackLatch) continue;
+    const { skill, released } = participant.kit;
+    if (released === null) {
+      // With the skill on, a held Space attacks only on release (P1).
+      if (skillEnabled(state.params, skill)) {
+        if (!intent.attackLatch) continue;
+      } else if (!intent.attack && !intent.attackLatch) continue;
+    }
     const kit = state.params.dna[participant.dna];
     const damage = participant.damage ?? kit.damage;
     intent.attackLatch = false;

@@ -32,6 +32,7 @@ import {
 } from "./arena.ts";
 import type { BattleCommand } from "./commands.ts";
 import type { Action, Condition, Target } from "./gambits.ts";
+import { skillEnabled } from "./kits.ts";
 import {
   alignedCells,
   dangerCells,
@@ -56,11 +57,21 @@ function go(mind: Mind, dir: Dir): BattleCommand[] {
   return [{ type: "intent", id: mind.self.id, move: dir, attack: false }];
 }
 
-/** Turn to `dir` and keep firing until the next decision. */
+/**
+ * Turn to `dir` and attack: keep firing until the next decision, or, with a
+ * skill on the held Space (which then only releases), one tap: the basic
+ * attack, as soon as it is ready (kits spec D15).
+ */
 function fire(mind: Mind, dir: Dir): BattleCommand[] {
+  const { id } = mind.self;
+  const face: BattleCommand = { type: "face", id, dir };
+  if (!skillEnabled(mind.state.params, mind.participant.kit.skill)) {
+    return [face, { type: "intent", id, move: null, attack: true }];
+  }
   return [
-    { type: "face", id: mind.self.id, dir },
-    { type: "intent", id: mind.self.id, move: null, attack: true },
+    face,
+    { type: "intent", id, move: null, attack: false },
+    { type: "attackOnce", id },
   ];
 }
 
