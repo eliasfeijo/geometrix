@@ -1,6 +1,6 @@
 # M2 tasks — The DNA kits
 
-**Status:** F2 done (2026-11-28); F3 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
+**Status:** F4 done (2026-11-28); F5 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -115,14 +115,57 @@ Interpretations, to validate in the playtest:
 
 ## F4 — The gambits and the reports
 
-- [ ] The vocabulary: `charge`, `guard`, `fan`; possible only when ready (G-1); `dodge` with the dash (G-2)
-- [ ] The hold and the release by decisions (P2), with tests per action on text arenas
-- [ ] The lance's reach in `attack` and `meleeReach` (G-4, P13)
-- [ ] The presets (D16, G-3); the wanderers' marksman with the fan
-- [ ] `geo battle sweep --kits on,off` and `geo junction matrix --kits on,off`, with each kit's uses per battle (H-1,
+- [x] The vocabulary: `charge`, `guard`, `fan`; possible only when ready (G-1); `dodge` with the dash (G-2)
+- [x] The hold and the release by decisions (P2), with tests per action on text arenas
+- [x] The lance's reach in `attack` and `meleeReach` (G-4, P13)
+- [x] The presets (D16, G-3); the wanderers' marksman with the fan
+- [x] `geo battle sweep --kits on,off` and `geo junction matrix --kits on,off`, with each kit's uses per battle (H-1,
       H-2, P9)
-- [ ] A first sweep and matrix read with the kits, quoted here (the square against the circle, the AI's use of each
+- [x] A first sweep and matrix read with the kits, quoted here (the square against the circle, the AI's use of each
       kit, the 3 × 3 cost)
+
+**F4 record (2026-11-28).** `npm run check` green (142 files, 3,223 tests), `geo battle verify` deterministic, the
+kits-off fixture unchanged.
+
+First read, `geo battle sweep --kits on,off` (seeds 1–100, 90 s) and `geo junction matrix --kits on,off` (18 s). The
+three lab arenas together, off → on:
+
+| What | Off | On |
+|---|---|---|
+| square × triangle, square's wins | 49% | **100%** |
+| square × circle, square's wins | 0% | 4% |
+| triangle × circle, triangle's wins | 64% | **4%** |
+| Matrix, circle × square victim fighting (empty · full), target ≤ 75% | 100% · 100% | 92% · 100% (**missed**) |
+| Matrix, square × circle victim fighting (empty · full) | 0% · 94% | 7% · 100% |
+| Median 1 × 1 · 3 × 3 | — · 38.5 s | 16.4 s · 34.3 s |
+| 3 × 3 cost per 2,400 ticks (target 50 ms) | 37.4 ms | 43.1 ms |
+
+The AI's use of each kit (share of battles over 10 s with a use, sweep · matrix; target 50%): strike 66% · 52%,
+charge 82% · 80%, guard 54% · **37%**, fan 100% · 98%, dodge: square **9% · 7%**, triangle **44% · 34%**, circle
+**49% · 45%**. The square's is low because `frontline` has no `dodge` rule (D16).
+
+Read for K1: the circle still beats the square, and with the kits the 1 × 1 is more one-sided than without
+(square over triangle, circle over triangle). Which kit does that was not measured.
+
+Decided by the owner (2026-11-28, GDD 06): the carrier dodges with the dash only (`{ type: "dodge", dashOnly: true }`),
+so with the kits off it plays as before them.
+
+What F5 onwards needs to know:
+- The new actions are `charge`, `guard`, `fan` (`actions.ts`); a later decision without `attack: true` is the release.
+- The lab's editor already lists them with their labels and keeps `dashOnly` when a rule is edited; it neither shows
+  nor sets it yet.
+- `kit-uses.ts` (CLI): `withKits`, `countUses`, `usesTable`.
+- With the kits on, the presets' kit rules also run in the lab and in the world (every world switch is still 0).
+
+Interpretations, to validate in the playtest:
+1. The charge starts only with the attack ready; once holding, next to the target with a partial bar it walks into it
+   (the collision), and with the charge's time used up it goes on walking with the bar.
+2. Any other decision releases a hold, so a rule that comes first (flee, dodge) fires the strike or the fan.
+3. The guard faces the nearest coming shot.
+4. The fan walks to its cell holding Space, around the melee reach, and releases there past the tap window.
+5. The dash goes to any direction whose landing is off every shot's line.
+6. The berth from a melee enemy is `meleeBerthSteps` plus one per cell of reach past the first.
+7. `keepDistance` for a lanced triangle keeps 1 to 2 cells (range − 1 to range, as written).
 
 ## F5 — The lab
 

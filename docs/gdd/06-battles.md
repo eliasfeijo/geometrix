@@ -105,6 +105,8 @@
   charged strike and charge, the triangle's frontal guard and the circle's fan ([02](02-creeps-and-domination.md)).
   The grid stays. Tried in the lab first, behind params; the gambits learn them, so auto-resolve uses them; what is
   not fun in the lab does not reach the world (agent, approved).
+- **The carrier dodges with the dash only** (owner, kits F4, 2026-11-28): its `dodge` rule is passed over with the
+  dodge off or cooling down, and it goes on fleeing; with the kits off it plays as before them.
 - **The kits' details** (owner, slice K's spec round, 2026-11-25; [kits spec](../specs/m2-kits/spec.md) D3–D8;
   details in [02](02-creeps-and-domination.md)): **Space is every DNA's kit key** (a tap attacks, a hold fills the
   DNA's bar); the charge's collision **carries the bar** built while running; the charge is limited and comes back

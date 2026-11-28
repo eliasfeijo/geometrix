@@ -14,7 +14,19 @@
 //   keepDistance  stand aligned with the target between range − 1 and range,
 //                 and fire from there; back off when it comes closer; lines
 //                 up as attack does, around the melee reach too
-//   dodge         step to a free cell off every incoming projectile's line
+//   dodge         with the dash ready, dash to where no incoming projectile
+//                 passes; else step to such a cell (`dashOnly`: no step)
+//   charge        (the strike's kit) walk to the target holding Space, so
+//                 that the collision strikes; next to it with a full bar,
+//                 release
+//   guard         (the guard's) face a coming projectile and hold while one
+//                 comes at the face
+//   fan           (the fan's) go where the target is in one of the three
+//                 lanes, holding, and release once the bar's range reaches it
+//
+// The three hold and release by decisions (plan P2): `attack: true` is Space
+// down, and any later decision without it is the release.
+//
 //   protect       stand next to the most wounded ally, on the side of the
 //                 enemy nearest to it; there, fire at that enemy if aligned
 //   flee          go to the nearest exit cell and stay
@@ -23,26 +35,32 @@
 
 import {
   alignedDir,
+  clearLine,
   DIRS,
   exitCells,
   isExit,
+  isRock,
   neighbor,
+  opposite,
   rockStepsFrom,
   type Dir,
 } from "./arena.ts";
-import type { BattleCommand } from "./commands.ts";
+import { BESIDE } from "./combat.ts";
+import { dodgeIssue, type BattleCommand } from "./commands.ts";
 import type { Action, Condition, Target } from "./gambits.ts";
-import { skillEnabled } from "./kits.ts";
+import { barTicks, byBar, skillEnabled } from "./kits.ts";
 import {
   alignedCells,
   dangerCells,
   hpBelow,
+  incomingShots,
   pickTarget,
   stepsTo,
   towards,
   meleeReach,
   type Mind,
 } from "./mind.ts";
+import { msToTicks, type Skill } from "./params.ts";
 import { nextInt } from "./rng.ts";
 import { carryTotal } from "./state.ts";
 import type { ViewParticipant } from "./view.ts";
@@ -73,6 +91,25 @@ function fire(mind: Mind, dir: Dir): BattleCommand[] {
     { type: "intent", id, move: null, attack: false },
     { type: "attackOnce", id },
   ];
+}
+
+/** Space held, walking towards `move` or standing: the kit's hold. */
+function hold(mind: Mind, move: Dir | null): BattleCommand {
+  return { type: "intent", id: mind.self.id, move, attack: true };
+}
+
+const face = (mind: Mind, dir: Dir): BattleCommand => ({
+  type: "face",
+  id: mind.self.id,
+  dir,
+});
+
+/** Whether self's main skill is `skill`, and on. */
+function has(mind: Mind, skill: Skill): boolean {
+  return (
+    mind.participant.kit.skill === skill &&
+    skillEnabled(mind.state.params, skill)
+  );
 }
 
 /** Walk towards `goals`; at one of them, `there` decides. */
@@ -164,23 +201,174 @@ function keepDistance(mind: Mind, by: Target): Commands {
   return lineUp(mind, target, goals);
 }
 
-function dodge(mind: Mind): Commands {
-  const danger = dangerCells(mind);
-  if (!danger.has(mind.self.cell)) return null;
-  const { arena } = mind.state;
-  const safe = DIRS.filter((dir) => {
-    const cell = neighbor(arena, mind.self.cell, dir);
-    return (
-      cell >= 0 &&
-      arena.rock[cell] === 0 &&
-      !mind.occupied.has(cell) &&
-      !danger.has(cell)
-    );
+/**
+ * The charge (SQ-3, SQ-4). It starts with the attack ready and the target
+ * not next to self (there the basic attack does); once holding, it walks
+ * into the target, whose collision strikes, or releases next to it with a
+ * full bar, or with no way to it left.
+ */
+function charge(mind: Mind, by: Target): Commands {
+  if (!has(mind, "strike")) return null;
+  const { arena, params } = mind.state;
+  const { kit } = mind.participant;
+  const holding = kit.pressed > 0 && !kit.spent;
+  // The strike goes by the attack's cooldown (SQ-5).
+  if (!holding && mind.self.cooldownTicks > 1) return null;
+  const target = pickTarget(mind, by);
+  if (target === null) return null;
+  const next = alignedDir(arena, mind.self.cell, target.cell, 1);
+  if (next !== null) {
+    if (!holding) return null;
+    if (kit.held >= barTicks(params, "strike")) {
+      return [face(mind, next), ...still(mind)];
+    }
+    return [face(mind, next), hold(mind, next)];
+  }
+  const around = DIRS.map((dir) => neighbor(arena, target.cell, dir));
+  const way = towards(mind, standable(mind, around));
+  if (way === null || way === "here") return holding ? still(mind) : null;
+  return [hold(mind, way)];
+}
+
+/**
+ * The guard (TR-1, TR-2): against the nearest coming shot, face it and hold;
+ * up, keep it while a shot comes at the face. Any other decision releases.
+ */
+function guard(mind: Mind): Commands {
+  if (!has(mind, "guard")) return null;
+  const { kit } = mind.participant;
+  const shots = incomingShots(mind);
+  if (kit.guard) {
+    const front = opposite(mind.self.facing);
+    return shots.some((s) => s.dir === front) ? [hold(mind, null)] : null;
+  }
+  if (kit.skillCooldownTicks > 0) return null;
+  const { width } = mind.state.arena;
+  const distance = (cell: number) =>
+    Math.abs((cell % width) - (mind.self.cell % width)) +
+    Math.abs(Math.floor(cell / width) - Math.floor(mind.self.cell / width));
+  const shot = drawSmallest(mind, shots, (s) => distance(s.cell));
+  if (shot === undefined) return null;
+  return [face(mind, opposite(shot.dir)), hold(mind, null)];
+}
+
+/**
+ * The distance at which a fan from `from` towards `dir` meets `target`, 1
+ * being the cell in front or a front diagonal, or null (CI-2).
+ */
+function fanDistance(
+  mind: Mind,
+  from: number,
+  dir: Dir,
+  target: number,
+): number | null {
+  const { arena, params } = mind.state;
+  const front = neighbor(arena, from, dir);
+  if (front < 0) return null;
+  const sides = BESIDE[dir].map((side) => neighbor(arena, front, side));
+  for (const start of [front, ...sides]) {
+    if (start < 0 || isRock(arena, start)) continue;
+    if (start === target) return 1;
+    const lane = clearLine(arena, start, dir, params.kits.fan.maxRange - 1);
+    const at = lane.indexOf(target);
+    if (at >= 0) return at + 2;
+  }
+  return null;
+}
+
+/** The cells a fan reaches `target` from: its lanes walked backwards. */
+function fanSpots(mind: Mind, target: number): number[] {
+  const { arena, params } = mind.state;
+  const spots = new Set<number>();
+  for (const dir of DIRS) {
+    const back = opposite(dir);
+    const lane = [
+      target,
+      ...clearLine(arena, target, back, params.kits.fan.maxRange - 1),
+    ];
+    for (const side of [null, ...BESIDE[dir]]) {
+      for (const start of lane) {
+        const front =
+          side === null ? start : neighbor(arena, start, opposite(side));
+        if (front < 0) continue;
+        const from = neighbor(arena, front, back);
+        if (from >= 0 && !isRock(arena, from)) spots.add(from);
+      }
+    }
+  }
+  return [...spots];
+}
+
+/**
+ * The fan (CI-1, CI-2): hold on the way to a cell the target is in a lane
+ * from, and release there once the bar's range reaches it, past the tap.
+ */
+function fan(mind: Mind, by: Target): Commands {
+  if (!has(mind, "fan")) return null;
+  const { params } = mind.state;
+  const { kit } = mind.participant;
+  if (kit.skillCooldownTicks > 0) return null;
+  const target = pickTarget(mind, by);
+  if (target === null) return null;
+  const goals = standable(mind, fanSpots(mind, target.cell));
+  const way = towards(mind, goals, meleeReach(mind));
+  if (way === null) return null;
+  if (way !== "here") return [hold(mind, way)];
+  const aims = DIRS.flatMap((dir) => {
+    const distance = fanDistance(mind, mind.self.cell, dir, target.cell);
+    return distance === null ? [] : [{ dir, distance }];
   });
-  if (safe.length === 0) return null;
-  const dir =
-    safe.length === 1 ? safe[0]! : safe[nextInt(mind.state.rng, safe.length)]!;
-  return go(mind, dir);
+  const aim = drawSmallest(mind, aims, (a) => a.distance)!;
+  const { minRange, maxRange } = params.kits.fan;
+  const range = byBar(minRange, maxRange, kit.held, barTicks(params, "fan"));
+  const ready =
+    kit.held > msToTicks(params, params.kits.tapMs) && range >= aim.distance;
+  const space: BattleCommand = ready ? still(mind)[0]! : hold(mind, null);
+  return [face(mind, aim.dir), space];
+}
+
+/** One of `list` (non-empty): drawn by the rng when there is more than one. */
+function draw<T>(mind: Mind, list: readonly T[]): T {
+  return list.length === 1
+    ? list[0]!
+    : list[nextInt(mind.state.rng, list.length)]!;
+}
+
+/** Whether a creep may step onto `cell`: in the grid, no rock, nobody on it. */
+function free(mind: Mind, cell: number): boolean {
+  return (
+    cell >= 0 && mind.state.arena.rock[cell] === 0 && !mind.occupied.has(cell)
+  );
+}
+
+/** Where a dash towards `dir` would stop, or self's cell if it cannot move. */
+function dashLanding(mind: Mind, dir: Dir): number {
+  let cell = mind.self.cell;
+  for (let i = 0; i < mind.state.params.kits.dodge.cells; i++) {
+    const next = neighbor(mind.state.arena, cell, dir);
+    if (!free(mind, next)) break;
+    cell = next;
+  }
+  return cell;
+}
+
+function dodge(mind: Mind, dashOnly: boolean): Commands {
+  const danger = dangerCells(mind);
+  const from = mind.self.cell;
+  if (!danger.has(from)) return null;
+  if (dodgeIssue(mind.state, mind.participant) === null) {
+    const dashes = DIRS.filter((dir) => !danger.has(dashLanding(mind, dir)));
+    if (dashes.length > 0) {
+      const dir = draw(mind, dashes);
+      return [{ type: "dodge", id: mind.self.id, dir }, ...still(mind)];
+    }
+  }
+  if (dashOnly) return null;
+  const safe = DIRS.filter((dir) => {
+    const cell = neighbor(mind.state.arena, from, dir);
+    return free(mind, cell) && !danger.has(cell);
+  });
+  return safe.length === 0 ? null : go(mind, draw(mind, safe));
 }
 
 /** The first of `list` with the smallest `key`, ties drawn by the rng. */
@@ -274,7 +462,13 @@ export function actionCommands(
     case "keepDistance":
       return keepDistance(mind, action.target);
     case "dodge":
-      return dodge(mind);
+      return dodge(mind, action.dashOnly === true);
+    case "charge":
+      return charge(mind, action.target);
+    case "guard":
+      return guard(mind);
+    case "fan":
+      return fan(mind, action.target);
     case "protect":
       return protect(mind, when);
     case "flee":

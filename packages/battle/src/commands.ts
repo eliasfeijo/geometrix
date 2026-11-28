@@ -78,7 +78,7 @@ const isDir = (value: unknown): value is Dir => DIRS.includes(value as Dir);
 const BAGS: readonly Bag[] = ["drop", "pickup"];
 
 /** Why a participant cannot dodge now (kits spec B-1, B-3, B-4), or null. */
-function dodgeIssue(
+export function dodgeIssue(
   state: BattleState,
   participant: Participant,
 ): string | null {

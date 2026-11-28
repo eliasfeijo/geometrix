@@ -26,7 +26,12 @@ export type Action =
   | { type: "attack"; target: Target }
   | { type: "approach"; target: Target }
   | { type: "keepDistance"; target: Target }
-  | { type: "dodge" }
+  /** The dash when it is ready, else a step; `dashOnly`: the dash or nothing. */
+  | { type: "dodge"; dashOnly?: boolean }
+  /** The kits' own (kits spec D15): possible only when their kit is ready. */
+  | { type: "charge"; target: Target }
+  | { type: "guard" }
+  | { type: "fan"; target: Target }
   | { type: "protect" }
   | { type: "flee" }
   | { type: "drop" }
@@ -91,11 +96,18 @@ function copyAction(a: unknown): Action | null {
   switch (a.type) {
     case "attack":
     case "approach":
-    case "keepDistance": {
+    case "keepDistance":
+    case "charge":
+    case "fan": {
       const target = copyTarget(a.target);
       return target === null ? null : { type: a.type, target };
     }
     case "dodge":
+      if (a.dashOnly === undefined || a.dashOnly === false) {
+        return { type: a.type };
+      }
+      return a.dashOnly === true ? { type: a.type, dashOnly: true } : null;
+    case "guard":
     case "protect":
     case "flee":
     case "drop":

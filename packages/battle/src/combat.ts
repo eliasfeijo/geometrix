@@ -121,7 +121,7 @@ export function chargeStrike(
 }
 
 /** The lanes beside the facing one. */
-const BESIDE: Record<Dir, readonly [Dir, Dir]> = {
+export const BESIDE: Record<Dir, readonly [Dir, Dir]> = {
   up: ["left", "right"],
   down: ["left", "right"],
   left: ["up", "down"],

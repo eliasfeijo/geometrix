@@ -5,6 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import type { KitsMode } from "./kit-uses.ts";
 import {
   DIFFICULTIES,
   mayConcede,
@@ -105,6 +106,8 @@ commands:
              --params <file>     default params/battle.json
              --out, --id         as in sim
              --max-seconds <n>   fail (exit 1) if the sweep takes longer
+             --kits <on,off>     every kit switch forced (default on); two
+                                 modes are compared in one report
            geo battle verify: two runs, a snapshot -> restore halfway and
            a replay of the log must reach the same hash (a sample of the
            matrix on every arena, and a scripted human with lab commands)
@@ -122,6 +125,7 @@ commands:
                                  parameter, e.g. battle.zone.insetPermille
              --params <file>     default params/default.json
              --battle-params <file>  default params/battle.json
+             --kits <on,off>     as in battle sweep
              --out, --id         as in sim`;
 
 export type Output = {
@@ -494,6 +498,16 @@ function battleParamsSource(file: string | undefined): string {
   return file ?? relative(process.cwd(), fileURLToPath(BATTLE_PARAMS));
 }
 
+/** `--kits on`, `off` or `on,off`: every kit switch forced (plan P9). */
+function parseKits(text: string): KitsMode[] {
+  const modes = text.split(",");
+  const valid = modes.every((m) => m === "on" || m === "off");
+  if (!valid || new Set(modes).size !== modes.length) {
+    throw new UsageError(`--kits takes on, off or on,off: ${text}`);
+  }
+  return modes as KitsMode[];
+}
+
 function runBattleSweep(args: string[], out: Output): number {
   const { values } = parseArgs({
     args,
@@ -503,6 +517,7 @@ function runBattleSweep(args: string[], out: Output): number {
       params: { type: "string" },
       out: { type: "string", default: "runs" },
       id: { type: "string" },
+      kits: { type: "string", default: "on" },
       "max-seconds": { type: "string" },
     },
     strict: true,
@@ -521,7 +536,13 @@ function runBattleSweep(args: string[], out: Output): number {
 
   out.log(`geo battle sweep: seeds ${seeds[0]}-${seeds.at(-1)}`);
   const result = battleSweep(
-    { id, params, paramsSource: battleParamsSource(values.params), seeds },
+    {
+      id,
+      params,
+      paramsSource: battleParamsSource(values.params),
+      seeds,
+      kits: parseKits(values.kits),
+    },
     out.clock,
   );
   writeBattleSweep(dir, result);
@@ -599,6 +620,7 @@ function runJunctionMatrix(args: string[], out: Output): number {
       "battle-params": { type: "string" },
       out: { type: "string", default: "runs" },
       id: { type: "string" },
+      kits: { type: "string", default: "on" },
     },
     strict: true,
   });
@@ -626,6 +648,7 @@ function runJunctionMatrix(args: string[], out: Output): number {
       battleParamsSource: battleParamsSource(battleFile),
       seeds,
       set,
+      kits: parseKits(values.kits),
     },
     out.clock,
     (line) => out.log(line),

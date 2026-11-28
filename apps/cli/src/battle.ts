@@ -22,6 +22,14 @@ import {
   type Reaction,
 } from "@geometrix/battle";
 import { parseParams, type Params } from "@geometrix/sim";
+import {
+  countUses,
+  KITS_LABELS,
+  usesTable,
+  withKits,
+  type CreepUses,
+  type KitsMode,
+} from "./kit-uses.ts";
 
 /** The lab's arenas: the verdicts and the verify sample use these. */
 export const ARENAS = ["aberta", "pedras", "corredor"] as const;
@@ -272,6 +280,8 @@ export type BattleRecord = {
   cut: boolean;
   /** Side 0's first participant left by the edge (the carry scenarios). */
   firstEscaped: boolean;
+  /** Each participant's kit uses (kits spec H-1). */
+  creeps: CreepUses[];
 };
 
 /** Resolves one battle with the gambits only, to its end (spec D16). */
@@ -293,8 +303,11 @@ export function resolve(
   const state = createBattle(setup, params);
   const maxTicks = MAX_BATTLE_SECONDS * params.tick.ticksPerSecond;
   let ended: Extract<BattleEvent, { type: "ended" }> | null = null;
+  const uses = countUses(state);
   while (state.ended === null && state.tick < maxTicks) {
-    for (const event of stepBattle(state, [])) {
+    const events = stepBattle(state, []);
+    uses.add(events);
+    for (const event of events) {
       if (event.type === "ended") ended = event;
     }
   }
@@ -311,6 +324,7 @@ export function resolve(
     edge: outcomes.some((r) => r.outcome === "escapedEdge"),
     cut: state.ended === null,
     firstEscaped: outcomes[0]?.outcome === "escapedEdge",
+    creeps: uses.result(),
   };
 }
 
@@ -328,11 +342,18 @@ export type BattleSweepOptions = {
   params: BattleParams;
   paramsSource: string;
   seeds: number[];
+  /**
+   * The kit modes to run (plan P9): the first fills the report, a second is
+   * compared with it. Absent: the params as they are.
+   */
+  kits?: KitsMode[];
 };
 
 export type BattleSweepResult = {
   options: BattleSweepOptions;
   cells: SweepCell[];
+  /** The cells of the second kit mode. */
+  other?: SweepCell[];
   wallSeconds: number;
 };
 
@@ -341,17 +362,25 @@ export function battleSweep(
   clock: () => number = () => performance.now(),
 ): BattleSweepResult {
   const start = clock();
-  const cells: SweepCell[] = [];
   const rows = Object.fromEntries(REPORT_ARENAS.map((a) => [a, readArena(a)]));
-  for (const scenario of scenarios()) {
-    for (const arena of REPORT_ARENAS) {
-      const records = options.seeds.map((seed) =>
-        resolve(scenario, arena, rows[arena]!, seed, options.params, clock),
-      );
-      cells.push({ scenario, arena, records });
-    }
-  }
-  return { options, cells, wallSeconds: (clock() - start) / 1000 };
+  const run = (params: BattleParams): SweepCell[] =>
+    scenarios().flatMap((scenario) =>
+      REPORT_ARENAS.map((arena) => ({
+        scenario,
+        arena,
+        records: options.seeds.map((seed) =>
+          resolve(scenario, arena, rows[arena]!, seed, params, clock),
+        ),
+      })),
+    );
+  const [first, second] = options.kits ?? [];
+  const cells = run(
+    first === undefined ? options.params : withKits(options.params, first),
+  );
+  const other =
+    second === undefined ? undefined : run(withKits(options.params, second));
+  const wallSeconds = (clock() - start) / 1000;
+  return { options, cells, ...(other && { other }), wallSeconds };
 }
 
 /** The value at quantile q (0..1) of an ascending list, by nearest rank. */
@@ -499,6 +528,50 @@ export function battleVerdicts(result: BattleSweepResult): Verdicts {
   };
 }
 
+/**
+ * The two kit modes side by side (H-1): each scenario over the lab's arenas,
+ * wins per side and the median duration, then the 3 × 3 cost.
+ */
+function comparison(result: BattleSweepResult): string[] {
+  const { params, kits } = result.options;
+  const modes = [result.cells, result.other!];
+  const names = kits!.map((mode) => KITS_LABELS[mode]);
+  const lab: readonly string[] = ARENAS;
+  const rows = scenarios().map((s) => {
+    const columns = modes.map((cells) => {
+      const records = cells
+        .filter((c) => c.scenario.id === s.id && lab.includes(c.arena))
+        .flatMap((c) => c.records);
+      const st = cellStats({ scenario: s, arena: "aberta", records }, params);
+      const wins = st.wins.map((w) => pct(w, st.battles)).join(" / ");
+      return [wins, secs(st.seconds[1])];
+    });
+    return [s.label, ...columns.flat()];
+  });
+  const cost = modes.map((cells) =>
+    quantile(
+      pooled(
+        cells.filter((c) => c.scenario.id === "3x3" && lab.includes(c.arena)),
+        params,
+      ).per2400,
+      0.5,
+    ),
+  );
+  return [
+    `## ${names.join(" × ")}`,
+    "",
+    "As três arenas do laboratório juntas: vitórias por lado e duração mediana.",
+    "",
+    table(
+      ["Cenário", ...names.flatMap((n) => [`Vitórias, ${n}`, `Duração, ${n}`])],
+      rows,
+    ),
+    "",
+    `Custo do 3 × 3 por 2 400 ticks: ${names.map((n, i) => `${n} ${msText(cost[i]!)}`).join(" · ")}.`,
+    "",
+  ];
+}
+
 function table(head: string[], rows: string[][]): string {
   return [
     `| ${head.join(" | ")} |`,
@@ -532,6 +605,12 @@ export function renderBattleReport(result: BattleSweepResult): string {
         : ""),
   );
   out.push("");
+  if (options.kits !== undefined) {
+    out.push(
+      `Os resumos e as tabelas abaixo são com os ${KITS_LABELS[options.kits[0]!]}.`,
+    );
+    out.push("");
+  }
   out.push(
     "Todos os participantes pela IA, com o preset do DNA (quadrado: linha de frente; triângulo: escaramuçador; círculo: atirador), salvo onde o cenário diz outro. O lado A é o primeiro do confronto (zona de nascimento 1). Cada lado nasce na sua zona, a 1/4 da largura a partir da borda (checkpoint da F3). A `aberta-3x` (63 × 39) só serve para comparar: os vereditos contam as três arenas do laboratório. Os alvos são os chutes da spec §7; desde o checkpoint da F3, vitórias e duração são só informativos (o combate cru não se balanceia antes de skills, nível e stats), e só o custo reprova.",
   );
@@ -736,6 +815,17 @@ export function renderBattleReport(result: BattleSweepResult): string {
     ),
   );
   out.push("");
+  if (result.other !== undefined) out.push(...comparison(result));
+  if (options.kits?.[0] === "on") {
+    out.push("## Usos dos kits", "");
+    out.push(
+      usesTable(
+        cells.flatMap((c) => c.records.map((r) => r.creeps)),
+        params.tick.ticksPerSecond,
+      ),
+    );
+    out.push("");
+  }
   return out.join("\n");
 }
 

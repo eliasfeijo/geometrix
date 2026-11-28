@@ -146,6 +146,7 @@ describe("the matrix (spec sections 7, 8)", () => {
             edge: false,
             cut: false,
             firstEscaped: false,
+            creeps: [],
           })),
         })),
       );

@@ -180,7 +180,7 @@ The pipeline of the lab plan §7, with one new stage and the changes in bold:
   circle can stand on; hold until the bar's range reaches the target's distance, then release facing it.
 - **Presets** (spec D16): `frontline`: protect → charge the nearest → attack the nearest; `marksman`: flee when low →
   dodge → fan the nearest → keep distance → attack the weakest; `skirmisher`: flee when low → guard → dodge → keep
-  distance from a square → attack the nearest; `carrier`: drop with an enemy near → dodge → flee.
+  distance from a square → attack the nearest; `carrier`: drop with an enemy near → dodge (`dashOnly`: the dash or nothing, owner 2026-11-28, so that with the kits off the carrier is today's) → flee.
 
 ## 8. Lab and the battle screens
 
