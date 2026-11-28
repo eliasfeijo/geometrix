@@ -10,6 +10,7 @@ import type { ViewParticipant } from "@geometrix/battle";
 import { isOwnCreep, type CreepView, type TeamView } from "@geometrix/sim";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
+  canDropInBattle,
   creepOfParticipant,
   holdText,
   playedParticipant,
@@ -323,6 +324,8 @@ export function BattleScreen() {
                     void send({ type: "dominate", creepId })
                   }
                   onRelease={() => void send({ type: "release" })}
+                  canDrop={canDropInBattle(p, running, hold !== undefined)}
+                  onDrop={() => battles?.input({ type: "drop", id: p.id })}
                 />
               ))}
             </ul>
@@ -358,7 +361,7 @@ export function useNow(ticking: boolean): number {
 
 /**
  * A participant in the roster: its HP, who plays it, and for the team's own
- * creeps, dominating it (D12) or letting it go.
+ * creeps, dominating it (D12), or releasing it and dropping its load.
  */
 function RosterRow(props: {
   p: ViewParticipant;
@@ -371,6 +374,8 @@ function RosterRow(props: {
   tag: string;
   onDominate(creepId: number): void;
   onRelease(): void;
+  canDrop: boolean;
+  onDrop(): void;
 }) {
   const { p, screen, state, played } = props;
   const creepId = creepOfParticipant(screen.roster, p.id);
@@ -394,9 +399,21 @@ function RosterRow(props: {
       </span>
       {own !== null &&
         (p.id === played ? (
-          <button type="button" onClick={props.onRelease}>
-            soltar
-          </button>
+          <span class="battle-actions">
+            <button
+              type="button"
+              disabled={!props.canDrop}
+              title="A carga vira despojo (tecla Q)"
+              // No focus: Space stays the attack, not this button.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={props.onDrop}
+            >
+              Largar carga
+            </button>
+            <button type="button" onClick={props.onRelease}>
+              Liberar
+            </button>
+          </span>
         ) : (
           <button
             type="button"
@@ -404,7 +421,7 @@ function RosterRow(props: {
             title="Dominar este creep na batalha (D12)"
             onClick={() => props.onDominate(own.id)}
           >
-            dominar
+            Dominar
           </button>
         ))}
     </li>

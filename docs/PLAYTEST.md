@@ -79,7 +79,7 @@ How a battle works in the world (the lab's rules, plus):
 - **Wanderers** (sand-colored circles, "andarilhos"): born in the jungle band along the river after the first world
   hour, up to 4 alive. They attack only **loaded** creeps in sight, join battles they see, carry what they loot and
   leave it as spoils when they die. A right click on one offers only "Atacar" (they do not pay).
-- In the battle screen's roster, **"dominar"** takes another participant of your team and **"soltar"** releases
+- In the battle screen's roster, **"Dominar"** takes another participant of your team and **"Liberar"** releases
   yours (the world's dominate and release, with their cooldown).
 
 ### Setup (J1–J5)
@@ -113,7 +113,7 @@ Q3 After Esc, did you understand from the map and the chronicle how it ended?
 1. Release your creep ("Liberar"). Watch the map and the chronicle until a battle opens with a Blue creep in it
    (a bubble with a blue arc in the sign; the chronicle tells it).
 2. Click the battle's **sign**, then **"Assistir"** in the inspector: the screen opens watching ("Assistindo").
-3. In the roster, click **"dominar"** on the Blue participant: you take it mid-fight, with no countdown, and the bar
+3. In the roster, click **"Dominar"** on the Blue participant: you take it mid-fight, with no countdown, and the bar
    changes to "tempo real".
 4. In the next battle you see (or the same one, if it lasts): before it ends, **Esc** to the map, **dominate a free
    Blue creep nearby** and right-click an **enemy participant** → **"Atacar"**: a reinforcement. See it walk into the
