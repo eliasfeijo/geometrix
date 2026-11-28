@@ -208,6 +208,10 @@ Interpretations, to validate in the playtest:
   3. Does `frontline` get a `dodge` rule? Without one the ■ AI dodges in only 7–9% of battles (target 50%).
   4. The guard is used in 37% of the matrix battles (target 50%): accept or change.
   5. The F1–F5 interpretations.
+- **Closing:** F5 is on branch `m2/kits-f5-lab`, **not merged** (worktree `~/workspace/geometrix/kits-f5`). The K1
+  session records the findings and the owner's decisions here and in the GDD (`gdd-decision`) in `docs` commits on
+  that branch, implements nothing in the playtest, marks the checkpoint, rewrites the dashboard's Now and merges
+  (`scripts/merge-phase.sh m2/kits-f5-lab <message-file> --cleanup` from the integration checkout).
 
 ## F6 — The world
 
