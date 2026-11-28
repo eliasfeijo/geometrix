@@ -296,7 +296,8 @@ npm run dev:multi -- --clients 1 --bot --bot-difficulty hard --seed 42
 Play as you like; stop when it feels over (**"Desistir"** opens after 15 real minutes) or let the clock end it.
 
 1. The opening: note the real minute you could first pay for a new creep, and when you saw the first wanderer.
-2. The bot may come early with all its creeps near your core: answer it by dominating, with followers.
+2. Attack early, with all your creeps, near the bot's core (dominating one, with followers): watch how the bot
+   answers the rush, and what your own control (the micro) felt like against its answer.
 3. Make one square a **"Construtor de estrada"** (road builder, in the rules editor): read its **"Plano"** and the
    dashed path on the map.
 4. Select creeps on the way somewhere: read the destination on the map and **"Previsão"** in the inspector.
@@ -310,7 +311,8 @@ GROUP R1
 Q1 Did it feel like a match, with an end in sight? Until which real minute did you play, and why did it stop?
 Q2 Could you rebuild after losing creeps? First new creep at real minute: __  First wanderer seen: __
 Q3 Did you know where each creep was going and when it would get there?
-Q4 Did you see the attack coming? Did the bot's help and defense arrive? Did its choices make sense?
+Q4 Did you see the bot's attacks coming? In your rush: did its help and defense arrive, did its choices make
+   sense, and how did your micro feel against them?
 Q5 The list of actors: opened when you wanted it, or in the way?
 Q6 Roads (10 matéria a segment): too cheap? The builder's speed?
 Q7 The moments' size and load: enough, wrong, missing something?
