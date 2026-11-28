@@ -1,6 +1,6 @@
 # M2 tasks — Rebalance and pace
 
-**Status:** F0, F1 and F2 done (2026-11-25), F3 and F5 done (2026-11-26), F4 and F6 done (2026-11-27); next F7, after E-min's F4, (see "Running the phases"). Branches `m2/rebalance-f<n>-<slug>` (skill `commit`).
+**Status:** F0, F1 and F2 done (2026-11-25), F3 and F5 done (2026-11-26), F4 and F6 done (2026-11-27), F7 done with C3 (2026-11-28); next F8, after K's merge (see "Running the phases"). Branches `m2/rebalance-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## Running the phases: waves, lanes and models
@@ -544,10 +544,152 @@ with the 20 px area); the red sword of the hostile sign and the red "in battle" 
 
 ## F7 — Soak and playtest
 
-- [ ] The soak on the new default world, with a restart during a hold
-- [ ] `geo net` on the new default world (moved from F5)
-- [ ] The PLAYTEST R groups (spec §8)
-- [ ] **Checkpoint C3:** the owner's sessions; the hypothesis questions; the ×N chosen
+- [x] **The best moments say a battle's size and load** (added by the owner, 2026-11-27, after E-min's checkpoint C1:
+  GDD 01 "The moments on the end screen", E-min spec D9 revised; "recheio de info interessante é sempre bem vinda").
+  Client only, from the `battleEnded` event the highlight holds
+- [x] The soak on the new default world, with a restart during a hold
+- [x] `geo net` on the new default world (moved from F5)
+- [x] The PLAYTEST R groups (spec §8)
+- [x] **Checkpoint C3:** the owner's sessions; the hypothesis questions; the ×N chosen
+
+### F7 record (2026-11-27)
+
+**The best moments** (`apps/client`): `battleDetail` in `chronicle/narrate.ts`, a second line under a battle on the end
+screen. Client only; nothing in `sim`, `junction`, `battle`, the protocol or the versions changed.
+
+**The soak** now also checks a restart during a hold: the headless clients keep the `battleHold` messages, each
+interruption records which battles they were told were held, and the run fails when no interruption lands in a hold.
+One run (seed 42, ×360, 2.7 min, port 8083, `SIM_VERSION` 15): OK. All 6 interruptions landed in a hold (5 kills and
+the SIGTERM); every battle a kill cut through went on; the replay and the battle logs give the same hashes; the
+clients' views, chronicles and summaries match; the clock ran out (a draw at 120 real minutes at ×8). 33 battles;
+memory at most 225 MB; median loop speed 100%.
+
+**`geo net --seed 42 --days 3`** on the new default world (the whole match, 16 world hours): 202 B/s per client
+(target ≤ 2,048), 111.1 µs of view and diff per send for 2 teams (≤ 250; 91.4 + 19.7 of hash), battle frames
+5,539 B/s in the worst battle (≤ 16,384), 0 divergences in 115,200 checks. 39 creeps at the peak.
+
+**Tick cost:** `geo sim --seed 42` takes 4.0 and 4.1 s for 57,600 ticks with the report, at most ~71 µs per world
+tick (F3 measured 65–78 µs with both teams near the cap). The parked `roadTarget` cache stays parked.
+
+**Interpretations to validate at C3:**
+
+1. A battle's size is how many ever entered it (`entered`, wanderers included), not each side's count ("3 contra 2"
+   in E-min's D10 example): the event does not hold the sides' entrants, and adding them would change the `sim`.
+2. The load is two parts: what the winners took, and what was left as spoils on the map. A part that is zero is not
+   said. It is a second line under the moment's sentence, only on the end screen (not in the chronicle).
+
+**C3 handoff** (the orchestrator, 2026-11-28). The owner runs C3 in a fresh interactive session opened in this
+worktree (the F7 lane stopped after the tasks above; its context is this record). What C3 needs:
+
+- **Setup:** a server on a `GEO_PORT` other than 8080 and a scratch `GEO_DB`, from this worktree; one PLAYTEST group
+  per message (R1–R5 in `docs/PLAYTEST.md`, "The rebalance (checkpoint C3)") with its answer template; the owner's
+  times in real minutes from the world's ×N. Short sessions with the end: `--set end.concedeAfterSeconds=0` (15 real
+  minutes by default); a human vote takes `dev:multi --clients 3`. Stop the server before `npm run check`.
+- **The owner's usage is high** (the week at 90% on 2026-11-27): keep the context lean, read only what each group
+  needs, no reruns of the soak or `geo net`.
+- **From E-min's F5 record ("For R's F7 and checkpoint C3"):** play the end against the **hard** bot at the default
+  costs (E1 used easy, which has no defense); the owner does not play the bot "seriously": expect an early attack
+  with all 6 creeps near its core, watch how the strategist answers that rush and ask about the micro against it; the
+  script says how to bring creeps along ("Seguir…": E1's first try stalled without it); E1's observations (a 10-minute
+  match has little story, the easy bot kept farming while three creeps approached, Blue's economy passed Orange's
+  with roads only in the second third); the bot × bot world only ends at the clock.
+- **From R's F6:** zoomed out, the list opens on most clicks near a core or deposit, and the red sword looks like the
+  red "in battle" mark; the F6 record lists what C3 should play.
+- **Also ask:** whether the replay's timeline follows after a release now (E-min C1's fix, checked headless only, the
+  owner did not confirm it), and the two interpretations above on the best moments.
+- **The ×N:** the candidates are `params/default.json` (×8), `params/pace-x6.json` and `params/pace-x12.json`. The
+  chosen ×N is a decision (`gdd-decision`, with the owner's words); if it is not ×8, the default params follow it in a
+  commit on this branch, then `npm run check:fast`.
+- **Findings** go to this record (a "C3" subsection) and the GDD (decisions or open questions with the owner's words);
+  nothing is implemented in the playtest unless the owner asks for a small fix.
+- **Closing:** tick C3, `npm run check` green, rewrite the dashboard's Now on this branch (no orchestrator is running;
+  R F7 done, next per R's waves: K's F1, then R's F8 after K's merge), write the merge message to
+  `~/workspace/geometrix/r-f7-merge.txt` (outside the worktree), and end with the line for the owner's own WSL
+  terminal: `cd /mnt/c/Users/Elias/workspace/geometrix && scripts/merge-phase.sh m2/rebalance-f7-soak-playtest
+  ~/workspace/geometrix/r-f7-merge.txt --cleanup`. Do not merge or push yourself.
+
+### C3 (2026-11-28)
+
+**R1, first run** (2026-11-28, ×8, hard bot, seed 42, Blue; with the script's early rush): Blue won by elimination at
+00:50 of the world (6:20 real). The owner gathered all 6 creeps near the bot's core and won dominating a circle: "A
+partida acabou rápido pq vc mesmo instruiu atacar cedo com todos meus creeps". One battle, 12 creeps entered, Blue
+lost 2 and Orange 6; no new creep was born (Blue delivered 628 matéria).
+
+- From the log: the Blue group was in within 54 world seconds of the opening; Orange's creeps joined one at a time
+  over 229.
+- Around 00:29 **"Seguir…"** stayed disabled for a while on the triangle Bento (collecting), then enabled. Not
+  explained: the button is disabled only offline or after the end, with an unapplied draft in the rules editor, or at
+  10 rules (Bento had 5).
+- Bento then followed carrying its load, walked slowly and joined late (215 world seconds into the battle).
+- The owner suggests another match without forcing early encounters, to see whether the experience changes.
+
+**R1, second run** (2026-11-28, same setup, no early rush): the owner conceded at 04:11 of the world (~31 real
+minutes). First extra creep affordable at 01:26 (~11 real minutes; target 8–15), first wanderer seen at 01:20 (~10;
+it is born at ~5).
+
+- **Why it stopped:** in an attack around 03:45 the circle leading the army died, the others stopped following and
+  scattered: "Eu achei muito trabalhoso reagrupar todo mundo, então desisti da partida. Eu poderia recuperar os
+  creeps, mas o trabalho de clicar um creep de cada vez e mandar seguir um líder me desmotivou." G's squad keeps its
+  creeps when the leader dies (G spec D3); G comes before P.
+- Q2: could rebuild, yes. Q3: destinations clear apart from the regrouping, arrival times not known ("não sabia
+  exatamente quando chegariam lá").
+- Q4: **the hard bot never attacked.** The help and defense made sense, but came only after the battle: "não se
+  preparou enquanto eu estava aguardando os creeps chegarem". (The same answer says "ele me ajudou a reagrupar";
+  what that refers to is to be confirmed.)
+- Q5: the actors' list helped; the red sword is not confused with "in battle".
+- Q6: roads at 10 matéria and the builder's speed seem ok, "pelo menos nessa configuração de 2h".
+- Q7, asked by the owner (not implemented, to be decided at C3's closing): a battle's size per team, in the team's
+  color, besides the total (needs the `sim`: the highlight holds only `entered`); creep names in the best moments
+  colored as on the map (client only).
+
+**R2** (2026-11-28, two tabs on Blue, normal bot):
+
+- Q8: "Seguir" did what was expected, but finding a wanderer to fight took a long walk, and on the way "a segunda aba
+  parou de seguir sem motivo aparente". **Cause (from the log):** the server releases a domination after 5 real
+  minutes without input (M1's rule): the second tab's follow order was at tick 338 and its release at 2,738, exactly
+  300 real seconds at ×8; the creep went back to its rules. Nothing told the player why. G ends this timeout (G spec
+  D6).
+- Q9: the 5 seconds were enough; a creep another tab dominates could not be dominated through "Entrar".
+- Q10: "Largar carga" is useful and was found.
+
+**R3** (2026-11-28, two tabs on opposite teams): help arrived on both sides (Q11); the pause and its countdowns were
+clear in both tabs (Q12); the replay's timeline moves freely after a release (Q13, E-min's C1 fix confirmed by the
+owner).
+
+**R4 skipped by the owner** (2026-11-28): "não precisamos testar o fácil, ele não vai ser mais divertido e já sabemos
+que o bot difícil e normal precisam ser ajustados de qualquer jeito, o modo fácil só serve de parâmetro quando o
+difícil estiver realmente difícil e o normal estiver difícil o suficiente para justificar um playtest comparando com o
+easy, que provavelmente é um normal nerfado atualmente". **Finding: the hard and normal bots need tuning**; the three
+levels are compared by a human only after that.
+
+**The ×N and the battle's length** (2026-11-28): the owner closes **×8** ("Fecha x8"); R5 is not played. "A batalha
+está com duração ok, e quando os skills entrarem isso vai mudar de qualquer jeito". GDD 06's open question (battles
+without a human at ×N, the opening hold's purpose) stays open.
+
+- **The battle screen's "soltar"** releases the domination, and the owner read it as dropping the bag: with a loaded
+  triangle against a wanderer, they clicked it after the countdown, the creep was released, and the battle ran on the
+  world clock and ended in 1 second. In battle the drop has no button, only **Q** (the screen's help line); the
+  world's panel calls the release "Liberar".
+
+**The fixes at the closing** (owner's pick, 2026-11-28; client only, no version bump):
+
+- The battle roster says **"Liberar"** and **"Dominar"** (was "soltar", "dominar"), and the played participant has a
+  **"Largar carga"** button beside the Q key.
+- The creeps' names in **"Melhores momentos"** are in their team's color, as on the map.
+- Not picked, kept for later: the battle's size per team (GDD 01's proposal; needs the `sim`).
+
+`npm run check` green (3,146 tests). **Not seen in a browser:** the new buttons and the colored names. To validate:
+"Largar carga" is disabled with no load, on the world clock and while the battle is held.
+
+**What C3 leaves open:**
+
+- The longest match played was ~31 real minutes: **no human has played the whole 2 hours**.
+- The bots need tuning (GDD 07). Not played: easy (R4), ×6 and ×12 (R5).
+- Regrouping after the leader dies (G's squads, spec D3) and the silent 5-minute domination timeout (G spec D6 ends
+  it).
+- "Seguir…" disabled for a while in R1, not explained.
+- Finding a wanderer to fight can take a long walk (R2).
+- Not answered: what "ele me ajudou a reagrupar" meant in R1's Q4.
 
 ## F8 — The final balance pass (after K's merge)
 

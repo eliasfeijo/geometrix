@@ -11,6 +11,7 @@ import type {
   BattleEvent,
   BattleParams,
   BattleView,
+  ViewParticipant,
 } from "@geometrix/battle";
 import type {
   BattleFrameMessage,
@@ -214,4 +215,22 @@ export function holdText(hold: Hold, now: number): string {
     case "resuming":
       return `Retomando em ${seconds} s`;
   }
+}
+
+/**
+ * Whether "Largar carga" can go out for the played participant: it carries
+ * something and its inputs are taken, which is not so on the world clock (F4)
+ * nor while the battle is held (R F5).
+ */
+export function canDropInBattle(
+  p: Pick<ViewParticipant, "carry" | "controller">,
+  running: boolean,
+  held: boolean,
+): boolean {
+  return (
+    running &&
+    !held &&
+    p.controller === "human" &&
+    p.carry.materia + p.carry.cristal > 0
+  );
 }

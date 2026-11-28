@@ -1263,6 +1263,12 @@ button.danger {
   gap: 8px;
 }
 
+.battle-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .battle-roster li.battle-played {
   background: rgb(255 255 255 / 0.05);
   border-radius: 3px;

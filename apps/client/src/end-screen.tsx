@@ -4,8 +4,9 @@
 
 import type { EndSummary } from "@geometrix/sim";
 import { useGame } from "./context.ts";
-import { narrate, plainText } from "./chronicle/narrate.ts";
+import { battleDetail, narrate } from "./chronicle/narrate.ts";
 import { durationWords, teamName, worldClock } from "./format.ts";
+import { teamTextColor } from "./map/colors.ts";
 import { endHow, realSeconds, resultHeadline } from "./match-end.ts";
 
 export function EndOverlay({ onReplay }: { onReplay?: () => void }) {
@@ -93,7 +94,22 @@ function EndScreen(props: {
               {highlights.map((event) => (
                 <li key={`${event.tick}.${event.index}`}>
                   <span class="muted small">{clock(event.tick)}</span>{" "}
-                  {plainText(narrate(event))}
+                  {narrate(event).map((segment, i) =>
+                    typeof segment === "string" ? (
+                      segment
+                    ) : (
+                      // The creep's name in its team's color, as on the map.
+                      <strong
+                        key={i}
+                        style={{ color: teamTextColor(segment.creep.team) }}
+                      >
+                        {segment.creep.name}
+                      </strong>
+                    ),
+                  )}
+                  {battleDetail(event) !== null && (
+                    <div class="muted small">{battleDetail(event)}</div>
+                  )}
                 </li>
               ))}
             </ul>

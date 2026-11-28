@@ -21,6 +21,7 @@ import paramsJson from "../../../packages/battle/test/params.json?raw";
 import { BattleControl, type BattleLink } from "../src/battle-control.ts";
 import {
   autoOpen,
+  canDropInBattle,
   creepOfParticipant,
   framedScreen,
   openedScreen,
@@ -352,5 +353,25 @@ describe("the battle screen's control (D11, N-1, N-2)", () => {
     tick(180);
     await link.answer({ ok: true, tick: 1 });
     expect(control.rttMs).toBe(100);
+  });
+});
+
+describe("Largar carga in battle", () => {
+  const loaded = {
+    carry: { materia: 3, cristal: 0 },
+    controller: "human" as const,
+  };
+
+  test("goes out for a loaded participant under human control", () => {
+    expect(canDropInBattle(loaded, true, false)).toBe(true);
+  });
+
+  test("not empty, over, held, or on the world clock", () => {
+    const empty = { ...loaded, carry: { materia: 0, cristal: 0 } };
+    expect(canDropInBattle(empty, true, false)).toBe(false);
+    expect(canDropInBattle(loaded, false, false)).toBe(false);
+    expect(canDropInBattle(loaded, true, true)).toBe(false);
+    const auto = { ...loaded, controller: "gambits" as const };
+    expect(canDropInBattle(auto, true, false)).toBe(false);
   });
 });

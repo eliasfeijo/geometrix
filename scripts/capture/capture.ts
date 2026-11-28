@@ -281,7 +281,7 @@ async function battle(page: Page, capture: Capture): Promise<void> {
   }
   await sleep(400);
   await capture.shot(page, "battle-hold");
-  const dominate = page.getByRole("button", { name: "dominar" });
+  const dominate = page.getByRole("button", { name: "Dominar" });
   if ((await dominate.count()) > 0) await dominate.first().click();
   // The hold and the starting countdown come first: tap Space (the basic
   // attack) until a few hits show in the events list, then shoot the fight.

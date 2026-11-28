@@ -3,6 +3,8 @@
 How to run a geometrix playtest session. The earlier sessions (M1 readability, the M1.5 fog, the M2 encounter, the
 lab groups 1–6 and 8) are done; their scripts are summarized below, and their findings live in each slice's
 `tasks.md`. The junction groups J1–J5 were played freely at slice D's checkpoint C2 (2026-11-25; J6 left to P).
+The rebalance groups (checkpoint C3) were played on 2026-11-28 (R4 and R5 skipped by the owner; findings in R's
+[F7 record](specs/m2-rebalance/tasks.md)).
 **Pending:** lab group 7 (the movement options).
 **Next:** the friends' playtest (slice P, [ROADMAP](ROADMAP.md)), whose script is written in P's spec.
 
@@ -79,7 +81,7 @@ How a battle works in the world (the lab's rules, plus):
 - **Wanderers** (sand-colored circles, "andarilhos"): born in the jungle band along the river after the first world
   hour, up to 4 alive. They attack only **loaded** creeps in sight, join battles they see, carry what they loot and
   leave it as spoils when they die. A right click on one offers only "Atacar" (they do not pay).
-- In the battle screen's roster, **"dominar"** takes another participant of your team and **"soltar"** releases
+- In the battle screen's roster, **"Dominar"** takes another participant of your team and **"Liberar"** releases
   yours (the world's dominate and release, with their cooldown).
 
 ### Setup (J1–J5)
@@ -113,7 +115,7 @@ Q3 After Esc, did you understand from the map and the chronicle how it ended?
 1. Release your creep ("Liberar"). Watch the map and the chronicle until a battle opens with a Blue creep in it
    (a bubble with a blue arc in the sign; the chronicle tells it).
 2. Click the battle's **sign**, then **"Assistir"** in the inspector: the screen opens watching ("Assistindo").
-3. In the roster, click **"dominar"** on the Blue participant: you take it mid-fight, with no countdown, and the bar
+3. In the roster, click **"Dominar"** on the Blue participant: you take it mid-fight, with no countdown, and the bar
    changes to "tempo real".
 4. In the next battle you see (or the same one, if it lasts): before it ends, **Esc** to the map, **dominate a free
    Blue creep nearby** and right-click an **enemy participant** → **"Atacar"**: a reinforcement. See it walk into the
@@ -275,6 +277,112 @@ Q2 Did the end screen tell you what happened? Are the moments' sentences enough,
 Q3 Is "Desistir" easy to find and hard to hit by accident? Is the vote clear?
 Q4 Did the marks lead you to the moments that mattered?
 Q5 The new sentences (the first blood, a team leaving, the vote, the world's end): is the tone right?
+```
+
+## The rebalance (checkpoint C3) — played 2026-11-28
+
+Slice R's sessions ([spec §8](specs/m2-rebalance/spec.md)): did 2 hours feel like a match, can a team rebuild, does
+help arrive, can the player read what is coming, and which ×N. The default params are the 2-hour world at **×8** (no
+`--mult` needed); ×6 and ×12 are other params files (group R5). One group at a time; stop the server (Ctrl+C) between
+groups.
+
+To bring creeps along: select a Blue creep that is not dominated, **"Seguir…"** in its rules, and click the leader
+(or, dominating one, right click an ally, **"Seguir"**). The followers join its fights.
+
+### Group R1: a match against the hard bot (30 min to 2 h)
+
+```sh
+npm run dev:multi -- --clients 1 --bot --bot-difficulty hard --seed 42
+```
+
+Play as you like; stop when it feels over (**"Desistir"** opens after 15 real minutes) or let the clock end it.
+
+1. The opening: note the real minute you could first pay for a new creep, and when you saw the first wanderer.
+2. Attack early, with all your creeps, near the bot's core (dominating one, with followers): watch how the bot
+   answers the rush, and what your own control (the micro) felt like against its answer.
+3. Make one square a **"Construtor de estrada"** (road builder, in the rules editor): read its **"Plano"** and the
+   dashed path on the map.
+4. Select creeps on the way somewhere: read the destination on the map and **"Previsão"** in the inspector.
+5. Click a busy deposit or your core zoomed out: the list of actors. Click a wanderer: its inspector.
+6. When an enemy comes: did you see the red sword and its line before the fight? Is the sword confused with the
+   "in battle" mark?
+7. At the end, read **"Melhores momentos"**: each battle now says its size and load.
+
+```
+GROUP R1
+Q1 Did it feel like a match, with an end in sight? Until which real minute did you play, and why did it stop?
+Q2 Could you rebuild after losing creeps? First new creep at real minute: __  First wanderer seen: __
+Q3 Did you know where each creep was going and when it would get there?
+Q4 Did you see the bot's attacks coming? In your rush: did its help and defense arrive, did its choices make
+   sense, and how did your micro feel against them?
+Q5 The list of actors: opened when you wanted it, or in the way?
+Q6 Roads (10 matéria a segment): too cheap? The builder's speed?
+Q7 The moments' size and load: enough, wrong, missing something?
+```
+
+### Group R2: two tabs on one team against the bot (~20 min)
+
+```sh
+npm run dev:multi -- --clients 2 --bot --bot-difficulty normal --seed 42
+```
+
+1. In tab 1 dominate a creep; in tab 2, dominating another, right click it → **"Seguir"**.
+2. Release one and give it **"Seguir…"** in the rules editor; walk the leader into a fight.
+3. When the opening alert of a battle shows (the 5 s hold), click **"Entrar"** (try it too when the other tab already
+   dominates the creeps in the battle).
+4. Click a wanderer; carry a load into danger and use **"Largar carga"** in the panel.
+
+```
+GROUP R2
+Q8  "Seguir": did the followers do what you expected?
+Q9  Did the 5 seconds let you get into the fight? Was "Entrar" what you wanted?
+Q10 "Largar carga": useful? Did you find it?
+```
+
+### Group R3: two tabs on opposite teams (~15 min)
+
+```sh
+npm run dev:multi -- --clients 2 --seed 42 --set end.concedeAfterSeconds=0
+```
+
+1. Pull help from both sides into one fight: rules or followers on each team.
+2. In a battle, press **P** in one tab; resume it with **P** from the other, and watch both countdowns.
+3. Get extorted while dominating: try **"Largar carga"** in the reply.
+4. Concede in one tab, then **"Ver o replay"**: drag the timeline and release it, then play. It must not stay stuck
+   (fixed at E-min's C1, checked headless only).
+
+```
+GROUP R3
+Q11 Did help arrive, yours and the other side's?
+Q12 P: was the pause and its countdown clear in both tabs?
+Q13 The replay's timeline after a release: moves freely, or stuck?
+```
+
+### Group R4: the difficulties (~15 min each)
+
+```sh
+npm run dev:multi -- --clients 1 --bot --bot-difficulty easy --seed 42
+npm run dev:multi -- --clients 1 --bot --bot-difficulty normal --seed 42
+```
+
+```
+GROUP R4
+Q14 Easy, normal, hard: did you feel the difference? In what?
+```
+
+### Group R5: the ×N (~15 min each)
+
+```sh
+GEO_PARAMS=params/pace-x6.json npm run dev:multi -- --clients 1 --bot --seed 42
+GEO_PARAMS=params/pace-x12.json npm run dev:multi -- --clients 1 --bot --seed 42
+```
+
+×6 is a slower world and ×12 a faster one; both last 2 real hours. Compare each with the ×8 you played.
+
+```
+GROUP R5
+Q15 Which ×N: 6, 8 or 12? Why?
+Q16 Battles you did not join: too fast at that ×N?
 ```
 
 ## The battle lab

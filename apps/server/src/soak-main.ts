@@ -78,6 +78,8 @@ type Event = Interruption & {
   openBattles: number[];
   /** The tick each of them had reached, in the same order. */
   openReached: number[];
+  /** Those a client was told the server held, as it stopped (R spec D6). */
+  openHeld: number[];
 };
 
 let server: ChildProcess | null = null;
@@ -173,6 +175,11 @@ const battles = checkBattles(
 const landed = events.filter((e) => e.recoveredTick < replay.ticks);
 const missed = plan.slice(landed.length);
 const killedInBattle = landed.filter((e) => e.openBattles.length > 0);
+// A restart during a hold: the holds are not stored, so the battle must go on
+// with the world clock (R plan P11). Only clients can be told of a hold.
+const duringHold = landed.filter((e) => e.openHeld.length > 0);
+const holdOk =
+  options.kills === 0 || options.clients === 0 || duringHold.length > 0;
 // Every battle a crash cut through went on after the restart: it ended, or
 // the world's end stopped it further on.
 const reachedAtEnd = new Map(
@@ -226,6 +233,7 @@ const ok =
   hashOk &&
   recoveredOk &&
   battlesOk &&
+  holdOk &&
   interruptionsOk &&
   endCheck.ok &&
   clientsOk &&
@@ -272,12 +280,15 @@ function report(): string {
           ? e.openBattles.length > 0
             ? `, battles open: ${e.openBattles.join(", ")}`
             : ", no battle open"
-          : ""),
+          : "") +
+        (e.openHeld.length > 0 ? `, held: ${e.openHeld.join(", ")}` : ""),
     ),
     `- Battles: ${battles.battles} in the tables, ${battles.ended} ended, ` +
       `${battles.open.length} stopped open by the world's end; ` +
       `${killedInBattle.length} kills cut through a battle ` +
-      `(${cutEnded ? "each went on after the restart" : "ONE NEVER WENT ON"})`,
+      `(${cutEnded ? "each went on after the restart" : "ONE NEVER WENT ON"}); ` +
+      `${duringHold.length} interruptions during a hold` +
+      (holdOk ? "" : " (NONE LANDED IN ONE)"),
     `- Battle logs replayed: ${
       battles.hashMismatches.length === 0
         ? "every final hash the same"
@@ -374,6 +385,7 @@ async function interrupt(
   }
   const stopped = Date.now();
   const old = server!;
+  const held = new Set(clients.flatMap((c) => c.held));
   old.kill(step.kind === "kill" ? "SIGKILL" : "SIGTERM");
   const exitCode = await exited(old);
   // What recovery will rebuild: the battles the last commit left open.
@@ -389,6 +401,8 @@ async function interrupt(
     restartSeconds: (Date.now() - stopped) / 1000,
     openBattles,
     openReached: open.map((b) => b.reached),
+    openHeld:
+      step.kind === "kill" ? openBattles.filter((b) => held.has(b)) : [...held],
   };
   log(
     `${step.kind} at tick ${seenTick}: back at ${recoveredTick} ` +
