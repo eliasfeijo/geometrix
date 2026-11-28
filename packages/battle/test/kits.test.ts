@@ -263,3 +263,52 @@ describe("the charge (SQ-3, SQ-5)", () => {
     expect(square(state).kit.charged).toBeGreaterThan(0);
   });
 });
+
+describe("the charge's collision (SQ-4, P8)", () => {
+  /** The square two cells from the circle, charging at it. */
+  function collide(): { state: BattleState; events: BattleEvent[] } {
+    const state = duel();
+    put(state, 1, 2, 3, "right");
+    const walk = { type: "intent", id: 1, move: "right", attack: true };
+    const events: BattleEvent[] = [];
+    while (!types(events).includes("collision")) {
+      events.push(...stepBattle(state, [walk]));
+      expect(state.tick).toBeLessThan(40);
+    }
+    return { state, events };
+  }
+
+  test("strikes in the step's own tick, with the bar as charge", () => {
+    const { state, events } = collide();
+    const last = events.filter((e) => e.tick === state.tick - 1);
+    expect(types(last)).toEqual(
+      expect.arrayContaining(["collision", "strike", "hit", "stunned"]),
+    );
+    expect(state.participants[1]!.hp).toBeLessThan(120 - 30);
+    expect(square(state).cell % state.arena.width).toBe(3);
+    expect(square(state).kit).toMatchObject({ held: 0, charged: 0 });
+    expect(square(state).cooldownTicks).toBeGreaterThan(0);
+  });
+
+  test("a release in the cooldown does nothing", () => {
+    const { state } = collide();
+    run(state, 3);
+    const events = run(state, 40, [space(false)]);
+    expect(types(events)).not.toContain("attacked");
+  });
+
+  test("held on, the bar comes back with the attack's cooldown", () => {
+    const { state } = collide();
+    run(state, 30, [space(true)]);
+    expect(square(state).kit.held).toBeGreaterThan(3);
+    expect(types(stepBattle(state, [space(false)]))).toContain("strike");
+  });
+
+  test("walking into an enemy without Space does not strike", () => {
+    const state = duel();
+    const events = run(state, 20, [
+      { type: "intent", id: 1, move: "right", attack: false },
+    ]);
+    expect(types(events)).not.toContain("attacked");
+  });
+});

@@ -15,7 +15,7 @@ import { battleOn, FIELD, member, put, xyOf } from "./helpers.ts";
 function walk(state: BattleState, ticks: number): void {
   for (let i = 0; i < ticks; i++) {
     turnToIntent(state);
-    moveParticipants(state, createEventLog(state.tick));
+    moveParticipants(state, createEventLog(state.tick), []);
   }
 }
 

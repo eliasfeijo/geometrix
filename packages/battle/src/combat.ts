@@ -56,6 +56,60 @@ function enemyAt(
   return there !== undefined && there.side !== side ? there : undefined;
 }
 
+/** The events of an attack going out, charged strike included. */
+function announceAttack(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+): void {
+  const { skill, released } = participant.kit;
+  const ref = participantRef(participant);
+  const dir = participant.facing;
+  emit(log, { type: "attacked", participant: ref, dir });
+  if (released !== null && skill === "strike") {
+    const bar = barTicks(state.params, skill);
+    emit(log, {
+      type: "strike",
+      participant: ref,
+      dir,
+      chargePermille: Math.floor((released * 1000) / bar),
+    });
+  }
+}
+
+/**
+ * The charge's collision (kits spec SQ-4, plan P8), from stage 4: the strike
+ * goes out by itself on the enemy the square steps into, with the bar as its
+ * charge, and lands with this tick's hits. The hold is spent: the bar and the
+ * charge come back with the attack's cooldown (SQ-5).
+ */
+export function chargeStrike(
+  state: BattleState,
+  log: BattleEventLog,
+  hits: Hit[],
+  participant: Participant,
+  target: Participant,
+): void {
+  const { kit } = participant;
+  const { cooldownMs, damage } = state.params.dna[participant.dna];
+  kit.released = kit.held;
+  participant.cooldownTicks = msToTicks(state.params, cooldownMs);
+  emit(log, {
+    type: "collision",
+    participant: participantRef(participant),
+    target: participantRef(target),
+  });
+  announceAttack(state, log, participant);
+  hits.push({
+    by: participant.id,
+    target: target.id,
+    ...blow(state.params, participant, participant.damage ?? damage),
+  });
+  kit.held = 0;
+  kit.charged = 0;
+  kit.spent = true;
+}
+
 /**
  * Stage 3, the attack (spec A-1..A-3), after the turn: everyone whose
  * cooldown is over and who means to attack (or armed the latch) strikes
@@ -86,21 +140,7 @@ export function attack(
     intent.attackLatch = false;
     participant.cooldownTicks = msToTicks(state.params, kit.cooldownMs);
     const dir = participant.facing;
-    emit(log, {
-      type: "attacked",
-      participant: participantRef(participant),
-      dir,
-    });
-    if (released !== null && skill === "strike") {
-      emit(log, {
-        type: "strike",
-        participant: participantRef(participant),
-        dir,
-        chargePermille: Math.floor(
-          (released * 1000) / barTicks(state.params, skill),
-        ),
-      });
-    }
+    announceAttack(state, log, participant);
     if (kit.projectileCellsPerSecond === 0) {
       const line = clearLine(state.arena, participant.cell, dir, kit.range);
       for (const cell of line) {

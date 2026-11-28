@@ -49,7 +49,7 @@ Interpretations, to validate in the playtest:
 
 - [x] The charge: the bonus by the bar on the braked gain, the limit, its return with the attack's cooldown (SQ-3,
       SQ-5)
-- [ ] The charge's collision: the strike in the same tick with the bar's charge (SQ-4, P8)
+- [x] The charge's collision: the strike in the same tick with the bar's charge (SQ-4, P8)
 - [ ] The dodge command and its refusals; the dash before the walkers, one cell per tick (DG-1, P5)
 - [ ] Untouchable on the dash's ticks, against projectiles and blows (DG-2, P4); the dash onto an exit cell (DG-4)
 - [ ] The dodge's priority: resets the bar, ends the charge (DG-3); the load's cooldown (DG-5); the countdown drops it

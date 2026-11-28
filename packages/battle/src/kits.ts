@@ -110,6 +110,7 @@ export function resetHold(participant: Participant): void {
   participant.kit.pressed = 0;
   participant.kit.held = 0;
   participant.kit.charged = 0;
+  participant.kit.spent = false;
 }
 
 /** Stage 3a: the cooldowns, the hold and the release. */
@@ -129,11 +130,17 @@ export function stepKits(state: BattleState): void {
       kit.pressed += 1;
       if (barReady(participant)) {
         kit.held = Math.min(kit.held + 1, barTicks(params, kit.skill));
+        kit.spent = false;
       }
       continue;
     }
     if (kit.pressed === 0) continue;
-    // A hold whose ticks all fell in a cooldown built nothing: a tap.
+    // A hold the charge's collision spent is already over (owner, 2026-11-28).
+    // Else, one whose ticks all fell in a cooldown built nothing: a tap.
+    if (kit.spent) {
+      resetHold(participant);
+      continue;
+    }
     if (kit.pressed <= tapTicks || kit.held === 0) intent.attackLatch = true;
     else kit.released = kit.held;
     resetHold(participant);

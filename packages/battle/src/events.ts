@@ -58,6 +58,12 @@ export type BattleEventBody =
       dir: Dir;
     }
   | {
+      /** The charge running into an enemy: its strike goes out (D18). */
+      type: "collision";
+      participant: ParticipantRef;
+      target: ParticipantRef;
+    }
+  | {
       /** A blow's stun on the target's walk, `ticks` long. */
       type: "stunned";
       by: ParticipantRef;

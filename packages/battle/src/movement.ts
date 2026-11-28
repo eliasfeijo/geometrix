@@ -3,7 +3,8 @@
 
 import { isRock, neighbor } from "./arena.ts";
 import { emit, participantRef, type BattleEventLog } from "./events.ts";
-import { canCharge, chargePermille } from "./kits.ts";
+import { chargeStrike, participantAt, type Hit } from "./combat.ts";
+import { canCharge, chargePermille, skillEnabled } from "./kits.ts";
 import { CELL_COST, pointsPerTick } from "./params.ts";
 import { nextInt } from "./rng.ts";
 import { carryTotal, type BattleState, type Participant } from "./state.ts";
@@ -44,6 +45,20 @@ export function turnToIntent(state: BattleState): void {
   }
 }
 
+/** A square holding Space, its attack ready (kits spec SQ-1, SQ-4). */
+function strikesOnCollision(
+  state: BattleState,
+  participant: Participant,
+): boolean {
+  const { skill, held } = participant.kit;
+  return (
+    skill === "strike" &&
+    skillEnabled(state.params, skill) &&
+    held > 0 &&
+    participant.cooldownTicks === 0
+  );
+}
+
 /**
  * Stage 4, movement (spec M-1..M-3, D22). Points accumulate every tick at the
  * DNA's speed, slowed by the carry: while the intent is to walk, and also
@@ -62,6 +77,7 @@ export function turnToIntent(state: BattleState): void {
 export function moveParticipants(
   state: BattleState,
   log: BattleEventLog,
+  hits: Hit[],
 ): void {
   const taken = new Set(state.participants.map((p) => p.cell));
   const contenders = new Map<number, Participant[]>();
@@ -96,6 +112,12 @@ export function moveParticipants(
     const target = neighbor(state.arena, participant.cell, dir);
     if (target < 0 || isRock(state.arena, target) || taken.has(target)) {
       participant.movePoints = CELL_COST;
+      if (strikesOnCollision(state, participant)) {
+        const there = participantAt(state, target);
+        if (there !== undefined && there.side !== participant.side) {
+          chargeStrike(state, log, hits, participant, there);
+        }
+      }
       continue;
     }
     const list = contenders.get(target);
