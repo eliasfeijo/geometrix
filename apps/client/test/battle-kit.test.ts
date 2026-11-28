@@ -45,8 +45,12 @@ describe("the kit's signs (kits spec D17)", () => {
   });
 
   test("a skill switched off has no bar", () => {
+    const paramsOff = switchedParams(LAB_PARAMS, {
+      ...allKits(true),
+      fan: false,
+    });
     const p = { ...circle!, kit: { ...circle!.kit, held: 5 } };
-    expect(kitSigns(p, LAB_PARAMS)).toMatchObject({ skillOn: false, bar: 0 });
+    expect(kitSigns(p, paramsOff)).toMatchObject({ skillOn: false, bar: 0 });
   });
 });
 
