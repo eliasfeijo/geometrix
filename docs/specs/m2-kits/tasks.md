@@ -47,7 +47,7 @@ Interpretations, to validate in the playtest:
 
 ## F2 — The charge and the dodge
 
-- [ ] The charge: the bonus by the bar on the braked gain, the limit, its return with the attack's cooldown (SQ-3,
+- [x] The charge: the bonus by the bar on the braked gain, the limit, its return with the attack's cooldown (SQ-3,
       SQ-5)
 - [ ] The charge's collision: the strike in the same tick with the bar's charge (SQ-4, P8)
 - [ ] The dodge command and its refusals; the dash before the walkers, one cell per tick (DG-1, P5)

@@ -34,6 +34,34 @@ export function byBar(
   return tap + Math.floor(((full - tap) * Math.min(held, bar)) / bar);
 }
 
+/** The longest charge, in ticks walked while holding (spec D5). */
+export function chargeMaxTicks(params: BattleParams): number {
+  return msToTicks(params, params.kits.strike.chargeMaxMs);
+}
+
+/** Whether a walking step of `participant` charges (spec SQ-3). */
+export function canCharge(
+  params: BattleParams,
+  participant: Participant,
+): boolean {
+  const { skill, held, charged } = participant.kit;
+  return (
+    skill === "strike" &&
+    skillEnabled(params, skill) &&
+    held > 0 &&
+    charged < chargeMaxTicks(params)
+  );
+}
+
+/**
+ * The charge's speed, in per mille (spec SQ-3): from none with an empty bar to
+ * the params' maximum with a full one.
+ */
+export function chargePermille(params: BattleParams, held: number): number {
+  const { chargeSpeedPermille } = params.kits.strike;
+  return byBar(1000, chargeSpeedPermille, held, barTicks(params, "strike"));
+}
+
 /**
  * Whether the bar fills this tick: the strike goes by the attack's cooldown
  * (D5), which stage 3 counts down after this stage; the others by their own.

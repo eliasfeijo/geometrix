@@ -23,6 +23,8 @@ export function eventText(
       return null;
     case "strike":
       return `${who(event.participant)} golpeia carregado (${Math.floor(event.chargePermille / 10)}%)`;
+    case "charge":
+      return `${who(event.participant)} investe`;
     case "stunned":
       return `${who(event.target)} fica atordoado`;
     case "hit":

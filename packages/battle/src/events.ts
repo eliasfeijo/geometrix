@@ -52,6 +52,12 @@ export type BattleEventBody =
       chargePermille: number;
     }
   | {
+      /** The square's charge starting (kits spec D18): walking, bar held. */
+      type: "charge";
+      participant: ParticipantRef;
+      dir: Dir;
+    }
+  | {
       /** A blow's stun on the target's walk, `ticks` long. */
       type: "stunned";
       by: ParticipantRef;

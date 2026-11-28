@@ -2,6 +2,8 @@
 // one creep, four directions, at the DNA's battle speed slowed by the carry.
 
 import { isRock, neighbor } from "./arena.ts";
+import { emit, participantRef, type BattleEventLog } from "./events.ts";
+import { canCharge, chargePermille } from "./kits.ts";
 import { CELL_COST, pointsPerTick } from "./params.ts";
 import { nextInt } from "./rng.ts";
 import { carryTotal, type BattleState, type Participant } from "./state.ts";
@@ -57,7 +59,10 @@ export function turnToIntent(state: BattleState): void {
  * the same cell: the rng picks one, among the candidates in id order, with
  * one call per dispute, disputes in the order of their first candidate's id.
  */
-export function moveParticipants(state: BattleState): void {
+export function moveParticipants(
+  state: BattleState,
+  log: BattleEventLog,
+): void {
   const taken = new Set(state.participants.map((p) => p.cell));
   const contenders = new Map<number, Participant[]>();
   for (const participant of state.participants) {
@@ -67,7 +72,22 @@ export function moveParticipants(state: BattleState): void {
       participant.kit.stunTicks -= 1;
       continue;
     }
-    participant.movePoints += moveGain(state, participant);
+    let gain = moveGain(state, participant);
+    // Walking with the bar held is the charge (SQ-3), on top of the load's
+    // brake; its ticks run out, the bar stays (D5).
+    if (dir !== null && canCharge(state.params, participant)) {
+      const { kit } = participant;
+      gain = Math.floor((gain * chargePermille(state.params, kit.held)) / 1000);
+      if (kit.charged === 0) {
+        emit(log, {
+          type: "charge",
+          participant: participantRef(participant),
+          dir,
+        });
+      }
+      kit.charged += 1;
+    }
+    participant.movePoints += gain;
     if (dir === null) {
       participant.movePoints = Math.min(participant.movePoints, CELL_COST);
       continue;

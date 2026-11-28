@@ -3,6 +3,7 @@
 import { describe, expect, test } from "vitest";
 import type { BattleEvent } from "../src/events.ts";
 import { createBattle } from "../src/setup.ts";
+import { battleView } from "../src/view.ts";
 import type { BattleState, Participant } from "../src/state.ts";
 import { stepBattle } from "../src/step.ts";
 import {
@@ -210,5 +211,55 @@ describe("the countdown (B-3)", () => {
     run(state, 1, [space(false)]);
     const events = run(state, 40);
     expect(types(events)).not.toContain("attacked");
+  });
+});
+
+describe("the charge (SQ-3, SQ-5)", () => {
+  /** The square alone on its row, walking right with Space held. */
+  function charging(edit: Edit = () => {}): BattleState {
+    const state = duel(edit);
+    put(state, 1, 0, 3, "right");
+    put(state, 2, 8, 0, "left");
+    return state;
+  }
+  const walk = (attack: boolean) => ({
+    type: "intent",
+    id: 1,
+    move: "right",
+    attack,
+  });
+
+  test("a held bar speeds the walk up, on top of the load", () => {
+    const cells = (attack: boolean, materia: number) => {
+      const state = charging();
+      square(state).carry.materia = materia;
+      run(state, 30, [walk(attack)]);
+      return square(state).cell;
+    };
+    expect(cells(true, 0)).toBeGreaterThan(cells(false, 0));
+    expect(cells(true, 30)).toBeGreaterThan(cells(false, 30));
+    expect(cells(true, 30)).toBeLessThan(cells(true, 0));
+  });
+
+  test("the charge starts once and lasts at most its ticks", () => {
+    const state = charging((p) => {
+      p.kits.strike.chargeMaxMs = 500;
+    });
+    const events = run(state, 15, [walk(true)]);
+    expect(events.filter((e) => e.type === "charge")).toHaveLength(1);
+    expect(square(state).kit).toMatchObject({ charged: 10, held: 15 });
+    expect(battleView(state).participants[0]!.kit.charging).toBe(false);
+  });
+
+  test("standing does not charge; the cooldown holds it back", () => {
+    const state = charging();
+    run(state, 10, [space(true)]);
+    expect(square(state).kit.charged).toBe(0);
+    stepBattle(state, [space(false)]);
+    run(state, 5, [walk(true)]);
+    expect(square(state).kit).toMatchObject({ held: 0, charged: 0 });
+    // The attack's cooldown over, bar and charge come back (SQ-5).
+    run(state, 20);
+    expect(square(state).kit.charged).toBeGreaterThan(0);
   });
 });

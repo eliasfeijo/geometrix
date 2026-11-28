@@ -6,6 +6,7 @@
 // decision never sees another's turn, and the worker can post it as is.
 
 import type { Dir } from "./arena.ts";
+import { chargeMaxTicks } from "./kits.ts";
 import { countdownTicks, type Dna, type Reaction } from "./params.ts";
 import type { BattleState, Carry, Controller, Pile } from "./state.ts";
 
@@ -95,7 +96,10 @@ export function battleView(state: BattleState): BattleView {
         dashing: p.kit.dash !== null,
         dodgeCooldownTicks: p.kit.dodgeCooldownTicks,
         skillCooldownTicks: p.kit.skillCooldownTicks,
-        charging: p.kit.held > 0 && p.kit.charged > 0,
+        charging:
+          p.kit.held > 0 &&
+          p.kit.charged > 0 &&
+          p.kit.charged < chargeMaxTicks(state.params),
       },
     })),
     projectiles: state.projectiles.map((p) => ({

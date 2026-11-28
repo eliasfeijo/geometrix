@@ -77,7 +77,7 @@ export function stepBattle(
   if (fighting) {
     stepKits(state);
     attack(state, log, hits);
-    moveParticipants(state);
+    moveParticipants(state, log);
   }
   moveProjectiles(state, log, hits);
   applyHits(state, log, hits);
