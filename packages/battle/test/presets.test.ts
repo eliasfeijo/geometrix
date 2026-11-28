@@ -46,6 +46,21 @@ describe("presets (spec D15, G-3)", () => {
     expect(defaultGambits("circle")).toEqual(presetGambits("marksman"));
   });
 
+  test("each preset uses its DNA's kit (kits spec D16)", () => {
+    const actions = (id: (typeof PRESET_IDS)[number]) =>
+      presetGambits(id).map(({ then }) => then.type);
+    expect(PRESET_IDS.map(actions)).toEqual([
+      ["protect", "charge", "attack"],
+      ["flee", "dodge", "fan", "keepDistance", "attack"],
+      ["flee", "guard", "dodge", "keepDistance", "attack"],
+      ["drop", "dodge", "flee"],
+    ]);
+    expect(presetGambits("carrier")[1]!.then).toEqual({
+      type: "dodge",
+      dashOnly: true,
+    });
+  });
+
   test("a preset is a fresh copy every time", () => {
     const a = presetGambits("frontline");
     (a[0]!.when as { permille: number }).permille = 1;

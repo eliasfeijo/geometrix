@@ -1,5 +1,6 @@
-// The gambits presets (spec D15, G-3; plan section 9): the shape says the
-// role (pillar 6). They are what the lab and the CLI start a participant from;
+// The gambits presets (spec D15, G-3; plan section 9; kits spec D16): the
+// shape says the role (pillar 6), and each uses its DNA's kit at its obvious
+// moment; with a kit off its rule is impossible and passed over. They are what the lab and the CLI start a participant from;
 // the setup carries the list itself, so changing a preset never changes how
 // an exported log replays. The thresholds (250‰ to flee, an enemy within 4
 // for the carrier, a square within 3 for the skirmisher to kite) are data of
@@ -28,22 +29,32 @@ const dodge: Gambit = {
   then: { type: "dodge" },
 };
 
+const nearest = { by: "nearest" } as const;
+
 const PRESETS: Record<PresetId, readonly Gambit[]> = {
-  /** Linha de frente (square): cover the wounded ally, else hit the nearest. */
+  /**
+   * Linha de frente (square): cover the wounded ally, charge the enemy out of
+   * reach, else hit the nearest.
+   */
   frontline: [
     {
       when: { type: "allyHpBelow", permille: 500, cells: 4 },
       then: { type: "protect" },
     },
+    { when: { type: "always" }, then: { type: "charge", target: nearest } },
     {
       when: { type: "always" },
       then: { type: "attack", target: { by: "nearest" } },
     },
   ],
-  /** Atirador (circle): flee when low, dodge, keep away, shoot the weakest. */
+  /**
+   * Atirador (circle): flee when low, dodge, fan the nearest, keep away,
+   * shoot the weakest.
+   */
   marksman: [
     fleeWhenLow,
     dodge,
+    { when: { type: "always" }, then: { type: "fan", target: nearest } },
     {
       when: { type: "enemyWithin", cells: 3 },
       then: { type: "keepDistance", target: { by: "nearest" } },
@@ -54,12 +65,13 @@ const PRESETS: Record<PresetId, readonly Gambit[]> = {
     },
   ],
   /**
-   * Escaramuçador (triangle): flee when low, dodge, kite the melee square
+   * Escaramuçador (triangle): flee when low, guard, dodge, kite the melee square
    * that comes close (checkpoint C12: it stood and took the square's blows),
    * shoot the nearest.
    */
   skirmisher: [
     fleeWhenLow,
+    { when: { type: "projectileIncoming" }, then: { type: "guard" } },
     dodge,
     {
       when: { type: "enemyWithin", cells: 3, dna: "square" },
@@ -72,10 +84,15 @@ const PRESETS: Record<PresetId, readonly Gambit[]> = {
   ],
   /**
    * Portador (any DNA): drop the bag with an enemy near (with nothing to drop
-   * the rule passes), and run for the edge.
+   * the rule passes), dash out of a shot's line (the dash only, so that without
+   * it the carrier just runs; owner, kits F4), and run for the edge.
    */
   carrier: [
     { when: { type: "enemyWithin", cells: 4 }, then: { type: "drop" } },
+    {
+      when: { type: "projectileIncoming" },
+      then: { type: "dodge", dashOnly: true },
+    },
     { when: { type: "always" }, then: { type: "flee" } },
   ],
 };
