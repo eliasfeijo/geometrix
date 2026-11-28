@@ -623,6 +623,25 @@ lost 2 and Orange 6; no new creep was born (Blue delivered 628 matéria).
 - Bento then followed carrying its load, walked slowly and joined late (215 world seconds into the battle).
 - The owner suggests another match without forcing early encounters, to see whether the experience changes.
 
+**R1, second run** (2026-11-28, same setup, no early rush): the owner conceded at 04:11 of the world (~31 real
+minutes). First extra creep affordable at 01:26 (~11 real minutes; target 8–15), first wanderer seen at 01:20 (~10;
+it is born at ~5).
+
+- **Why it stopped:** in an attack around 03:45 the circle leading the army died, the others stopped following and
+  scattered: "Eu achei muito trabalhoso reagrupar todo mundo, então desisti da partida. Eu poderia recuperar os
+  creeps, mas o trabalho de clicar um creep de cada vez e mandar seguir um líder me desmotivou." G's squad keeps its
+  creeps when the leader dies (G spec D3); G comes before P.
+- Q2: could rebuild, yes. Q3: destinations clear apart from the regrouping, arrival times not known ("não sabia
+  exatamente quando chegariam lá").
+- Q4: **the hard bot never attacked.** The help and defense made sense, but came only after the battle: "não se
+  preparou enquanto eu estava aguardando os creeps chegarem". (The same answer says "ele me ajudou a reagrupar";
+  what that refers to is to be confirmed.)
+- Q5: the actors' list helped; the red sword is not confused with "in battle".
+- Q6: roads at 10 matéria and the builder's speed seem ok, "pelo menos nessa configuração de 2h".
+- Q7, asked by the owner (not implemented, to be decided at C3's closing): a battle's size per team, in the team's
+  color, besides the total (needs the `sim`: the highlight holds only `entered`); creep names in the best moments
+  colored as on the map (client only).
+
 ## F8 — The final balance pass (after K's merge)
 
 - [ ] The §7 sweeps again with the kits; the numbers that move
