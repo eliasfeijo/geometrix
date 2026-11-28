@@ -21,6 +21,10 @@ export function eventText(
     case "attacked":
     case "missed":
       return null;
+    case "strike":
+      return `${who(event.participant)} golpeia carregado (${Math.floor(event.chargePermille / 10)}%)`;
+    case "stunned":
+      return `${who(event.target)} fica atordoado`;
     case "hit":
       return `${who(event.by)} acerta ${who(event.target)}: −${event.damage} (${event.hp})`;
     case "died":

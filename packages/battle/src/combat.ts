@@ -16,7 +16,7 @@ import {
   type BattleEventLog,
 } from "./events.ts";
 import { addToPile } from "./carry.ts";
-import { blow, skillEnabled } from "./kits.ts";
+import { barTicks, blow, skillEnabled } from "./kits.ts";
 import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
 import {
   carryTotal,
@@ -91,6 +91,16 @@ export function attack(
       participant: participantRef(participant),
       dir,
     });
+    if (released !== null && skill === "strike") {
+      emit(log, {
+        type: "strike",
+        participant: participantRef(participant),
+        dir,
+        chargePermille: Math.floor(
+          (released * 1000) / barTicks(state.params, skill),
+        ),
+      });
+    }
     if (kit.projectileCellsPerSecond === 0) {
       const line = clearLine(state.arena, participant.cell, dir, kit.range);
       for (const cell of line) {
@@ -223,8 +233,17 @@ export function applyHits(
       cell: target.cell,
     });
     if (target.hp === 0) killers.set(targetId, by);
-    // Two stuns never add up: the longer one stays (spec B-4).
-    else target.kit.stunTicks = Math.max(target.kit.stunTicks, stunTicks);
+    else if (stunTicks > 0) {
+      // Two stuns never add up: the longer one stays (spec B-4).
+      target.kit.stunTicks = Math.max(target.kit.stunTicks, stunTicks);
+      emit(log, {
+        type: "stunned",
+        by: refById(state, by),
+        target: participantRef(target),
+        ticks: stunTicks,
+        cell: target.cell,
+      });
+    }
   }
   if (killers.size === 0) return;
   for (const participant of state.participants) {

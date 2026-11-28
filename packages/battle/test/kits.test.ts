@@ -178,3 +178,37 @@ describe("the charged strike (SQ-1, SQ-2) and the stun (B-4)", () => {
     expect(circle(state).kit.stunTicks).toBe(0);
   });
 });
+
+describe("the events (D18)", () => {
+  test("a charged strike says its charge and the stun it left", () => {
+    const events = hold(duel(), 10);
+    expect(types(events)).toEqual(["attacked", "strike", "hit", "stunned"]);
+    expect(events[1]).toMatchObject({ chargePermille: 500 });
+    expect(events[3]).toMatchObject({ ticks: 7 });
+  });
+
+  test("a tap emits no strike, only the stun", () => {
+    expect(types(hold(duel(), 1))).toEqual(["attacked", "hit", "stunned"]);
+  });
+});
+
+describe("the countdown (B-3)", () => {
+  const counting = () => duel((p) => (p.start.countdownMs = 1000));
+
+  test("no bar fills, and a Space held to its end starts the hold", () => {
+    const state = counting();
+    run(state, 20, press);
+    expect(square(state).kit).toMatchObject({ pressed: 0, held: 0 });
+    run(state, 5);
+    expect(square(state).kit).toMatchObject({ pressed: 5, held: 5 });
+    expect(types(stepBattle(state, [space(false)]))).toContain("strike");
+  });
+
+  test("a tap let go during it is gone", () => {
+    const state = counting();
+    run(state, 5, press);
+    run(state, 1, [space(false)]);
+    const events = run(state, 40);
+    expect(types(events)).not.toContain("attacked");
+  });
+});
