@@ -406,7 +406,8 @@ Opens the lab on Vite (`/lab.html`). Without Vite: `npm run build` and `npm run 
 - In the **"Rede simulada"** (simulated network) panel: RTT and the **"Movimento"** (movement) selector.
 
 Keys (on the whole page, unless a form field has focus): **arrows or WASD** move, **Shift + arrow** turns, **space**
-attacks, **Q** drops the purse, **E** picks up, **Tab** dominates the next creep, **0** releases, **R** restarts,
+attacks (with the DNA's kit on, a tap attacks and holding it is the skill), a **double tap** of a direction dodges,
+**Q** drops the purse, **E** picks up, **Tab** dominates the next creep, **0** releases, **R** restarts,
 **P** or **Esc** pauses and resumes.
 
 The rules a player needs to know:
@@ -419,6 +420,71 @@ The rules a player needs to know:
 - **On screen:** an attacker pulses in a ring of its side's color; whoever is hit flashes white, with the damage
   rising in yellow; a shot that vanishes leaves an **x**. A dying creep shatters; a fleeing one leaves an arrow off the
   arena. The time without damage is a discreet line above the arena, red and large over it in the last 5 s.
+
+### The kits (checkpoint K1) — pending
+
+The setup form's **"Kits"** boxes switch each kit for the next battle (all on when the page opens): esquiva (dodge),
+golpe e investida ■ (strike and charge), guarda ▲ (guard), lança ▲ (lance), leque ● (fan), reflexo ▲ (reflection).
+The exported log and the session record keep them.
+
+| DNA | Holding space | On screen |
+|---|---|---|
+| ■ | fills the bar (1 s); release strikes the cell in front and stuns; walking while holding **charges**, and walking into an enemy strikes by itself | arc under the creep, streaks behind it |
+| ▲ | past a tap, the **guard** is up (until the bar fills, 2 s): no walking or turning; release fires the basic attack | thick bar on its face |
+| ● | fills the bar (1 s); release fires the **fan**, longer with a fuller bar | arc under the creep |
+
+Any creep: a double tap of a direction dodges two cells (faded while untouchable); a ✶ is a stun. The panel "Kit de
+…" shows your bar and cooldowns.
+
+Rocks arena ("pedras"), 1 × 1, full HP, normal AI, RTT 0, "interpolar (1 tick)", ×1, unless a step says otherwise.
+Group by group; export the session at the end.
+
+**K-A: dominating, kits on (9 battles).** Each of ■, ▲, ● dominated against each of ■, ▲, ●.
+
+```
+K-A (per DNA you played)
+Did the kit do what you wanted? (the hold, the release, the double tap)
+Did the basic attack going out on release feel late?
+Could you see the other's kit coming, in time to answer it?
+Which matchup was decided before you played?
+```
+
+**K-B: the AI with and without kits (6 instant battles, or ×4 to watch).** "ninguém (só assistir)": ■ × ▲, ■ × ●,
+▲ × ● with every box on, then the same with every box off.
+
+```
+K-B
+What changed with the kits? Which AI used its kit badly?
+```
+
+**K-C: the lance and the reflection (4 battles).** ▲ dominated × ●: (1) all on; (2) without "lança ▲" (the shot);
+(3) without "reflexo ▲" (the guard only blocks). Then ▲ × ■ without "lança ▲".
+
+```
+K-C
+Lance or shot? Reflecting or only blocking? Why?
+```
+
+**K-D: the short blind session (~30 battles of ~30 s).** For each DNA dominated, one setup (against the AI that gave
+the best fight in K-A): **"Sessão curta (0 e 100 ms)"**, 10 battles with the RTT hidden, a 1–5 score after each
+("is it playable?").
+
+```
+K-D
+Nothing to write: the scores are in the export. Anything that felt worse with latency?
+```
+
+**K-E: closing.**
+
+```
+K-E
+Per kit (strike and charge, guard, reflection, lance, fan, dodge): passes, changes (what?) or stays off.
+Which kit would you switch off first?
+The square against the circle, and the 1 × 1 matchups that felt one-sided: leave for R's balance, or change a kit now?
+Should "linha de frente" (the ■ AI) get a dodge rule?
+The spec's hypothesis questions 1–4 (m2-kits/spec.md §1).
+Interpretations to validate (m2-kits/tasks.md, F1–F5 records): any "no"?
+```
 
 ### Group 7: movement, the four options (~10 min, 8 battles) — pending
 

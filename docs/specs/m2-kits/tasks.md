@@ -1,6 +1,6 @@
 # M2 tasks — The DNA kits
 
-**Status:** F4 done (2026-11-28); F5 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
+**Status:** F5 implemented (2026-11-28); checkpoint K1 pending. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -174,9 +174,40 @@ Interpretations, to validate in the playtest:
 - [x] `kit-panel.tsx`: the dominated creep's bar and cooldowns
 - [x] The kit switches in the setup form, kept in the exported log (U-3, P10); a lab log with kits in `battle verify`
 - [x] The gambits editor's new actions
-- [ ] The PLAYTEST lab group for K1 (each DNA dominated against each, the AI with and without kits, the short blind
+- [x] The PLAYTEST lab group for K1 (each DNA dominated against each, the AI with and without kits, the short blind
       session)
 - [ ] **Checkpoint K1:** the owner plays each kit in the lab; each kit passes, changes or stays off
+
+**F5 record (2026-11-28).** `npm run check` green, the client builds, the kits-off fixture unchanged,
+`params/battle.json` untouched (every kit still off there). The screens were **not** opened in a browser: the drawing,
+the panel and the form are only typechecked and their logic tested.
+
+- The events list already worded the kits' events (F1–F3).
+- The double tap's dodge goes out in `KeyResult.dodge`, apart from `commands`: only the lab sends it. F6 sends it from
+  `battle-screen.tsx` and adds the `kit-panel.tsx` there; the arena's kit signs are already shared (`battle/`).
+- The switches are in `lab/kit-switches.ts`; the reflection off is `reflectPermille` 0.
+
+Interpretations, to validate in the playtest:
+1. A third quick press does not dodge again; Shift + a direction never counts as a tap; the two keys of a direction
+   (arrow, WASD) count as the same one.
+2. The switches take effect on the next battle; R restarts with the battle's own.
+3. The session counts battles with different switches as different matchups; a blind session saved before runs with
+   every kit off.
+4. The blind mode got a **short session** button (0 and 100 ms, 5 of each), for the spec §7 latency criterion.
+
+### K1 handoff
+
+- **Start:** `npm run lab` (in this branch's checkout, or `main` after the merge). Every "Kits" box starts on.
+- **Play:** [PLAYTEST](../../PLAYTEST.md), "The kits (checkpoint K1)", groups K-A to K-E. The harness's columns are
+  `npm run geo -- battle sweep --kits on,off` and `geo junction matrix --kits on,off` (F4's first read is above).
+- **Decide:**
+  1. Each kit (strike and charge, guard, reflection, lance, fan, dodge): passes, changes or stays off.
+  2. The one-sided matchups with the kits on (square over triangle 100%, circle over triangle 96%, the circle still
+     over the square; aggressor circle × square victim 92–100% against the ≤ 75% target): change a kit now, or leave
+     it for R.
+  3. Does `frontline` get a `dodge` rule? Without one the ■ AI dodges in only 7–9% of battles (target 50%).
+  4. The guard is used in 37% of the matrix battles (target 50%): accept or change.
+  5. The F1–F5 interpretations.
 
 ## F6 — The world
 
