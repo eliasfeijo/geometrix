@@ -127,6 +127,16 @@
   - **the micro-stun stops movement only** (walking, the dodge, the charge); a new stun keeps the longer remaining
     time, never the sum;
   - **breaking the guard:** a square's strike with at least half the bar drops it; a weaker strike only hits.
+- **The kits' second round** (owner, 2026-11-28, before K's F1; [kits spec](../specs/m2-kits/spec.md) D21–D24;
+  numbers provisional, in the params; both validated at K1 against today's rule):
+  - **▲ the lance:** the triangle's basic attack becomes an **instant blow, with no projectile, on the first enemy in
+    its line up to 2 cells away**, so the three basics differ in kind (■ adjacent, ▲ the lance at 2, ● the long
+    projectile), not only in numbers. Configurable, behind its own switch: switched off, the triangle fires today's
+    projectile.
+  - **▲ the guard reflects:** besides protecting, the guard **sends back the basic shots that come at its face**.
+    Owner: "se só alterar o ataque básico estaríamos nerfando o triângulo e diminuindo seu potencial nas batalhas.
+    Devemos deixar configurável e validar isso no K1." With the reflection at 0 the guard only blocks (the 2026-11-25
+    rule).
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).
