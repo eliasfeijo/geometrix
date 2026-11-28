@@ -1,6 +1,6 @@
 # M2 plan — The DNA kits
 
-**Status:** Approved (2026-11-25), amended for the spec's D21–D24 (2026-11-28, P11–P14 waiting for the owner) · **Date:** 2026-11-25
+**Status:** Approved (2026-11-25), amended for the spec's D21–D24 (2026-11-28, P11–P14 approved by the owner the same day) · **Date:** 2026-11-25
 **Spec:** [spec.md](spec.md) · **ADRs:** [0008](../../adr/0008-battle-package.md) (battle package),
 [0010](../../adr/0010-world-side-of-the-battle-contract.md) (the world side of the contract),
 [0002](../../adr/0002-every-action-is-a-command.md) (command vocabulary), [0003](../../adr/0003-typescript-node-pure-integer-simulation.md)
@@ -238,7 +238,7 @@ The pipeline of the lab plan §7, with one new stage and the changes in bold:
 | P9 | **`--kits on,off`** in the sweep and the junction matrix: both columns in one report (the sweep's ~45 s doubles to ~90 s); the default is `on` | A general `--battle-set path=v1,v2` (more flexible, and switching every kit off takes several paths) |
 | P10 | **The lab's kit switches in the setup form**, per battle, kept in the exported log | Switches only in `params/battle.json` (restart the lab to compare) |
 
-**Amendment for the spec's second round (2026-11-28), waiting for the owner:**
+**Amendment for the spec's second round (approved by the owner, 2026-11-28):**
 
 | # | Proposal | Alternative |
 |---|---|---|

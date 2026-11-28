@@ -10,7 +10,7 @@
 - [x] **Checkpoint:** the owner approves the plan (P1–P10) (2026-11-25)
 - [x] The owner's second round (2026-11-28): the seam for progression, the triangle's lance and the reflecting guard
       (spec D21–D24, GDD 02 and 06)
-- [ ] **Checkpoint:** the owner approves the plan's amendment (P11–P14)
+- [x] **Checkpoint:** the owner approves the plan's amendment (P11–P14) (2026-11-28)
 
 ## F1 — The bar and the strike
 
