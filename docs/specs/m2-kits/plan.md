@@ -1,6 +1,6 @@
 # M2 plan — The DNA kits
 
-**Status:** Approved (2026-11-25) · **Date:** 2026-11-25
+**Status:** Approved (2026-11-25), amended for the spec's D21–D24 (2026-11-28, P11–P14 approved by the owner the same day) · **Date:** 2026-11-25
 **Spec:** [spec.md](spec.md) · **ADRs:** [0008](../../adr/0008-battle-package.md) (battle package),
 [0010](../../adr/0010-world-side-of-the-battle-contract.md) (the world side of the contract),
 [0002](../../adr/0002-every-action-is-a-command.md) (command vocabulary), [0003](../../adr/0003-typescript-node-pure-integer-simulation.md)
@@ -74,12 +74,18 @@ Every leaf a non-negative integer, durations multiples of the tick, as today. Th
     "enabled": 1, "barMs": 1000, "fullDamagePermille": 2000, "tapStunMs": 100, "fullStunMs": 600,
     "breakGuardPermille": 500, "chargeSpeedPermille": 1750, "chargeMaxMs": 1500
   },
-  "triangle": { "enabled": 1, "barMs": 2000, "cooldownMs": 1000 },
+  "triangle": { "enabled": 1, "barMs": 2000, "cooldownMs": 1000, "reflectPermille": 1000 },
+  "lance": { "enabled": 1, "range": 2 },
   "circle": { "enabled": 1, "barMs": 1000, "minRange": 3, "maxRange": 8, "cooldownMs": 6000 }
 }
 ```
 
 - `enabled` is 0 or 1 (`checkConsistency`), the switch of spec D1; the dodge's is for every DNA.
+- **The blocks are the abilities (P11, spec D21):** in the code they are named by ability, `strike` (the square's
+  block, with the charge), `guard` (the triangle's), `fan` (the circle's), `lance`, `dodge`; the JSON keys above may
+  follow the same names in F1. One constant maps the DNA to its main skill (■ `strike`, ▲ `guard`, ● `fan`), the
+  GDD's mapping, not a balancing number.
+- `lance.range` ≥ 1; `reflectPermille` any non-negative value (0 only blocks).
 - `checkConsistency`: `tapMs` shorter than every `barMs`; `fullDamagePermille` and `chargeSpeedPermille` at least
   1000; `tapStunMs` ≤ `fullStunMs`; `minRange` ≤ `maxRange`; `breakGuardPermille` ≤ 1000;
   `fullLoadCooldownPermille` ≥ 1000.
@@ -92,6 +98,8 @@ Every leaf a non-negative integer, durations multiples of the tick, as today. Th
 
 ```ts
 type Kit = {
+  /** The main skill, resolved by the setup from the DNA (P11): what the held Space does. */
+  skill: "strike" | "guard" | "fan";
   /** Ticks since Space went down, while it is held (tap or hold); 0 when not held. */
   pressed: number;
   /** The bar: ticks held while the kit is ready, capped at the bar's length; 0 when not held. */
@@ -110,7 +118,7 @@ type Kit = {
 };
 ```
 
-- `Participant.kit`, initial value in `placeParticipant` (a join too). JSON only. `Intent` gains nothing: the hold is
+- `Participant.kit`, initial value in `placeParticipant` (a join too), with `skill` from the DNA. **The rules branch on `kit.skill`, never on `dna`** (P11). JSON only. `Intent` gains nothing: the hold is
   `intent.attack`, the tap is `attackLatch` (§6).
 - **`BATTLE_VERSION` 7.** A world saved with a battle open from version 6 is refused on recovery, as today
   (`world-host.ts`); the dev worlds are recreated.
@@ -125,9 +133,9 @@ The pipeline of the lab plan §7, with one new stage and the changes in bold:
 | 2 | Gambits | The new actions (§7) |
 | 3 | Turn | **Not while guarding** (D9) or dashing |
 | **3a** | **Kits** (`kits.ts`) | Cooldowns count down. **The hold:** while `intent.attack`, `pressed` += 1, and while the DNA's kit is also ready (the square: the attack's cooldown is over; the others: the skill's), `held` += 1 up to the bar. **The release** (`intent.attack` went false): with `pressed` within the tap window or `held` 0 (the whole hold fell in a cooldown), it is **a tap** and arms the latch, which fires the basic attack when it is ready, as today; otherwise `kit.released = held`. Both counts go back to 0. A press and release within one tick arrives as the latch alone: a tap. **The guard:** up while the triangle holds past the tap window, down at a full bar, on release or on the dodge (TR-1, TR-4) |
-| 3 | Attack | **The latch** is the basic attack, as today; **`released`** is the skill: the square's strike with `released` as its charge (SQ-1, SQ-2), the triangle's basic shot (TR-3), the circle's fan with the bar's range (CI-1..CI-3). **No attack while holding** with the kit on (P1) |
+| 3 | Attack | **The latch** is the basic attack, as today (**the triangle's, with the lance on, an instant hit on its clear line up to `lance.range`**, TR-6, P13); **`released`** is the skill: the square's strike with `released` as its charge (SQ-1, SQ-2), the triangle's basic shot (TR-3), the circle's fan with the bar's range (CI-1..CI-3). **No attack while holding** with the kit on (P1) |
 | 4 | Movement | **The dashes first**, in id order: one cell per tick, stopping before rock, a creep, a cell another dash took this tick, or the grid's end (P5). **Then the walkers:** a stunned or guarding creep does not walk and its points do not accumulate (B-4); a square holding while walking gains the charge's bonus until `charged` reaches `chargeMaxMs` (SQ-3); **its step into an enemy's cell records the strike** with `held` as the charge, then `held` = 0 and the attack's cooldown starts (SQ-4, P8) |
-| 5 | Projectiles | `enemyAt` skips a **dashing** participant (DG-2, P4) and **blocks** on a guarding triangle the projectile meets face to face: the projectile is spent with a `blocked` event, no hit (TR-2) |
+| 5 | Projectiles | `enemyAt` skips a **dashing** participant (DG-2, P4); on a guarding triangle the projectile meets face to face, a basic shot **turns around** (TR-5, P12: direction, side, owner, damage × `reflectPermille`, the full range, the same speed) and a fan's projectile is **spent** with a `blocked` event, no hit (TR-2). **A projectile carries its speed** (`Projectile.cellsPerSecond`, from its shooter): today stage 5 reads it from the owner's DNA, which a reflection changes |
 | 6 | Hits | A melee hit on a dashing participant is lost (DG-2). A square's hit **stuns** by its charge (keeping the longer stun, B-4) and **breaks the guard** at `breakGuardPermille` (SQ-6, TR-4) |
 | 7–9 | Bag, exit, end | A dash onto an exit cell counts like a step (DG-4) |
 
@@ -161,6 +169,9 @@ The pipeline of the lab plan §7, with one new stage and the changes in bold:
   and the bar full, or out of the charge's reach.
 - **`guard` (▲):** when an enemy projectile's lane passes through the triangle, face the projectile and hold; release
   on the first decision with no projectile coming at its face (the release fires the basic shot back).
+- **The lance (P13, G-4):** with it on, `attack` brings the triangle to within the lance's reach (not adjacent), and
+  `meleeReach` counts a triangle with the lance as a melee enemy of that reach. Today both read "melee" from
+  `projectileCellsPerSecond === 0` and assume reach 1; they read the attacker's reach instead.
 - **`fan` (●):** target picked as `attack`; possible when the target is in one of the three lanes from a cell the
   circle can stand on; hold until the bar's range reaches the target's distance, then release facing it.
 - **Presets** (spec D16): `frontline`: protect → charge the nearest → attack the nearest; `marksman`: flee when low →
@@ -178,7 +189,7 @@ The pipeline of the lab plan §7, with one new stage and the changes in bold:
   dash as the glide the motion drawing already does, faded while untouchable. The lab F5 signs stay.
 - **`kit-panel.tsx`:** for the dominated creep, the bar, the dodge's cooldown and the skill's cooldown (the square:
   the attack's), in both battle screens.
-- **The lab's setup (P10):** a switch per kit in the setup form, applied to the params the worker gets for that
+- **The lab's setup (P10):** a switch per kit in the setup form (the lance and the reflection too, spec D24), applied to the params the worker gets for that
   battle; the exported log keeps them (the log already carries the params).
 - **The gambits editor:** the three new actions; labels in Portuguese (`investir`, `guardar`, `leque`).
 - **The world's battle screen:** the same input class and drawing; the dodge goes out as a `battleInput`.
@@ -227,13 +238,22 @@ The pipeline of the lab plan §7, with one new stage and the changes in bold:
 | P9 | **`--kits on,off`** in the sweep and the junction matrix: both columns in one report (the sweep's ~45 s doubles to ~90 s); the default is `on` | A general `--battle-set path=v1,v2` (more flexible, and switching every kit off takes several paths) |
 | P10 | **The lab's kit switches in the setup form**, per battle, kept in the exported log | Switches only in `params/battle.json` (restart the lab to compare) |
 
+**Amendment for the spec's second round (approved by the owner, 2026-11-28):**
+
+| # | Proposal | Alternative |
+|---|---|---|
+| P11 | **Abilities by id (spec D21):** `Participant.kit.skill` from the DNA in the setup, the rules branch on it, the params blocks named by ability. No setup override, no tree | The kits by DNA as planned, refactored when progression comes |
+| P12 | **The reflected shot carries its speed** (a new `Projectile` field) and takes **the shooter's full range** again; the fan only blocked | The reflected shot goes back only the cells it came, or the fan reflected too |
+| P13 | **The lance in stage 3 through the melee path** (`clearLine` with `lance.range`); the gambits read each attacker's reach instead of "melee is reach 1" | A lance only in the params (`range: 2, projectileCellsPerSecond: 0`): no switch to compare with the shot, and the gambits stop the triangle adjacent |
+| P14 | **Where they go:** the seam (P11) in **F1**, with the bar; the lance and the reflection in **F3**, with the guard; the lance's gambits in **F4**; the switches in F5's setup form; `--kits on,off` covers them (every switch off is today) | The lance and the reflection in a phase of their own after F3 |
+
 ## 13. Implementation order
 
 | Phase | What | Checkpoint |
 |---|---|---|
-| **F1** — The bar and the strike | The kits params (all of §3), `Participant.kit`, stage 3a with the hold and the release, the square's strike and stun, the kits-off fixture (P6), `BATTLE_VERSION` 7, the events | — |
+| **F1** — The bar and the strike | The kits params (all of §3), `Participant.kit` with the skill by id (P11), stage 3a with the hold and the release, the square's strike and stun, the kits-off fixture (P6), `BATTLE_VERSION` 7, the events | — |
 | **F2** — The charge and the dodge | The charge's bonus, limit and collision; the dodge command, the dash, untouchability, its priority and the load's cooldown | — |
-| **F3** — The guard and the fan | The triangle's guard, blocking and breaking; the circle's fan and its range | — |
-| **F4** — The gambits and the reports | The actions and presets (§7); `--kits on,off` and the kits' uses in the sweep and the matrix; a first sweep read | — |
+| **F3** — The guard and the fan | The triangle's guard, blocking, reflecting (P12) and breaking; the lance (P13); the circle's fan and its range | — |
+| **F4** — The gambits and the reports | The actions and presets (§7), the lance's reach in the gambits (P13); `--kits on,off` and the kits' uses in the sweep and the matrix; a first sweep read | — |
 | **F5** — The lab | The input (the hold, the double tap), the drawing and the panel, the kit switches, the editor's actions, the PLAYTEST group | **K1:** the owner plays each kit in the lab, the sweep with and without kits, a short blind session; each kit passes, changes or stays off |
 | **F6** — The world | The protocol and the frame, the world's battle screen, `params/battle.json` with what passed K1, `geo net`, `geo sim` 3 days, the soak | **K2:** a world battle against a wanderer and the bot; the §7 criteria; K closes |

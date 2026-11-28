@@ -6,12 +6,12 @@
 
 ## Now
 
-**Updated:** 2026-11-28 (R's F7 done with checkpoint C3; next K's F1)
+**Updated:** 2026-11-28 (R's F7 done with checkpoint C3; K's second design round done; next K's F1)
 
 | | |
 |---|---|
 | **Milestone** | **M2 — The ambush** ([ROADMAP](../ROADMAP.md)). M0, M1 and M1.5 ✅ |
-| **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · **R — Rebalance and pace** (F1–F7 done, C3 on 2026-11-28; F8 left, after K's merge) and **K — The DNA kits** (spec and plan approved 2026-11-25, F1 next) |
+| **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · **R — Rebalance and pace** (F1–F7 done, C3 on 2026-11-28; F8 left, after K's merge) and **K — The DNA kits** (spec and plan approved 2026-11-25, amended by the owner's second round 2026-11-28: the skill by id, the triangle's lance, the reflecting guard; F1 next) |
 | **In progress** | Nothing. **R's F7 closed with C3** (2026-11-28): the pace is **×8**, roads stay at 10 matéria, the battle screen says "Liberar" and has "Largar carga", the best moments color the names (not seen in a browser); [F7 record](../specs/m2-rebalance/tasks.md). **G's design round done** (2026-11-25: [spec](../specs/m2-groups/spec.md) approved, [plan](../specs/m2-groups/plan.md) waiting for the owner; G stays after K, owner 2026-11-27) |
 | **Next front** | **K** (F1 first) → R F8 after K's merge ([R's waves](../specs/m2-rebalance/tasks.md#running-the-phases-waves-lanes-and-models)). Two lanes at most; lane B opens next to lane A only with room in `/usage` (session < ~50%, week < ~70%). Haiku 5.5 runs mechanical, well-specified tooling tasks (it did `build/fast-check`) |
 | **Then** | **G — Groups and formations** (after K; spec approved and [plan](../specs/m2-groups/plan.md) drafted 2026-11-25: squads built with Ctrl and the embodied creep, the panel and the selection keys, formations in the world and in battle, the side each DNA engages from, the battle bot's load experiment; lab first; **scope warning:** about R's size), then **P — The friends' playtest** (two teams: humans against humans, or co-op against the bot); after it, **E** (siege and repair) or **T** (more teams), chosen at P's checkpoint |

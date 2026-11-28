@@ -1,6 +1,6 @@
 # M2 spec — The DNA kits
 
-**Status:** Approved (2026-11-25) · **Date:** 2026-11-25 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice K
+**Status:** Approved (2026-11-25), amended by the owner's second round (2026-11-28, D21–D24) · **Date:** 2026-11-25 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice K
 **Related GDD:** [02](../../gdd/02-creeps-and-domination.md) (the DNA kits), [05](../../gdd/05-tribes-and-diplomacy.md)
 (the wanderers), [06](../../gdd/06-battles.md) (the grid, the kits' details), [07](../../gdd/07-autopilot.md)
 (battle gambits) · **ADR:** [0008](../../adr/0008-battle-package.md) (battle package),
@@ -61,7 +61,7 @@ did not cover. The numbers are in §6 and are guesses.
 | D6 | **The dodge** **(gameplay; owner)** | **A double tap of a direction** (arrow or WASD) dashes 2 cells that way, fast, and the creep is **untouchable** during the dash: a shot in its path goes through. **The dodge has priority:** it resets the bar, ends the square's charge and lowers the triangle's guard | Owner, answering "which key is the dodge, how far, untouchable?" |
 | D7 | **The load** **(gameplay; owner)** | **As in walking:** the charge's bonus multiplies the speed the load already slows; the dodge keeps its distance, and its cooldown grows with the load (double with a full purse) | Owner, answering "what does a dodging or charging creep do with its load?". The loaded square still almost never escapes (lab D8) |
 | D8 | **The wanderers** **(owner)** | **In K, the wanderers get the circle's kit** by their battle DNA (a circle with their own stats). Their own DNA and kit (the owner's idea: a circle with a "mohawk" of triangular spikes, a challenging fight from the start of the match to its end) get **their own design round** ([GDD 05](../../gdd/05-tribes-and-diplomacy.md)) | Owner, answering "do the wanderers get the fan?". The round is not part of K |
-| D9 | ▲ The guard **(gameplay; interpretation)** | While Space is held past a tap, the triangle **does not move, turn or attack** and blocks every projectile that enters its cell **moving against its facing**, the fan's included; a projectile from the side or the back hits as today; a melee hit is not blocked. The guard lasts **while the bar fills**: when it is full, the guard drops. Releasing Space drops the guard and **fires the basic shot**, if the attack is ready. After the guard drops, the bar fills again only after a short cooldown. A blocked projectile is not damage: it does not reset the inactivity clock | "Stands still facing one direction" (GDD 02) and "protects while the bar fills" (D3). The full bar as the guard's limit keeps a guard from lasting forever; the shot on release turns a guard into a counter |
+| D9 | ▲ The guard **(gameplay; interpretation; the basic shots reflected since D23)** | While Space is held past a tap, the triangle **does not move, turn or attack** and blocks every projectile that enters its cell **moving against its facing**, the fan's included; a projectile from the side or the back hits as today; a melee hit is not blocked. The guard lasts **while the bar fills**: when it is full, the guard drops. Releasing Space drops the guard and **fires the basic shot**, if the attack is ready. After the guard drops, the bar fills again only after a short cooldown. A blocked projectile is not damage: it does not reset the inactivity clock | "Stands still facing one direction" (GDD 02) and "protects while the bar fills" (D3). The full bar as the guard's limit keeps a guard from lasting forever; the shot on release turns a guard into a counter |
 | D10 | ● The fan **(gameplay; interpretation)** | The circle may walk while its bar fills. Releasing Space past a tap fires the fan: three projectiles **in the same tick**, in the facing direction, on the cell in front and on the two front diagonals, each moving straight along its own lane with the circle's damage, and **a range that grows with the bar** (from the params' minimum to its maximum). A projectile whose start cell is rock or outside the arena is not created. The fan has its long cooldown, and firing it restarts the basic attack's cooldown too; while the fan is cooling down, a held Space is just the basic shot on release | "Three projectiles at once, in the front lane and the two next to it" (GDD 02); "the circle charges the fan's range" (D3). Parallel lanes make a single enemy take at most one of the three: the fan covers an area, it is not triple damage. Walking keeps the circle's kiting role |
 | D11 | The countdown **(gameplay)** | During the starting countdown no kit acts (only turning, as today). At its end only what is held counts (lab S-4): a held Space starts its DNA's bar; a double tap during the countdown is discarded | The countdown's own rule (lab D21), extended to the kits |
 | D12 | The micro-stun **(gameplay)** | A stun stops **movement only**: the stunned creep cannot walk, dodge or charge, and its walking points do not accumulate; it can turn, attack, fill its bar and guard. A new stun on a stunned creep keeps the longer of the two remaining times, never the sum | GDD 02 says "a micro-stun on the victim's movement". Not summing avoids a stun lock by two squares |
@@ -72,12 +72,16 @@ did not cover. The numbers are in §6 and are guesses.
 | D17 | What the screen shows | On every creep, what others must read: the bar filling (the square's strike, the circle's fan), the square's charge (a streak behind it), the raised guard (a bar on the triangle's face), the stun (a sign over the creep), the dash (the creep's glide). For the dominated creep, a small panel with its bar and the cooldowns of the dodge and of its skill. In the lab and in the world client's battle screen alike (the shared `battle/` folder) | The ROADMAP's "the battle screen shows charge and cooldowns", and the lab F5 lesson: a hit that cannot be seen is not understood |
 | D18 | Events | New battle events: dodge, charge (start and collision), strike (with its charge), stun, guard up and down, blocked projectile, guard broken, fan. The lab's list shows them. The world's chronicle does not narrate them: what returns to the world (the result) does not change shape | The lab F5 lesson (signs of attack, hit and miss); the world's contract (ADR-0010) stays the same |
 | D19 | Versions | `BATTLE_VERSION` bumps (the same log gives another result); `PROTOCOL_VERSION` bumps (the dodge input, new fields in the battle frame). A world saved before K with a battle open does not restore that battle; the plan says what to do with it | The project's rule (CLAUDE.md) |
+| D21 | **The seam for progression** **(owner's choice, 2026-11-28; details by the agent)** | The rules decide by the participant's **skill**, never by its DNA: the kits are abilities by id (`dodge`, `strike` with its charge, `guard`, `fan`, `lance`), with the params in one block per ability. The setup resolves each participant's skill from its DNA (■ `strike`, ▲ `guard`, ● `fan`) into its kit state, and the held Space is the creep's **main skill**: one slot. Nothing more now: no override in the setup, no tree, XP or level. When progression comes, it adds a setup field (as the junction's own `damage`, junction D14) and the world state it comes from | The owner's idea of kits as individual upgrades on level-up and of a skill tree (GDD 02, Parked). A tree is data over these ids, and a second active skill a second slot (another key); the battle's rules stay. Costs a name and a field in K |
+| D22 | ▲ **The lance** **(gameplay; owner, 2026-11-28)** | The triangle's basic attack is **an instant blow, with no projectile, on the first enemy in its clear line up to the lance's reach** (2 cells): rock stops it, an ally does not (as every attack, lab D4). It has its own switch (`kits.lance.enabled`): off, the triangle fires today's projectile (`dna.triangle`). The guard's release (TR-3) fires the lance. The gambits read it as a melee attack of reach 2: `attack` approaches to within reach, and the circle's berth from melee enemies (`meleeReach`) counts it | Owner: the three basics differ in kind (■ adjacent, ▲ the lance, ● the long projectile), not only in numbers; "configurável e validar isso no K1" |
+| D23 | ▲ **The guard reflects** **(gameplay; owner, 2026-11-28; details by the agent)** | A **basic** projectile that enters the guarding triangle's cell against its facing **turns around**: its direction reverses, its side and owner become the triangle's (the hits are credited to it), its damage is the original's × `kits.guard.reflectPermille` ÷ 1000 (floored), with the shooter's full range again and its own speed (the projectile carries its speed). `reflectPermille` 0 is the 2026-11-25 rule: the guard only blocks. **The fan's projectiles are blocked, not reflected.** A reflected shot that meets another guard face to face turns again. A `reflected` event; the reflection itself does not reset the inactivity clock, the reflected shot's hit does, like any hit | Owner: "habilidade especial da guarda que poderia refletir os ataques básicos vindo de frente, além de proteger, pois se só alterar o ataque básico estaríamos nerfando o triângulo". The fan stays blocked because the owner named the basic attacks; a veto makes it reflect too |
+| D24 | **Compared at K1** **(owner, 2026-11-28)** | The lance and the reflection are switches like the kits (D1): the lab switches them per battle (U-3) and the harness compares them on and off (H-1); K1 decides | "Devemos deixar configurável e validar isso no K1" |
 | D20 | Two checkpoints | **K1, in the lab:** the owner plays each kit; each kit passes, changes or stays off. **K2, in the world:** the matrices, the sweep and a battle in the world client with the kits that passed. Only what passed K1 goes on in `params/battle.json` | "What is not fun in the lab does not reach the world" (GDD 06) |
 
 ## 4. Scope
 
 ### In
-- **`@geometrix/battle`:** the kits' params (D1, §6); the state (the bar, the charge, the cooldowns, the guard, the
+- **`@geometrix/battle`:** the kits as abilities by id, resolved per participant from its DNA (D21); the kits' params (D1, §6); the triangle's lance and the guard's reflection (D22, D23); the state (the bar, the charge, the cooldowns, the guard, the
   stun, the dash in flight); the commands (D14); the step's new rules (§5); the events (D18); the view; the gambits'
   vocabulary and the presets (D15, D16); `BATTLE_VERSION`.
 - **CLI:** `geo battle sweep` and `geo junction matrix` with the kits' use per battle and the comparison with the kits
@@ -140,11 +144,19 @@ Format: *When [trigger], the system shall [response].* "Ready" means the kit is 
 ### ▲ The triangle: frontal guard (`battle`)
 - **TR-1** While Space is held past a tap and the guard is ready, the guard shall be up: the triangle does not move,
   turn or attack, and its bar fills; when the bar is full, the guard drops (D9).
-- **TR-2** A projectile that enters the guarding triangle's cell moving against its facing shall be destroyed without
-  damage, with a "blocked" event; from the side or the back it hits as today. Allies behind the triangle are covered
-  because the projectile stops on the triangle.
-- **TR-3** Releasing Space shall drop the guard and fire the basic shot, if the attack is ready.
+- **TR-2** A projectile that enters the guarding triangle's cell moving against its facing shall not hit it: a basic
+  shot shall be reflected (TR-5), a fan's projectile (or any, with the reflection at 0) destroyed with a "blocked"
+  event; from the side or the back it hits as today. Allies behind the triangle are covered because the projectile
+  stops or turns on the triangle.
+- **TR-3** Releasing Space shall drop the guard and fire the basic attack (the lance, or the shot with the lance off),
+  if the attack is ready.
 - **TR-4** A guard that drops (released, full, broken or by the dodge) shall start the guard's cooldown.
+- **TR-5** A reflected shot shall reverse its direction, take the triangle's side and owner, the original damage ×
+  `reflectPermille` ÷ 1000 (floored), the shooter's full range and its own speed, with a `reflected` event; meeting
+  another guard face to face, it shall be reflected again (D23).
+- **TR-6** With the lance on, the triangle's basic attack shall hit at once the first enemy on its clear line up to
+  the lance's reach, past allies and stopped by rock, with no projectile; with it off, it shall fire today's
+  projectile (D22).
 
 ### ● The circle: the fan (`battle`)
 - **CI-1** While Space is held past a tap and the fan is ready, the circle's bar shall fill, walking or standing.
@@ -163,6 +175,8 @@ Format: *When [trigger], the system shall [response].* "Ready" means the kit is 
 - **G-2** The `dodge` action shall use the dash when it is ready, sideways out of the projectile's line, and step out
   as today when it is not.
 - **G-3** The presets shall follow D16, and the lab's editor shall offer the new actions.
+- **G-4** With the lance on, the gambits shall treat the triangle as a melee attacker of the lance's reach: `attack`
+  approaches to within reach, and a ranged action's berth from melee enemies counts that reach (D22).
 
 ### Screens and input (client, both battle screens)
 - **U-1** Space: a tap attacks, a hold is the DNA's skill; a double tap of a direction (arrow or WASD) within the
@@ -202,6 +216,8 @@ starts **on** in the lab; K1 decides what stays on for the world.
 | | longest charge | 1,500 ms | then the attack's cooldown (1,000 ms) after the strike (D5) |
 | ▲ Guard | time to a full bar (the longest guard) | 2,000 ms | |
 | | cooldown after it drops | 1,000 ms | |
+| | reflected damage | 1,000‰ | 0 only blocks (D23) |
+| ▲ Lance | reach | 2 cells | instant; the triangle's damage (20) and cooldown (800 ms); off: today's projectile, reach 4 |
 | ● Fan | time to a full bar | 1,000 ms | |
 | | range: empty / full bar | 3 / 8 cells | the basic shot's is 6 |
 | | cooldown | 6,000 ms | each projectile with the circle's damage (24) |
@@ -235,12 +251,12 @@ so K's targets are about the kits working and the square getting a game, not the
 1. **Tests** (`battle`, `cli`, `client`): each §5 rule on text arenas; a tap against a hold; the dash through a
    projectile; the dash resetting the bar; the stun stopping a step but not a shot; the charge's collision with the
    bar; the charge's limit and its return with the attack's cooldown; the guard against the front, the flank and the
-   fan, its end at a full bar and its shot on release; the guard broken by half a bar and not by a tap; the fan's
+   fan, its end at a full bar and its shot on release; the guard broken by half a bar and not by a tap; the reflection (direction, side, damage, range, a second guard, the fan only blocked, 0 only blocking); the lance's reach, past an ally and stopped by rock, and the projectile with it off; the kit resolved by skill, not DNA; the fan's
    range by the bar, and by a rock; each kit switched off; the countdown with Space held and a double tap; the double
    tap in the client; each new gambits action.
 2. **Harness:** the sweep and the junction matrix with the kits on and off (H-1, H-2), `geo sim` 3 days of seed 42.
 3. **K1, the owner's lab session** (a new PLAYTEST lab group): each DNA dominated against each DNA on the AI, with its
-   kit; the AI × AI with kits on and off; the short blind session. Questions such as "did the kit do what you
+   kit; the AI × AI with kits on and off; the triangle with the lance and with the shot, its guard reflecting and only blocking (D24); the short blind session. Questions such as "did the kit do what you
    wanted?", "could you see the other's kit coming?", "which kit would you switch off?".
 4. **K2, a world battle:** the world client against a wanderer and against the bot's creeps, with the kits that
    passed K1.

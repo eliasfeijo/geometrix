@@ -76,6 +76,9 @@
     during the dash. **The dodge has priority** and resets the bar.
   - **The load acts as in walking:** the charge multiplies the speed the load already slows; the dodge keeps its
     distance and its cooldown grows with the load.
+- **The triangle's lance and reflecting guard** (owner, 2026-11-28, before K's F1; details in
+  [06](06-battles.md)): the triangle's basic attack becomes a lance, an instant blow up to 2 cells away, and its guard
+  also reflects the basic shots that come at its face; both configurable and validated at K1.
 - **Squads and the embodied creep** (owner, slice G's design round, 2026-11-25; slice G, before P). Why: the
   difference between a *dominated* and a *selected* creep was vague, and dominating was an extra step whose only gain
   was control. Three layers:
@@ -141,6 +144,13 @@
 
 ## Parked (the owner's ideas, no milestone)
 - **Progression:** level, XP, evolution and skills; temperaments at birth.
+  - **Kits as individual upgrades** (owner, 2026-11-28): "conforme for evoluindo o gameplay, os kits possam ser
+    'upgrades' individuais de cada creep, ex: se entrar, e quando entrar, level up e stats individuais de creeps, cada
+    level up poderia permitir um upgrade permanente para o creep individual, motivando batalhas (emboscar outros
+    jogadores ou caçar andarilhos) desde o começo para ganhar exp." And the kits "pertençam a uma árvore de
+    habilidades, mesmo que comecem implementando apenas uma 'habilidade especial' por DNA". Slice K leaves the seam
+    for it (kits spec D21) and builds no tree, XP or level. Agent's note for that round: XP from battles feeds the
+    snowball (the winner grows stronger and wins more), which R only answered with the pace.
 - **Legends** (2026-11-15): any creep alive at the end of the world becomes a legend that may invade other worlds.
 - **Reproduction and generations:** M/F creeps, age, natural death, DNA inheritance, as an elegant population
   limiter.
@@ -148,6 +158,9 @@
 ## Open questions
 - Does dominating need a cost, a cooldown or a distance limit? (Free in M1 and M2 so far.)
 - Can a creep change shape as it evolves, or is DNA fixed forever?
+- **With progression, does the DNA's kit stay innate** (every square born with its strike, level-ups improving or
+  adding on top, as decided on 2026-11-25) **or is it unlocked by level?** (From the owner's idea of kits as
+  individual upgrades, 2026-11-28; for the progression's own design round.)
 - Can creeps of allied tribes be dominated?
 - **Several creeps on the same cell** (M1 F7, 2026-11-14): in the world, creeps do not collide, and "twins" (same DNA,
   born together) pick the same deposit and walk stacked. Should they spread? It is a game rule: it changes the economy
