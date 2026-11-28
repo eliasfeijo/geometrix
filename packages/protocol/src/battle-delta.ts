@@ -42,7 +42,7 @@ export type BattleSent = {
 };
 
 const KINDS = {
-  participants: { carry: "value" },
+  participants: { carry: "value", kit: "value" },
   projectiles: {},
   piles: {},
 } satisfies Record<"participants" | "projectiles" | "piles", FieldKinds>;

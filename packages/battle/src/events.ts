@@ -42,6 +42,24 @@ export type Result = {
 export type BattleEventBody =
   | { type: "attacked"; participant: ParticipantRef; dir: Dir }
   | {
+      /**
+       * A charged strike going out (kits spec D18), after its `attacked`;
+       * a tap emits none. `chargePermille`: how full the bar was.
+       */
+      type: "strike";
+      participant: ParticipantRef;
+      dir: Dir;
+      chargePermille: number;
+    }
+  | {
+      /** A blow's stun on the target's walk, `ticks` long. */
+      type: "stunned";
+      by: ParticipantRef;
+      target: ParticipantRef;
+      ticks: number;
+      cell: number;
+    }
+  | {
       type: "hit";
       by: ParticipantRef;
       target: ParticipantRef;

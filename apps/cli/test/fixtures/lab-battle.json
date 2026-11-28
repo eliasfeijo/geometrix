@@ -1,5 +1,5 @@
 {
-  "battleVersion": 6,
+  "battleVersion": 7,
   "setup": {
     "rule": "grid",
     "arena": [
@@ -41,32 +41,16 @@
           "dna": "square",
           "hp": 300,
           "maxHp": 300,
-          "carry": {
-            "materia": 0,
-            "cristal": 0
-          },
+          "carry": { "materia": 0, "cristal": 0 },
           "capacity": 30,
           "gambits": [
             {
-              "when": {
-                "type": "allyHpBelow",
-                "permille": 500,
-                "cells": 4
-              },
-              "then": {
-                "type": "protect"
-              }
+              "when": { "type": "allyHpBelow", "permille": 500, "cells": 4 },
+              "then": { "type": "protect" }
             },
             {
-              "when": {
-                "type": "always"
-              },
-              "then": {
-                "type": "attack",
-                "target": {
-                  "by": "nearest"
-                }
-              }
+              "when": { "type": "always" },
+              "then": { "type": "attack", "target": { "by": "nearest" } }
             }
           ],
           "reaction": "normal"
@@ -78,51 +62,24 @@
           "dna": "circle",
           "hp": 120,
           "maxHp": 120,
-          "carry": {
-            "materia": 0,
-            "cristal": 0
-          },
+          "carry": { "materia": 0, "cristal": 0 },
           "capacity": 10,
           "gambits": [
             {
-              "when": {
-                "type": "hpBelow",
-                "permille": 250
-              },
-              "then": {
-                "type": "flee"
-              }
+              "when": { "type": "hpBelow", "permille": 250 },
+              "then": { "type": "flee" }
             },
             {
-              "when": {
-                "type": "projectileIncoming"
-              },
-              "then": {
-                "type": "dodge"
-              }
+              "when": { "type": "projectileIncoming" },
+              "then": { "type": "dodge" }
             },
             {
-              "when": {
-                "type": "enemyWithin",
-                "cells": 3
-              },
-              "then": {
-                "type": "keepDistance",
-                "target": {
-                  "by": "nearest"
-                }
-              }
+              "when": { "type": "enemyWithin", "cells": 3 },
+              "then": { "type": "keepDistance", "target": { "by": "nearest" } }
             },
             {
-              "when": {
-                "type": "always"
-              },
-              "then": {
-                "type": "attack",
-                "target": {
-                  "by": "weakest"
-                }
-              }
+              "when": { "type": "always" },
+              "then": { "type": "attack", "target": { "by": "weakest" } }
             }
           ],
           "reaction": "normal"
@@ -131,12 +88,8 @@
     ]
   },
   "params": {
-    "tick": {
-      "ticksPerSecond": 20
-    },
-    "start": {
-      "countdownMs": 3000
-    },
+    "tick": { "ticksPerSecond": 20 },
+    "start": { "countdownMs": 3000 },
     "dna": {
       "square": {
         "damage": 30,
@@ -160,57 +113,60 @@
         "projectileCellsPerSecond": 12
       }
     },
-    "carry": {
-      "fullBrakePermille": 500
-    },
-    "exit": {
-      "dwellMs": 2000
-    },
-    "inactivity": {
-      "timeoutMs": 15000
-    },
+    "carry": { "fullBrakePermille": 500 },
+    "exit": { "dwellMs": 2000 },
+    "inactivity": { "timeoutMs": 15000 },
     "ai": {
-      "easy": {
-        "decisionMs": 600,
-        "decisionJitterMs": 250
+      "easy": { "decisionMs": 600, "decisionJitterMs": 250 },
+      "normal": { "decisionMs": 250, "decisionJitterMs": 100 },
+      "hard": { "decisionMs": 100, "decisionJitterMs": 50 }
+    },
+    "gambits": { "maxRules": 8, "meleeBerthSteps": 3 },
+    "limits": { "maxSides": 4, "maxPerSide": 5 },
+    "kits": {
+      "tapMs": 150,
+      "dodge": {
+        "enabled": 0,
+        "cells": 2,
+        "fullLoadCooldownPermille": 2000,
+        "cooldownMs": { "square": 3000, "triangle": 3000, "circle": 3000 }
       },
-      "normal": {
-        "decisionMs": 250,
-        "decisionJitterMs": 100
+      "strike": {
+        "enabled": 0,
+        "barMs": 1000,
+        "fullDamagePermille": 2000,
+        "tapStunMs": 100,
+        "fullStunMs": 600,
+        "breakGuardPermille": 500,
+        "chargeSpeedPermille": 1750,
+        "chargeMaxMs": 1500
       },
-      "hard": {
-        "decisionMs": 100,
-        "decisionJitterMs": 50
+      "guard": {
+        "enabled": 0,
+        "barMs": 2000,
+        "cooldownMs": 1000,
+        "reflectPermille": 1000
+      },
+      "lance": { "enabled": 0, "range": 2 },
+      "fan": {
+        "enabled": 0,
+        "barMs": 1000,
+        "minRange": 3,
+        "maxRange": 8,
+        "cooldownMs": 6000
       }
-    },
-    "gambits": {
-      "maxRules": 8,
-      "meleeBerthSteps": 3
-    },
-    "limits": {
-      "maxSides": 4,
-      "maxPerSide": 5
     }
   },
   "ticks": 167,
   "commands": [
     {
       "tick": 3,
-      "commands": [
-        {
-          "type": "control",
-          "id": 1,
-          "controller": "human"
-        }
-      ]
+      "commands": [{ "type": "control", "id": 1, "controller": "human" }]
     },
     {
       "tick": 15,
       "commands": [
-        {
-          "type": "drop",
-          "id": 1
-        },
+        { "type": "drop", "id": 1 },
         {
           "type": "intent",
           "id": 1,
@@ -223,67 +179,29 @@
     {
       "tick": 17,
       "commands": [
-        {
-          "type": "intent",
-          "id": 1,
-          "move": null,
-          "attack": false
-        },
-        {
-          "type": "intent",
-          "id": 1,
-          "move": "right",
-          "attack": false
-        }
+        { "type": "intent", "id": 1, "move": null, "attack": false },
+        { "type": "intent", "id": 1, "move": "right", "attack": false }
       ]
     },
     {
       "tick": 90,
       "commands": [
-        {
-          "type": "intent",
-          "id": 1,
-          "move": null,
-          "attack": false
-        },
-        {
-          "type": "attackOnce",
-          "id": 1
-        },
-        {
-          "type": "intent",
-          "id": 1,
-          "move": null,
-          "attack": true
-        }
+        { "type": "intent", "id": 1, "move": null, "attack": false },
+        { "type": "attackOnce", "id": 1 },
+        { "type": "intent", "id": 1, "move": null, "attack": true }
       ]
     },
     {
       "tick": 91,
       "commands": [
-        {
-          "type": "intent",
-          "id": 1,
-          "move": null,
-          "attack": false
-        },
-        {
-          "type": "intent",
-          "id": 1,
-          "move": "up",
-          "attack": false
-        }
+        { "type": "intent", "id": 1, "move": null, "attack": false },
+        { "type": "intent", "id": 1, "move": "up", "attack": false }
       ]
     },
     {
       "tick": 100,
       "commands": [
-        {
-          "type": "intent",
-          "id": 1,
-          "move": null,
-          "attack": false
-        },
+        { "type": "intent", "id": 1, "move": null, "attack": false },
         {
           "type": "join",
           "side": 2,
@@ -292,53 +210,27 @@
             "dna": "triangle",
             "hp": 200,
             "maxHp": 200,
-            "carry": {
-              "materia": 0,
-              "cristal": 0
-            },
+            "carry": { "materia": 0, "cristal": 0 },
             "capacity": 20,
             "gambits": [
               {
-                "when": {
-                  "type": "hpBelow",
-                  "permille": 250
-                },
-                "then": {
-                  "type": "flee"
-                }
+                "when": { "type": "hpBelow", "permille": 250 },
+                "then": { "type": "flee" }
               },
               {
-                "when": {
-                  "type": "projectileIncoming"
-                },
-                "then": {
-                  "type": "dodge"
-                }
+                "when": { "type": "projectileIncoming" },
+                "then": { "type": "dodge" }
               },
               {
-                "when": {
-                  "type": "enemyWithin",
-                  "cells": 3,
-                  "dna": "square"
-                },
+                "when": { "type": "enemyWithin", "cells": 3, "dna": "square" },
                 "then": {
                   "type": "keepDistance",
-                  "target": {
-                    "by": "dna",
-                    "dna": "square"
-                  }
+                  "target": { "by": "dna", "dna": "square" }
                 }
               },
               {
-                "when": {
-                  "type": "always"
-                },
-                "then": {
-                  "type": "attack",
-                  "target": {
-                    "by": "nearest"
-                  }
-                }
+                "when": { "type": "always" },
+                "then": { "type": "attack", "target": { "by": "nearest" } }
               }
             ],
             "reaction": "normal"
@@ -354,22 +246,10 @@
           "id": 2,
           "gambits": [
             {
-              "when": {
-                "type": "enemyWithin",
-                "cells": 4
-              },
-              "then": {
-                "type": "drop"
-              }
+              "when": { "type": "enemyWithin", "cells": 4 },
+              "then": { "type": "drop" }
             },
-            {
-              "when": {
-                "type": "always"
-              },
-              "then": {
-                "type": "flee"
-              }
-            }
+            { "when": { "type": "always" }, "then": { "type": "flee" } }
           ]
         }
       ]
@@ -377,51 +257,24 @@
     {
       "tick": 126,
       "commands": [
-        {
-          "type": "intent",
-          "id": 1,
-          "move": "down",
-          "attack": false
-        }
+        { "type": "intent", "id": 1, "move": "down", "attack": false }
       ]
     },
     {
       "tick": 137,
       "commands": [
-        {
-          "type": "intent",
-          "id": 1,
-          "move": null,
-          "attack": false
-        },
-        {
-          "type": "attackOnce",
-          "id": 1
-        }
+        { "type": "intent", "id": 1, "move": null, "attack": false },
+        { "type": "attackOnce", "id": 1 }
       ]
     },
     {
       "tick": 138,
-      "commands": [
-        {
-          "type": "intent",
-          "id": 1,
-          "move": null,
-          "attack": true
-        }
-      ]
+      "commands": [{ "type": "intent", "id": 1, "move": null, "attack": true }]
     },
     {
       "tick": 140,
-      "commands": [
-        {
-          "type": "intent",
-          "id": 1,
-          "move": null,
-          "attack": false
-        }
-      ]
+      "commands": [{ "type": "intent", "id": 1, "move": null, "attack": false }]
     }
   ],
-  "finalHash": "e5b724339101c4b8b03c9f5ded0502d020dac5543a406dcf75bf9d9510c2da3b"
+  "finalHash": "f226cb4683c7480446877d713048ba2cf8d59ee595df568ce598334d3be063f4"
 }

@@ -260,6 +260,7 @@ describe("the view", () => {
       "facing",
       "hp",
       "id",
+      "kit",
       "maxHp",
       "name",
       "reaction",

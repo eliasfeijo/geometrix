@@ -10,6 +10,7 @@ export * from "./commands.ts";
 export * from "./events.ts";
 export * from "./exits.ts";
 export * from "./gambits.ts";
+export * from "./kits.ts";
 export * from "./log.ts";
 export * from "./mind.ts";
 export * from "./movement.ts";

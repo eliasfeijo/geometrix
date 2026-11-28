@@ -1,0 +1,113 @@
+// The DNA kits (M2 kits spec sections 3 and 5; plan sections 5, 12): stage 3a
+// of the tick, after the turn and before the attack. Every rule branches on
+// the participant's skill, never on its DNA (plan P11).
+//
+// With the main skill on, a held Space (the intent's attack) is a hold and
+// the release decides (P1): within the tap window it is the basic attack, the
+// latch; past it, the skill, with the bar's ticks in `kit.released`. The
+// page and the AI only say "down" and "up": the battle counts the ticks, so
+// latency does not change the rule. With the skill off, Space is the attack
+// it always was (B-1).
+
+import { msToTicks, type BattleParams, type Skill } from "./params.ts";
+import type { BattleState, Participant } from "./state.ts";
+
+export function skillEnabled(params: BattleParams, skill: Skill): boolean {
+  return params.kits[skill].enabled === 1;
+}
+
+/** The skill's bar, full, in ticks. */
+export function barTicks(params: BattleParams, skill: Skill): number {
+  return msToTicks(params, params.kits[skill].barMs);
+}
+
+/**
+ * A value on the bar (plan section 3): linear in the ticks held, floored,
+ * from `tap` with none to `full` with a full bar.
+ */
+export function byBar(
+  tap: number,
+  full: number,
+  held: number,
+  bar: number,
+): number {
+  return tap + Math.floor(((full - tap) * Math.min(held, bar)) / bar);
+}
+
+/**
+ * Whether the bar fills this tick: the strike goes by the attack's cooldown
+ * (D5), which stage 3 counts down after this stage; the others by their own.
+ */
+function barReady(participant: Participant): boolean {
+  return participant.kit.skill === "strike"
+    ? participant.cooldownTicks <= 1
+    : participant.kit.skillCooldownTicks === 0;
+}
+
+/**
+ * What a blow of `participant` does: with the strike on, damage and stun by
+ * the bar released this tick, a tap's values with none (spec SQ-2); else
+ * `damage` alone.
+ */
+export function blow(
+  params: BattleParams,
+  participant: Participant,
+  damage: number,
+): { damage: number; stunTicks: number } {
+  const { skill, released } = participant.kit;
+  if (skill !== "strike" || !skillEnabled(params, skill)) {
+    return { damage, stunTicks: 0 };
+  }
+  const { fullDamagePermille, tapStunMs, fullStunMs } = params.kits.strike;
+  const bar = barTicks(params, skill);
+  const held = released ?? 0;
+  return {
+    damage: byBar(
+      damage,
+      Math.floor((damage * fullDamagePermille) / 1000),
+      held,
+      bar,
+    ),
+    stunTicks: byBar(
+      msToTicks(params, tapStunMs),
+      msToTicks(params, fullStunMs),
+      held,
+      bar,
+    ),
+  };
+}
+
+/** Lets go of whatever the hold built, e.g. when the controller changes. */
+export function resetHold(participant: Participant): void {
+  participant.kit.pressed = 0;
+  participant.kit.held = 0;
+  participant.kit.charged = 0;
+}
+
+/** Stage 3a: the cooldowns, the hold and the release. */
+export function stepKits(state: BattleState): void {
+  const { params } = state;
+  const tapTicks = msToTicks(params, params.kits.tapMs);
+  for (const participant of state.participants) {
+    const { kit, intent } = participant;
+    if (kit.skillCooldownTicks > 0) kit.skillCooldownTicks -= 1;
+    if (kit.dodgeCooldownTicks > 0) kit.dodgeCooldownTicks -= 1;
+    kit.released = null;
+    if (!skillEnabled(params, kit.skill)) continue;
+    if (intent.attack) {
+      // The press armed the latch (a tap within one tick); while Space is
+      // down it is a hold, and only the release says which.
+      intent.attackLatch = false;
+      kit.pressed += 1;
+      if (barReady(participant)) {
+        kit.held = Math.min(kit.held + 1, barTicks(params, kit.skill));
+      }
+      continue;
+    }
+    if (kit.pressed === 0) continue;
+    // A hold whose ticks all fell in a cooldown built nothing: a tap.
+    if (kit.pressed <= tapTicks || kit.held === 0) intent.attackLatch = true;
+    else kit.released = kit.held;
+    resetHold(participant);
+  }
+}

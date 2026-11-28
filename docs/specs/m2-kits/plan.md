@@ -81,6 +81,8 @@ Every leaf a non-negative integer, durations multiples of the tick, as today. Th
 ```
 
 - `enabled` is 0 or 1 (`checkConsistency`), the switch of spec D1; the dodge's is for every DNA.
+  **Until K1 every switch is 0 in `params/battle.json`** (owner, 2026-11-28; the world server reads it, D20): the
+  harness and the lab switch them on themselves.
 - **The blocks are the abilities (P11, spec D21):** in the code they are named by ability, `strike` (the square's
   block, with the charge), `guard` (the triangle's), `fan` (the circle's), `lance`, `dodge`; the JSON keys above may
   follow the same names in F1. One constant maps the DNA to its main skill (■ `strike`, ▲ `guard`, ● `fan`), the

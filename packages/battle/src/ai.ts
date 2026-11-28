@@ -104,6 +104,8 @@ export function runGambits(state: BattleState, log: BattleEventLog): void {
     view ??= battleView(state);
     // The decision is held until the next one, the bag too (spec S-4).
     participant.intent.bag = null;
+    // A tap not yet out goes with the decision that asked for it.
+    participant.intent.attackLatch = false;
     for (const command of decide(state, view, participant)) {
       if (validateCommand(state, command, "gambits") === null) {
         applyCommand(state, log, command);

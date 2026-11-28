@@ -16,6 +16,7 @@ import {
   type BattleEventLog,
 } from "./events.ts";
 import { addToPile } from "./carry.ts";
+import { barTicks, blow, skillEnabled } from "./kits.ts";
 import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
 import {
   carryTotal,
@@ -26,8 +27,16 @@ import {
   type Projectile,
 } from "./state.ts";
 
-/** A blow that landed this tick, applied in stage 6. */
-export type Hit = { by: number; target: number; damage: number };
+/**
+ * A blow that landed this tick, applied in stage 6; `stunTicks` stops the
+ * target's walking (the strike).
+ */
+export type Hit = {
+  by: number;
+  target: number;
+  damage: number;
+  stunTicks?: number;
+};
 
 /** The participant on `cell`, if any (one cell, one creep: spec D5). */
 export function participantAt(
@@ -65,7 +74,13 @@ export function attack(
     if (participant.cooldownTicks > 0) participant.cooldownTicks -= 1;
     const { intent } = participant;
     if (participant.cooldownTicks > 0) continue;
-    if (!intent.attack && !intent.attackLatch) continue;
+    const { skill, released } = participant.kit;
+    if (released === null) {
+      // With the skill on, a held Space attacks only on release (P1).
+      if (skillEnabled(state.params, skill)) {
+        if (!intent.attackLatch) continue;
+      } else if (!intent.attack && !intent.attackLatch) continue;
+    }
     const kit = state.params.dna[participant.dna];
     const damage = participant.damage ?? kit.damage;
     intent.attackLatch = false;
@@ -76,6 +91,16 @@ export function attack(
       participant: participantRef(participant),
       dir,
     });
+    if (released !== null && skill === "strike") {
+      emit(log, {
+        type: "strike",
+        participant: participantRef(participant),
+        dir,
+        chargePermille: Math.floor(
+          (released * 1000) / barTicks(state.params, skill),
+        ),
+      });
+    }
     if (kit.projectileCellsPerSecond === 0) {
       const line = clearLine(state.arena, participant.cell, dir, kit.range);
       for (const cell of line) {
@@ -84,7 +109,7 @@ export function attack(
         hits.push({
           by: participant.id,
           target: target.id,
-          damage,
+          ...blow(state.params, participant, damage),
         });
         break;
       }
@@ -190,7 +215,7 @@ export function applyHits(
   hits: readonly Hit[],
 ): void {
   const killers = new Map<number, number>();
-  for (const { by, target: targetId, damage } of hits) {
+  for (const { by, target: targetId, damage, stunTicks = 0 } of hits) {
     const target = findParticipant(state, targetId)!;
     if (target.hp === 0) continue;
     const dealt = Math.min(damage, target.hp);
@@ -208,6 +233,17 @@ export function applyHits(
       cell: target.cell,
     });
     if (target.hp === 0) killers.set(targetId, by);
+    else if (stunTicks > 0) {
+      // Two stuns never add up: the longer one stays (spec B-4).
+      target.kit.stunTicks = Math.max(target.kit.stunTicks, stunTicks);
+      emit(log, {
+        type: "stunned",
+        by: refById(state, by),
+        target: participantRef(target),
+        ticks: stunTicks,
+        cell: target.cell,
+      });
+    }
   }
   if (killers.size === 0) return;
   for (const participant of state.participants) {

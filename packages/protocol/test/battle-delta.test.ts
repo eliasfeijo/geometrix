@@ -22,6 +22,15 @@ const participant = (id: number, cell: number): ViewParticipant => ({
   reaction: "normal",
   cooldownTicks: 0,
   exitTicks: 0,
+  kit: {
+    held: 0,
+    guard: false,
+    stunTicks: 0,
+    dashing: false,
+    dodgeCooldownTicks: 0,
+    skillCooldownTicks: 0,
+    charging: false,
+  },
 });
 
 const start: BattleView = {

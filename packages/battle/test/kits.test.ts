@@ -1,0 +1,214 @@
+// The DNA kits (M2 kits spec section 5), on text arenas.
+
+import { describe, expect, test } from "vitest";
+import type { BattleEvent } from "../src/events.ts";
+import { createBattle } from "../src/setup.ts";
+import type { BattleState, Participant } from "../src/state.ts";
+import { stepBattle } from "../src/step.ts";
+import {
+  FIELD,
+  humans,
+  member,
+  paramsWith,
+  put,
+  run,
+  setupOf,
+} from "./helpers.ts";
+
+type Edit = Parameters<typeof paramsWith>[0];
+
+/** Square (1) facing a circle (2) next to it, both human, the strike on. */
+function duel(edit: Edit = () => {}): BattleState {
+  const params = paramsWith((p) => {
+    p.kits.strike.enabled = 1;
+    edit(p);
+  });
+  const setup = setupOf(FIELD, [[member("square")], [member("circle")]]);
+  const state = humans(createBattle(setup, params));
+  put(state, 1, 3, 3, "right");
+  put(state, 2, 4, 3, "left");
+  return state;
+}
+
+const square = (state: BattleState): Participant => state.participants[0]!;
+const space = (down: boolean) => ({
+  type: "intent",
+  id: 1,
+  move: null,
+  attack: down,
+});
+const press = [space(true), { type: "attackOnce", id: 1 }];
+
+/** Space down for `ticks` ticks, then up for one: the events of the release. */
+function hold(state: BattleState, ticks: number): BattleEvent[] {
+  const before = run(state, ticks, press);
+  expect(before.filter((e) => e.type === "attacked")).toEqual([]);
+  return stepBattle(state, [space(false)]);
+}
+
+const types = (events: BattleEvent[]) => events.map((e) => e.type);
+
+describe("the hold and the release (B-2, P1)", () => {
+  test("a release within the tap window is the basic attack", () => {
+    const state = duel();
+    expect(types(hold(state, 3))).toContain("attacked");
+    expect(state.participants[1]!.hp).toBe(120 - 30);
+  });
+
+  test("a press and release within one tick is a tap", () => {
+    const state = duel();
+    const events = run(state, 1, [...press, space(false)]);
+    expect(types(events)).toContain("attacked");
+  });
+
+  test("past the window nothing goes out until Space comes up", () => {
+    const state = duel();
+    run(state, 40, press);
+    expect(state.participants[1]!.hp).toBe(120);
+    expect(square(state).kit.held).toBe(20);
+    expect(types(stepBattle(state, [space(false)]))).toContain("attacked");
+    expect(square(state).kit).toMatchObject({ pressed: 0, held: 0 });
+  });
+
+  test("the bar does not fill in the attack's cooldown", () => {
+    const state = duel();
+    hold(state, 1);
+    run(state, 10, press);
+    expect(square(state).kit).toMatchObject({ pressed: 10, held: 0 });
+    // Let go still cooling down: a tap, out when the cooldown ends.
+    stepBattle(state, [space(false)]);
+    expect(square(state).intent.attackLatch).toBe(true);
+    expect(types(run(state, 20))).toContain("attacked");
+  });
+
+  test("a change of controller drops the hold without releasing it", () => {
+    const state = duel();
+    run(state, 10, press);
+    run(state, 1, [{ type: "control", id: 1, controller: "gambits" }]);
+    expect(square(state).kit).toMatchObject({ pressed: 0, released: null });
+  });
+
+  test("with the skill off, a held Space attacks as before (B-1)", () => {
+    const state = duel((p) => (p.kits.strike.enabled = 0));
+    const events = run(state, 40, press);
+    expect(events.filter((e) => e.type === "attacked")).toHaveLength(2);
+    expect(square(state).kit.held).toBe(0);
+  });
+
+  test("the AI's attack is a tap, so it still attacks", () => {
+    const state = duel();
+    square(state).gambits = [
+      {
+        when: { type: "always" },
+        then: { type: "attack", target: { by: "nearest" } },
+      },
+    ];
+    square(state).controller = "gambits";
+    const events = run(state, 60);
+    expect(
+      events.filter((e) => e.type === "attacked").length,
+    ).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("the charged strike (SQ-1, SQ-2) and the stun (B-4)", () => {
+  const circle = (state: BattleState) => state.participants[1]!;
+
+  test("a tap deals the DNA's damage and the short stun", () => {
+    const state = duel();
+    hold(state, 1);
+    expect(circle(state).hp).toBe(90);
+    expect(circle(state).kit.stunTicks).toBe(2);
+  });
+
+  test("damage and stun grow with the bar, up to a full one", () => {
+    const half = duel();
+    hold(half, 10);
+    expect(circle(half).hp).toBe(120 - 45);
+    expect(circle(half).kit.stunTicks).toBe(7);
+
+    const full = duel();
+    hold(full, 50);
+    expect(circle(full).hp).toBe(120 - 60);
+    expect(circle(full).kit.stunTicks).toBe(12);
+  });
+
+  test("a strike into an empty cell misses and cools the attack", () => {
+    const state = duel();
+    put(state, 2, 6, 3);
+    hold(state, 20);
+    expect(circle(state).hp).toBe(120);
+    expect(square(state).cooldownTicks).toBe(20);
+  });
+
+  test("the stun stops the walk for its ticks, and nothing piles up", () => {
+    const state = duel();
+    hold(state, 20);
+    const walk = { type: "intent", id: 2, move: "down", attack: false };
+    const from = circle(state).cell;
+    const points = circle(state).movePoints;
+    run(state, 12, [walk]);
+    expect(circle(state).cell).toBe(from);
+    expect(circle(state).movePoints).toBe(points);
+    expect(circle(state).facing).toBe("down");
+    run(state, 4);
+    expect(circle(state).cell).not.toBe(from);
+  });
+
+  test("the stunned creep still attacks", () => {
+    const state = duel();
+    hold(state, 20);
+    const events = run(state, 1, [{ type: "attackOnce", id: 2 }]);
+    expect(types(events)).toContain("attacked");
+  });
+
+  test("a new stun keeps the longer time, never the sum", () => {
+    const state = duel();
+    run(state, 20, press);
+    circle(state).kit.stunTicks = 30;
+    stepBattle(state, [space(false)]);
+    // One tick of the old one went in this step's walk, before the blow.
+    expect(circle(state).kit.stunTicks).toBe(29);
+  });
+
+  test("with the strike off, a hit does not stun", () => {
+    const state = duel((p) => (p.kits.strike.enabled = 0));
+    run(state, 1, press);
+    expect(circle(state).hp).toBe(90);
+    expect(circle(state).kit.stunTicks).toBe(0);
+  });
+});
+
+describe("the events (D18)", () => {
+  test("a charged strike says its charge and the stun it left", () => {
+    const events = hold(duel(), 10);
+    expect(types(events)).toEqual(["attacked", "strike", "hit", "stunned"]);
+    expect(events[1]).toMatchObject({ chargePermille: 500 });
+    expect(events[3]).toMatchObject({ ticks: 7 });
+  });
+
+  test("a tap emits no strike, only the stun", () => {
+    expect(types(hold(duel(), 1))).toEqual(["attacked", "hit", "stunned"]);
+  });
+});
+
+describe("the countdown (B-3)", () => {
+  const counting = () => duel((p) => (p.start.countdownMs = 1000));
+
+  test("no bar fills, and a Space held to its end starts the hold", () => {
+    const state = counting();
+    run(state, 20, press);
+    expect(square(state).kit).toMatchObject({ pressed: 0, held: 0 });
+    run(state, 5);
+    expect(square(state).kit).toMatchObject({ pressed: 5, held: 5 });
+    expect(types(stepBattle(state, [space(false)]))).toContain("strike");
+  });
+
+  test("a tap let go during it is gone", () => {
+    const state = counting();
+    run(state, 5, press);
+    run(state, 1, [space(false)]);
+    const events = run(state, 40);
+    expect(types(events)).not.toContain("attacked");
+  });
+});

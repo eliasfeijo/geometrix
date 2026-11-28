@@ -115,7 +115,7 @@ export type VerifyCase = {
 type Sample = { name: string; setup: BattleSetup; scripted: boolean };
 
 /** The verify sample: a slice of the matrix on every arena, plus a human. */
-function sample(params: BattleParams, seed: number): Sample[] {
+export function verifySample(seed: number): Sample[] {
   const all = scenarios();
   const pick = (id: string) => all.find((s) => s.id === id)!;
   const list: Sample[] = [];
@@ -234,7 +234,7 @@ export function battleVerify(
   seeds: readonly number[],
 ): { ok: boolean; cases: (VerifyCase & { seed: number })[] } {
   const cases = seeds.flatMap((seed) =>
-    sample(params, seed).map((s) => ({ seed, ...verifyCase(params, s, seed) })),
+    verifySample(seed).map((s) => ({ seed, ...verifyCase(params, s, seed) })),
   );
   return { ok: cases.every((c) => c.ok), cases };
 }

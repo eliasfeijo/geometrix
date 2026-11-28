@@ -1,6 +1,6 @@
 # M2 tasks — The DNA kits
 
-**Status:** F0 done (2026-11-25); F1 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
+**Status:** F1 done (2026-11-28); F2 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -14,13 +14,36 @@
 
 ## F1 — The bar and the strike
 
-- [ ] The kits-off fixture: today's results (winner, ticks, each participant's outcome, HP and totals) for the
+- [x] The kits-off fixture: today's results (winner, ticks, each participant's outcome, HP and totals) for the
       `battle verify` seeds and a slice of the sweep, recorded before any rule changes, with its test (P6)
-- [ ] The `kits` params block in the schema, `params/battle.json` and the test params, with `checkConsistency` (§3)
-- [ ] `Participant.kit` in the state and the setup, with the skill by id from the DNA and the rules branching on it (P11), the view's `kit` fields; `BATTLE_VERSION` 7; the fixed hashes
-- [ ] Stage 3a (`kits.ts`): the hold, the release, the tap window; with the kit off, Space as today (B-1, B-2)
-- [ ] The square's strike: damage and stun by the charge; the stun stops walking, keeps the longer (SQ-1, SQ-2, B-4)
-- [ ] The countdown with the hold (B-3); the kits' events so far (D18); the fixture green with every kit off
+- [x] The `kits` params block in the schema, `params/battle.json` and the test params, with `checkConsistency` (§3)
+- [x] `Participant.kit` in the state and the setup, with the skill by id from the DNA and the rules branching on it (P11), the view's `kit` fields; `BATTLE_VERSION` 7; the fixed hashes
+- [x] Stage 3a (`kits.ts`): the hold, the release, the tap window; with the kit off, Space as today (B-1, B-2)
+- [x] The square's strike: damage and stun by the charge; the stun stops walking, keeps the longer (SQ-1, SQ-2, B-4)
+- [x] The countdown with the hold (B-3); the kits' events so far (D18); the fixture green with every kit off
+
+**F1 record (2026-11-28).** `npm run check` green (140 files, 3,166 tests), `geo battle verify` deterministic, the
+kits-off fixture (`apps/cli/test/kits-off.test.ts`) unchanged. `geo battle sweep` with `params/battle.json` (every
+kit on, 9,200 battles): 3 × 3 median 38.9 s of battle, cost 41.4 ms per 2,400 ticks (target 50). No comparison with
+the kits off yet (`--kits` is F4).
+
+What F2 onwards needs to know:
+- `kits.ts`: `stepKits` (stage 3a), `blow` (the strike's damage and stun), `byBar`, `resetHold`, `skillEnabled`.
+  `resetHold` already zeroes `charged`. The stun counts down in the walk (stage 4), one per stunned tick.
+- The test params have **every kit off** (`enabled` 0); a kits test turns its own on with `paramsWith`.
+- The view's `kit.charging` is `held > 0 && charged > 0`, provisional until F2 writes `charged`. The frame's delta
+  compares `kit` by value; `PROTOCOL_VERSION` is untouched (F6).
+- `fixtures/lab-battle.json` was re-pinned (kits block off, version 7, new hash): the same commands.
+
+Interpretations, to validate in the playtest:
+1. The AI's `attack` with a skill on is already a tap (spec D15, brought from F4: a held Space that never comes up
+   would silence it): one tap per decision, and a tap not yet out is dropped at the next decision.
+2. Until F3, a triangle's or circle's release past the tap window fires its basic shot.
+3. The params blocks are named by ability: `kits.strike`, `guard`, `fan`, `lance`, `dodge` (P11).
+4. **Decided by the owner (2026-11-28):** every kit is off (`enabled` 0) in `params/battle.json` until K1, because the
+   world server reads that file and only what passes K1 reaches the world (spec D20). F4's `--kits on` forces every
+   switch on, and F5's lab form turns them on per battle; F6 writes what passed. The sweep above ran with them on.
+5. The `strike` event is only the charged strike's; `stunned` is every stun's, a tap's included.
 
 ## F2 — The charge and the dodge
 

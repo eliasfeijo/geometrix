@@ -24,6 +24,39 @@
       "projectileCellsPerSecond": 12
     }
   },
+  "kits": {
+    "tapMs": 150,
+    "dodge": {
+      "enabled": 0,
+      "cells": 2,
+      "fullLoadCooldownPermille": 2000,
+      "cooldownMs": { "square": 3000, "triangle": 3000, "circle": 3000 }
+    },
+    "strike": {
+      "enabled": 0,
+      "barMs": 1000,
+      "fullDamagePermille": 2000,
+      "tapStunMs": 100,
+      "fullStunMs": 600,
+      "breakGuardPermille": 500,
+      "chargeSpeedPermille": 1750,
+      "chargeMaxMs": 1500
+    },
+    "guard": {
+      "enabled": 0,
+      "barMs": 2000,
+      "cooldownMs": 1000,
+      "reflectPermille": 1000
+    },
+    "lance": { "enabled": 0, "range": 2 },
+    "fan": {
+      "enabled": 0,
+      "barMs": 1000,
+      "minRange": 3,
+      "maxRange": 8,
+      "cooldownMs": 6000
+    }
+  },
   "carry": { "fullBrakePermille": 500 },
   "exit": { "dwellMs": 2000 },
   "inactivity": { "timeoutMs": 15000 },
