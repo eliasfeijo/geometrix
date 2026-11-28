@@ -548,8 +548,8 @@ chronicle on the right and keep it visible.
 
 ### Group K2-A: a wanderer battle (~15 min)
 
-1. Wait until the chronicle says a wanderer was born ("surge na mata do rio"). Find it on the map (a
-   sand-colored circle in the band along the river). Wanderers are circles and have the circle's kit (the fan).
+1. From real minute 5, find a wanderer on the map (a sand-colored circle in the band along the river). The chronicle
+   announces its birth ("surge na mata do rio") only if your team has it in sight at that moment. Wanderers are circles and have the circle's kit (the fan).
 2. Dominate a **Blue collector carrying a load** (a colored dot inside its circle) and make it cross the
    band near the wanderer. The wanderer attacks **loaded** creeps in sight.
 3. When the battle screen opens by itself, wait for the countdown (**"A batalha começa em X s"**) and fight.
