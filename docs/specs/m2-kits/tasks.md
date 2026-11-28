@@ -172,7 +172,7 @@ Interpretations, to validate in the playtest:
 - [x] `input.ts`: the hold and its release, the double tap sending the dodge, the first tap still walking (U-1, P3)
 - [x] The drawing: the bar, the charge, the guard, the stun, the dash (U-2); the kits' events in the list
 - [x] `kit-panel.tsx`: the dominated creep's bar and cooldowns
-- [ ] The kit switches in the setup form, kept in the exported log (U-3, P10); a lab log with kits in `battle verify`
+- [x] The kit switches in the setup form, kept in the exported log (U-3, P10); a lab log with kits in `battle verify`
 - [ ] The gambits editor's new actions
 - [ ] The PLAYTEST lab group for K1 (each DNA dominated against each, the AI with and without kits, the short blind
       session)

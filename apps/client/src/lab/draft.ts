@@ -15,6 +15,7 @@ import {
   type Reaction,
 } from "@geometrix/battle";
 import type { ArenaName, Kit } from "./assets.ts";
+import { allKits, type KitSwitches } from "./kit-switches.ts";
 import { labName } from "./labels.ts";
 
 export type MemberDraft = {
@@ -36,6 +37,8 @@ export type SetupDraft = {
    * setup (sides in order, then members), or null to just watch.
    */
   you: number | null;
+  /** The battle's kit switches (kits spec U-3). */
+  kits: KitSwitches;
 };
 
 /** The starting HP choices of the form, in per mille. */
@@ -58,6 +61,7 @@ export function defaultDraft(): SetupDraft {
     seed: 1,
     sides: [[member("square")], [member("circle")]],
     you: 0,
+    kits: allKits(true),
   };
 }
 

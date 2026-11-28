@@ -1,8 +1,15 @@
-import { barTicks, battleView, createBattle } from "@geometrix/battle";
+import {
+  barTicks,
+  battleView,
+  createBattle,
+  parseBattleParams,
+} from "@geometrix/battle";
 import { describe, expect, test } from "vitest";
 import { kitSigns } from "../src/battle/kit.ts";
 import { LAB_ARENAS, LAB_KITS, LAB_PARAMS } from "../src/lab/assets.ts";
 import { defaultDraft, setupOf } from "../src/lab/draft.ts";
+import { allKits, switchedParams } from "../src/lab/kit-switches.ts";
+import { matchupOf } from "../src/lab/session.ts";
 
 const params = {
   ...LAB_PARAMS,
@@ -40,5 +47,29 @@ describe("the kit's signs (kits spec D17)", () => {
   test("a skill switched off has no bar", () => {
     const p = { ...circle!, kit: { ...circle!.kit, held: 5 } };
     expect(kitSigns(p, LAB_PARAMS)).toMatchObject({ skillOn: false, bar: 0 });
+  });
+});
+
+describe("the lab's kit switches (kits spec U-3, D24)", () => {
+  test("each switch goes to its params; no reflection is 0 per mille", () => {
+    const on = switchedParams(LAB_PARAMS, allKits(true));
+    expect(on.kits.lance.enabled).toBe(1);
+    expect(on.kits.guard.reflectPermille).toBe(
+      LAB_PARAMS.kits.guard.reflectPermille,
+    );
+    const off = switchedParams(LAB_PARAMS, {
+      ...allKits(true),
+      fan: false,
+      reflect: false,
+    });
+    expect(off.kits.fan.enabled).toBe(0);
+    expect(off.kits.guard).toMatchObject({ enabled: 1, reflectPermille: 0 });
+    // What the form builds is what the CLI accepts.
+    expect(parseBattleParams(off)).toEqual(off);
+  });
+
+  test("battles with and without kits count apart in the session", () => {
+    expect(matchupOf(setup, "pedras", allKits(true))).toMatch(/ · kits$/);
+    expect(matchupOf(setup, "pedras", allKits(false))).toMatch(/ · sem kits$/);
   });
 });

@@ -16,6 +16,7 @@ import {
   scriptedCommands,
   verifyLogFile,
 } from "../src/battle-verify.ts";
+import { withKits } from "../src/kit-uses.ts";
 import { run, type Output } from "../src/main.ts";
 
 const params: BattleParams = parseBattleParams(
@@ -42,7 +43,7 @@ function capture() {
 }
 
 /** A logged battle with the scripted human, as the lab would export it. */
-function labLog(seed: number) {
+function labLog(seed: number, battleParams = params) {
   const scenario = scenarios().find((s) => s.id === "1x1 square-circle")!;
   const setup = {
     rule: "grid" as const,
@@ -50,8 +51,8 @@ function labLog(seed: number) {
     seed,
     sides: scenario.sides,
   };
-  const state = createBattle(setup, params);
-  const log = createLog(setup, params);
+  const state = createBattle(setup, battleParams);
+  const log = createLog(setup, battleParams);
   const script = scriptedCommands(seed, 2000);
   while (state.ended === null && state.tick < 2000) {
     stepLogged(state, log, script[state.tick] ?? []);
@@ -148,4 +149,10 @@ describe("geo battle verify (spec R-2, R-3)", () => {
       "setGambits",
     ]);
   });
+});
+
+test("a lab log with the kits on replays to its hash (kits spec H-3)", () => {
+  const log = labLog(7, withKits(params, "on"));
+  expect(log.params.kits.strike.enabled).toBe(1);
+  expect(verifyLogFile(JSON.stringify(log)).ok).toBe(true);
 });

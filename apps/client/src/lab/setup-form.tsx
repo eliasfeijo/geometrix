@@ -12,6 +12,7 @@ import {
   type PresetId,
   type Reaction,
 } from "@geometrix/battle";
+import { KIT_SWITCH_LABELS, KIT_SWITCHES } from "./kit-switches.ts";
 import { ARENA_NAMES, LAB_KITS, type ArenaName } from "./assets.ts";
 import { sideColor } from "../battle/arena-view.tsx";
 import {
@@ -242,6 +243,27 @@ export function SetupForm({
           </div>
         </fieldset>
       ))}
+      <fieldset class="lab-side">
+        <legend>Kits</legend>
+        <div class="lab-row">
+          {KIT_SWITCHES.map((key) => (
+            <label key={key}>
+              <input
+                id={`setup-kit-${key}`}
+                type="checkbox"
+                checked={draft.kits[key]}
+                onChange={(e) =>
+                  onChange({
+                    ...draft,
+                    kits: { ...draft.kits, [key]: e.currentTarget.checked },
+                  })
+                }
+              />
+              {KIT_SWITCH_LABELS[key]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div class="lab-row">
         <label>
           você joga com
