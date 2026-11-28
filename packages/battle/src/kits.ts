@@ -12,7 +12,7 @@
 import type { Dir } from "./arena.ts";
 import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { msToTicks, type BattleParams, type Skill } from "./params.ts";
-import type { BattleState, Participant } from "./state.ts";
+import { carryTotal, type BattleState, type Participant } from "./state.ts";
 
 export function skillEnabled(params: BattleParams, skill: Skill): boolean {
   return params.kits[skill].enabled === 1;
@@ -117,7 +117,10 @@ export function resetHold(participant: Participant): void {
 
 /**
  * The dodge (spec DG-1): the dash starts, to be moved by stage 4, and the
- * cooldown with it.
+ * cooldown with it, stretched by the load up to the params' maximum with a
+ * full bag (DG-5). It has priority (DG-3): the bar and the charge go back to
+ * nothing and the guard drops. A Space still held starts over (owner,
+ * 2026-11-28).
  */
 export function startDash(
   state: BattleState,
@@ -128,7 +131,18 @@ export function startDash(
   const { cells, cooldownMs } = state.params.kits.dodge;
   const { kit } = participant;
   kit.dash = { dir, cellsLeft: cells };
-  kit.dodgeCooldownTicks = msToTicks(state.params, cooldownMs[participant.dna]);
+  const { fullLoadCooldownPermille } = state.params.kits.dodge;
+  const stretch = byBar(
+    1000,
+    fullLoadCooldownPermille,
+    carryTotal(participant.carry),
+    participant.capacity,
+  );
+  const base = msToTicks(state.params, cooldownMs[participant.dna]);
+  kit.dodgeCooldownTicks = Math.floor((base * stretch) / 1000);
+  kit.held = 0;
+  kit.charged = 0;
+  kit.guard = false;
   emit(log, { type: "dodge", participant: participantRef(participant), dir });
 }
 

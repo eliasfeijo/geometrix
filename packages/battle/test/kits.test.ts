@@ -427,3 +427,49 @@ describe("untouchable on the dash (DG-2, DG-4, P4)", () => {
     expect(state.participants[1]!.exitTicks).toBeGreaterThan(0);
   });
 });
+
+describe("the dodge's priority and its load (DG-3, DG-5, B-3)", () => {
+  const dodge = { type: "dodge", id: 1, dir: "up" };
+  const on = (edit: Edit = () => {}) =>
+    duel((p) => {
+      p.kits.dodge.enabled = 1;
+      edit(p);
+    });
+
+  test("it resets the bar and the charge; a held Space starts over", () => {
+    const state = on();
+    put(state, 1, 0, 3, "right");
+    put(state, 2, 8, 0);
+    const walk = { type: "intent", id: 1, move: "right", attack: true };
+    run(state, 10, [walk]);
+    expect(square(state).kit.charged).toBe(10);
+    run(state, 1, [dodge]);
+    expect(square(state).kit).toMatchObject({ held: 1, charged: 0 });
+    run(state, 4);
+    expect(square(state).kit.held).toBe(5);
+    expect(square(state).kit.charged).toBeGreaterThan(0);
+  });
+
+  test("the load stretches the cooldown, not the distance", () => {
+    const cooldown = (materia: number) => {
+      const state = on();
+      put(state, 1, 3, 3);
+      square(state).carry.materia = materia;
+      run(state, 2, [dodge]);
+      expect(xyOf(state, 1)).toEqual([3, 1]);
+      return square(state).kit.dodgeCooldownTicks;
+    };
+    const base = cooldown(0) + 2;
+    expect(cooldown(15) + 2).toBe(Math.floor((base * 1500) / 1000));
+    expect(cooldown(30) + 2).toBe(base * 2);
+  });
+
+  test("a dodge sent during the countdown is dropped", () => {
+    const state = on((p) => {
+      p.start.countdownMs = 200;
+    });
+    const events = run(state, 10, [dodge]);
+    expect(types(events)).not.toContain("dodge");
+    expect(xyOf(state, 1)).toEqual([3, 3]);
+  });
+});

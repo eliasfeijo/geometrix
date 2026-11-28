@@ -52,7 +52,7 @@ Interpretations, to validate in the playtest:
 - [x] The charge's collision: the strike in the same tick with the bar's charge (SQ-4, P8)
 - [x] The dodge command and its refusals; the dash before the walkers, one cell per tick (DG-1, P5)
 - [x] Untouchable on the dash's ticks, against projectiles and blows (DG-2, P4); the dash onto an exit cell (DG-4)
-- [ ] The dodge's priority: resets the bar, ends the charge (DG-3); the load's cooldown (DG-5); the countdown drops it
+- [x] The dodge's priority: resets the bar, ends the charge (DG-3); the load's cooldown (DG-5); the countdown drops it
 
 ## F3 — The guard and the fan
 
