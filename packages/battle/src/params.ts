@@ -47,6 +47,57 @@ const reaction = {
   decisionJitterMs: nonNegative,
 } as const;
 
+/** A DNA's main skill, what its held Space does (kits spec D21, plan P11). */
+export type Skill = "strike" | "guard" | "fan";
+
+/** Which skill each DNA has: the GDD's mapping, not a balancing number. */
+export const SKILL_OF: Record<Dna, Skill> = {
+  square: "strike",
+  triangle: "guard",
+  circle: "fan",
+};
+
+/**
+ * The kits, one block per ability (kits spec D1, D21; plan section 3).
+ * `enabled` is 0 or 1: an ability switched off leaves the battle as it was
+ * before the kits.
+ */
+const kits = {
+  /** Space released within this is a tap, past it a hold (spec B-2). */
+  tapMs: positive,
+  dodge: {
+    enabled: nonNegative,
+    cells: positive,
+    fullLoadCooldownPermille: positive,
+    cooldownMs: { square: positive, triangle: positive, circle: positive },
+  },
+  /** The charged strike and the charge. */
+  strike: {
+    enabled: nonNegative,
+    barMs: positive,
+    fullDamagePermille: positive,
+    tapStunMs: nonNegative,
+    fullStunMs: nonNegative,
+    breakGuardPermille: nonNegative,
+    chargeSpeedPermille: positive,
+    chargeMaxMs: positive,
+  },
+  guard: {
+    enabled: nonNegative,
+    barMs: positive,
+    cooldownMs: nonNegative,
+    reflectPermille: nonNegative,
+  },
+  lance: { enabled: nonNegative, range: positive },
+  fan: {
+    enabled: nonNegative,
+    barMs: positive,
+    minRange: positive,
+    maxRange: positive,
+    cooldownMs: nonNegative,
+  },
+} as const;
+
 const schema = {
   tick: { ticksPerSecond: positive },
   /**
@@ -55,6 +106,7 @@ const schema = {
    */
   start: { countdownMs: nonNegative },
   dna: { square: dna, triangle: dna, circle: dna },
+  kits,
   /** A full bag slows the creep by this much (spec D8), linearly with the load. */
   carry: { fullBrakePermille: nonNegative },
   /** Time on an exit cell, without being hit, to escape (spec D7). */
@@ -133,6 +185,37 @@ function checkNode(
   }
 }
 
+function checkKits(k: BattleParams["kits"], issues: string[]): void {
+  for (const name of ["dodge", "strike", "guard", "lance", "fan"] as const) {
+    if (k[name].enabled > 1)
+      issues.push(`kits.${name}.enabled: must be 0 or 1`);
+  }
+  for (const name of ["strike", "guard", "fan"] as const) {
+    if (k.tapMs >= k[name].barMs) {
+      issues.push(`kits.tapMs: must be shorter than kits.${name}.barMs`);
+    }
+  }
+  const { strike, fan, dodge } = k;
+  if (strike.fullDamagePermille < 1000) {
+    issues.push("kits.strike.fullDamagePermille: must be >= 1000");
+  }
+  if (strike.chargeSpeedPermille < 1000) {
+    issues.push("kits.strike.chargeSpeedPermille: must be >= 1000");
+  }
+  if (strike.tapStunMs > strike.fullStunMs) {
+    issues.push("kits.strike.tapStunMs: must be <= kits.strike.fullStunMs");
+  }
+  if (strike.breakGuardPermille > 1000) {
+    issues.push("kits.strike.breakGuardPermille: must be <= 1000");
+  }
+  if (dodge.fullLoadCooldownPermille < 1000) {
+    issues.push("kits.dodge.fullLoadCooldownPermille: must be >= 1000");
+  }
+  if (fan.minRange > fan.maxRange) {
+    issues.push("kits.fan.minRange: must be <= kits.fan.maxRange");
+  }
+}
+
 function checkConsistency(p: BattleParams, issues: string[]): void {
   const { ticksPerSecond } = p.tick;
   if (1000 % ticksPerSecond !== 0) {
@@ -149,6 +232,19 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
       p.dna[d].cooldownMs,
     ]),
     ["start.countdownMs", p.start.countdownMs],
+    ["kits.tapMs", p.kits.tapMs],
+    ...DNAS.map((d): [string, number] => [
+      `kits.dodge.cooldownMs.${d}`,
+      p.kits.dodge.cooldownMs[d],
+    ]),
+    ["kits.strike.barMs", p.kits.strike.barMs],
+    ["kits.strike.tapStunMs", p.kits.strike.tapStunMs],
+    ["kits.strike.fullStunMs", p.kits.strike.fullStunMs],
+    ["kits.strike.chargeMaxMs", p.kits.strike.chargeMaxMs],
+    ["kits.guard.barMs", p.kits.guard.barMs],
+    ["kits.guard.cooldownMs", p.kits.guard.cooldownMs],
+    ["kits.fan.barMs", p.kits.fan.barMs],
+    ["kits.fan.cooldownMs", p.kits.fan.cooldownMs],
     ["exit.dwellMs", p.exit.dwellMs],
     ["inactivity.timeoutMs", p.inactivity.timeoutMs],
     ...REACTIONS.flatMap((r): [string, number][] => [
@@ -169,6 +265,7 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
       );
     }
   }
+  checkKits(p.kits, issues);
   // A full bag slows, it never stops the creep (spec D8).
   if (p.carry.fullBrakePermille >= 1000) {
     issues.push("carry.fullBrakePermille: must be < 1000");

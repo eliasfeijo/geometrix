@@ -11,6 +11,7 @@ import {
   loadTestParams,
   readDefaultParamsJson,
   readTestParamsJson,
+  paramsWith,
 } from "./helpers.ts";
 
 function issuesOf(input: unknown): readonly string[] {
@@ -153,5 +154,25 @@ describe("unit conversions", () => {
       ).toBe(true);
     }
     expect(pointsPerTick(params, 3)).toBe(900);
+  });
+});
+
+describe("kits params (kits plan section 3)", () => {
+  test("refuses each inconsistency", () => {
+    const refusals = (edit: Parameters<typeof paramsWith>[0]) => () =>
+      paramsWith(edit);
+    expect(refusals((p) => (p.kits.guard.enabled = 2))).toThrow("0 or 1");
+    expect(refusals((p) => (p.kits.tapMs = 1000))).toThrow("shorter than");
+    expect(refusals((p) => (p.kits.strike.barMs = 1010))).toThrow("tick");
+    expect(refusals((p) => (p.kits.strike.fullDamagePermille = 999))).toThrow(
+      "fullDamagePermille",
+    );
+    expect(refusals((p) => (p.kits.strike.tapStunMs = 700))).toThrow(
+      "tapStunMs",
+    );
+    expect(refusals((p) => (p.kits.fan.minRange = 9))).toThrow("minRange");
+    expect(refusals((p) => (p.kits.strike.breakGuardPermille = 1001))).toThrow(
+      "breakGuardPermille",
+    );
   });
 });

@@ -42,7 +42,19 @@ function offParams(): BattleParams {
     start: { countdownMs: number };
   };
   json.start.countdownMs = 3000;
-  return parseBattleParams(json);
+  const params = parseBattleParams(json);
+  const { kits } = params;
+  return {
+    ...params,
+    kits: {
+      ...kits,
+      dodge: { ...kits.dodge, enabled: 0 },
+      strike: { ...kits.strike, enabled: 0 },
+      guard: { ...kits.guard, enabled: 0 },
+      lance: { ...kits.lance, enabled: 0 },
+      fan: { ...kits.fan, enabled: 0 },
+    },
+  };
 }
 
 /** The participant on the fixed HP and capacity, at the same fractions. */
