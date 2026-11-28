@@ -58,6 +58,43 @@ export type BattleEventBody =
       dir: Dir;
     }
   | {
+      /** The guard going up or coming down (kits spec D18). */
+      type: "guard";
+      participant: ParticipantRef;
+      up: boolean;
+    }
+  | {
+      /** A shot of `from` stopped on a guard, without damage (D18). */
+      type: "blocked";
+      participant: ParticipantRef;
+      from: ParticipantRef;
+      cell: number;
+    }
+  | {
+      /** A charged strike of `by` breaking a guard (SQ-6, D18). */
+      type: "guardBroken";
+      participant: ParticipantRef;
+      by: ParticipantRef;
+    }
+  | {
+      /**
+       * A guard turning a shot of `from` around (TR-5, D18): it now flies
+       * `dir` as `participant`'s.
+       */
+      type: "reflected";
+      participant: ParticipantRef;
+      from: ParticipantRef;
+      cell: number;
+      dir: Dir;
+    }
+  | {
+      /** The fan going out (D18), after its `attacked`. */
+      type: "fan";
+      participant: ParticipantRef;
+      dir: Dir;
+      range: number;
+    }
+  | {
       /** A dash starting (D18). */
       type: "dodge";
       participant: ParticipantRef;

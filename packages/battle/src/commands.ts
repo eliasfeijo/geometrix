@@ -185,6 +185,7 @@ export function validateCommand(
   if ((type === "face" || type === "dodge") && !isDir(command.dir)) {
     return "dir must be a direction";
   }
+  if (type === "face" && participant.kit.guard) return "guarding";
   if (type === "dodge") return dodgeIssue(state, participant);
   return null;
 }
@@ -209,7 +210,7 @@ function setController(
     bag: null,
   };
   // What the last controller held is dropped, not released.
-  resetHold(participant);
+  resetHold(state, log, participant);
   participant.ai = { nextDecisionTick: state.tick, target: null };
   emit(log, {
     type: "controlChanged",

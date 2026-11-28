@@ -8,7 +8,7 @@
 // tick both land their blow, whatever their ids. Whoever is struck down still
 // moves in stage 4 and dies in stage 6, where it stands.
 
-import { clearLine, isRock, neighbor } from "./arena.ts";
+import { clearLine, isRock, neighbor, opposite, type Dir } from "./arena.ts";
 import {
   emit,
   participantRef,
@@ -16,7 +16,7 @@ import {
   type BattleEventLog,
 } from "./events.ts";
 import { addToPile } from "./carry.ts";
-import { barTicks, blow, skillEnabled } from "./kits.ts";
+import { barTicks, blow, byBar, dropGuard, skillEnabled } from "./kits.ts";
 import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
 import {
   carryTotal,
@@ -36,6 +36,8 @@ export type Hit = {
   target: number;
   damage: number;
   stunTicks?: number;
+  /** A charged enough strike: a raised guard comes down (SQ-6). */
+  breakGuard?: boolean;
 };
 
 /** The participant on `cell`, if any (one cell, one creep: spec D5). */
@@ -118,13 +120,73 @@ export function chargeStrike(
   kit.spent = true;
 }
 
+/** The lanes beside the facing one. */
+const BESIDE: Record<Dir, readonly [Dir, Dir]> = {
+  up: ["left", "right"],
+  down: ["left", "right"],
+  left: ["up", "down"],
+  right: ["up", "down"],
+};
+
+/**
+ * The fan (kits spec CI-1..CI-3): three shots at once, on the cell in front
+ * and the two front diagonals, each straight along its lane, with the range
+ * of the bar released. A start cell that is rock or off the grid has none.
+ * It starts its own cooldown.
+ */
+function fireFan(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  released: number,
+  damage: number,
+): void {
+  const { fan } = state.params.kits;
+  const { projectileCellsPerSecond } = state.params.dna[participant.dna];
+  const { facing: dir } = participant;
+  const range = byBar(
+    fan.minRange,
+    fan.maxRange,
+    released,
+    barTicks(state.params, "fan"),
+  );
+  participant.kit.skillCooldownTicks = msToTicks(state.params, fan.cooldownMs);
+  emit(log, {
+    type: "fan",
+    participant: participantRef(participant),
+    dir,
+    range,
+  });
+  const front = neighbor(state.arena, participant.cell, dir);
+  if (front < 0) return;
+  const sides = BESIDE[dir].map((d) => neighbor(state.arena, front, d));
+  for (const cell of [front, ...sides]) {
+    if (cell < 0 || isRock(state.arena, cell)) continue;
+    state.projectiles.push({
+      id: state.nextId++,
+      owner: participant.id,
+      side: participant.side,
+      cell,
+      dir,
+      points: 0,
+      cellsLeft: range - 1,
+      damage,
+      cellsPerSecond: projectileCellsPerSecond,
+      range,
+      fan: true,
+    });
+  }
+}
+
 /**
  * Stage 3, the attack (spec A-1..A-3), after the turn: everyone whose
  * cooldown is over and who means to attack (or armed the latch) strikes
  * towards where it faces, and restarts the cooldown. The cooldown counts down
  * first, so a cooldown of n ticks lets one attack out every n ticks. A melee
  * attack hits the first enemy on the clear line within range (the cell in
- * front, with range 1), or misses; a ranged one spawns a projectile on the
+ * front, with range 1), or misses; the guard skill's, with the lance on, is
+ * one of those, up to the lance's reach (kits spec TR-6, plan P13);
+ * a released fan goes out whatever the attack's cooldown, and restarts it; a ranged one spawns a projectile on the
  * cell in front, unless that is rock or off the grid.
  */
 export function attack(
@@ -135,8 +197,9 @@ export function attack(
   for (const participant of state.participants) {
     if (participant.cooldownTicks > 0) participant.cooldownTicks -= 1;
     const { intent } = participant;
-    if (participant.cooldownTicks > 0) continue;
     const { skill, released } = participant.kit;
+    const fanned = skill === "fan" && released !== null;
+    if (participant.cooldownTicks > 0 && !fanned) continue;
     if (released === null) {
       // With the skill on, a held Space attacks only on release (P1).
       if (skillEnabled(state.params, skill)) {
@@ -149,8 +212,15 @@ export function attack(
     participant.cooldownTicks = msToTicks(state.params, kit.cooldownMs);
     const dir = participant.facing;
     announceAttack(state, log, participant);
-    if (kit.projectileCellsPerSecond === 0) {
-      const line = clearLine(state.arena, participant.cell, dir, kit.range);
+    if (fanned) {
+      fireFan(state, log, participant, released, damage);
+      continue;
+    }
+    const { lance } = state.params.kits;
+    const lanced = skill === "guard" && lance.enabled === 1;
+    if (lanced || kit.projectileCellsPerSecond === 0) {
+      const reach = lanced ? lance.range : kit.range;
+      const line = clearLine(state.arena, participant.cell, dir, reach);
       for (const cell of line) {
         const target = enemyAt(state, cell, participant.side);
         if (target === undefined) continue;
@@ -183,6 +253,9 @@ export function attack(
       // The cell it is born on is the first of its range.
       cellsLeft: kit.range - 1,
       damage,
+      cellsPerSecond: kit.projectileCellsPerSecond,
+      range: kit.range,
+      fan: false,
     });
   }
 }
@@ -193,7 +266,9 @@ export function attack(
  * gains points at its speed and enters the next cells, checking each. It hits
  * the first enemy it finds, vanishes into rock or off the grid, and vanishes
  * when it would go past its range: it stays on its last cell as long as on
- * any other. A shot that vanishes without a hit says so (`missed`, spec
+ * any other. A guarding triangle that meets it face to face turns a basic
+ * shot around, and blocks a fan's or any with the reflection at 0 (kits spec
+ * TR-2, TR-5). A shot that vanishes without a hit says so (`missed`, spec
  * L-8), from the last cell it was on.
  */
 export function moveProjectiles(
@@ -203,9 +278,42 @@ export function moveProjectiles(
 ): void {
   const spent = new Set<Projectile>();
   for (const projectile of state.projectiles) {
+    // Whether the shot is over: on a body, or blocked by a guard. One turned
+    // around flies on.
     const hit = (): boolean => {
       const target = enemyAt(state, projectile.cell, projectile.side);
       if (target === undefined) return false;
+      if (target.kit.guard && target.facing === opposite(projectile.dir)) {
+        const { reflectPermille } = state.params.kits.guard;
+        const from = refById(state, projectile.owner);
+        if (!projectile.fan && reflectPermille > 0) {
+          // The triangle's shot now, from where it stands, with its full
+          // range ahead and its own speed (TR-5, plan P12).
+          projectile.dir = opposite(projectile.dir);
+          projectile.side = target.side;
+          projectile.owner = target.id;
+          projectile.damage = Math.floor(
+            (projectile.damage * reflectPermille) / 1000,
+          );
+          projectile.cellsLeft = projectile.range;
+          emit(log, {
+            type: "reflected",
+            participant: participantRef(target),
+            from,
+            cell: target.cell,
+            dir: projectile.dir,
+          });
+          return false;
+        }
+        // Stopped on the guard: no hit, so no damage and no clock reset.
+        emit(log, {
+          type: "blocked",
+          participant: participantRef(target),
+          from,
+          cell: target.cell,
+        });
+        return true;
+      }
       hits.push({
         by: projectile.owner,
         target: target.id,
@@ -217,11 +325,7 @@ export function moveProjectiles(
       spent.add(projectile);
       continue;
     }
-    const owner = refById(state, projectile.owner);
-    projectile.points += pointsPerTick(
-      state.params,
-      state.params.dna[owner.dna].projectileCellsPerSecond,
-    );
+    projectile.points += pointsPerTick(state.params, projectile.cellsPerSecond);
     while (projectile.points >= CELL_COST) {
       projectile.points -= CELL_COST;
       const next = neighbor(state.arena, projectile.cell, projectile.dir);
@@ -229,7 +333,7 @@ export function moveProjectiles(
         spent.add(projectile);
         emit(log, {
           type: "missed",
-          by: owner,
+          by: refById(state, projectile.owner),
           cell: projectile.cell,
           dir: projectile.dir,
         });
@@ -263,7 +367,8 @@ export function applyHits(
   hits: readonly Hit[],
 ): void {
   const killers = new Map<number, number>();
-  for (const { by, target: targetId, damage, stunTicks = 0 } of hits) {
+  for (const hit of hits) {
+    const { by, target: targetId, damage, stunTicks = 0 } = hit;
     const target = findParticipant(state, targetId)!;
     if (target.hp === 0) continue;
     const dealt = Math.min(damage, target.hp);
@@ -280,8 +385,20 @@ export function applyHits(
       hp: target.hp,
       cell: target.cell,
     });
-    if (target.hp === 0) killers.set(targetId, by);
-    else if (stunTicks > 0) {
+    if (target.hp === 0) {
+      killers.set(targetId, by);
+      continue;
+    }
+    if (hit.breakGuard && target.kit.guard) {
+      emit(log, {
+        type: "guardBroken",
+        participant: participantRef(target),
+        by: refById(state, by),
+      });
+      dropGuard(state, log, target);
+      target.kit.held = 0;
+    }
+    if (stunTicks > 0) {
       // Two stuns never add up: the longer one stays (spec B-4).
       target.kit.stunTicks = Math.max(target.kit.stunTicks, stunTicks);
       emit(log, {

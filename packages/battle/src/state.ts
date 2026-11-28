@@ -114,6 +114,14 @@ export type Projectile = {
   points: number;
   cellsLeft: number;
   damage: number;
+  /**
+   * The shooter's speed and full range, carried by the shot: a reflection
+   * changes its owner (kits plan P12).
+   */
+  cellsPerSecond: number;
+  range: number;
+  /** One of the fan's three: a guard only blocks it (TR-2). */
+  fan: boolean;
 };
 
 /** What lies on a cell; one pile per cell, which does not block it. */
