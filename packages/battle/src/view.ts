@@ -26,6 +26,19 @@ export type ViewParticipant = {
   cooldownTicks: number;
   /** Ticks on an exit cell without being hit (the escape count, spec L-8). */
   exitTicks: number;
+  /** What the screens draw and the gambits read of the kit (plan section 9). */
+  kit: ViewKit;
+};
+
+export type ViewKit = {
+  /** Ticks in the bar; its length is the skill's `barMs`. */
+  held: number;
+  guard: boolean;
+  stunTicks: number;
+  dashing: boolean;
+  dodgeCooldownTicks: number;
+  skillCooldownTicks: number;
+  charging: boolean;
 };
 
 export type ViewProjectile = {
@@ -75,6 +88,15 @@ export function battleView(state: BattleState): BattleView {
       reaction: p.reaction,
       cooldownTicks: p.cooldownTicks,
       exitTicks: p.exitTicks,
+      kit: {
+        held: p.kit.held,
+        guard: p.kit.guard,
+        stunTicks: p.kit.stunTicks,
+        dashing: p.kit.dash !== null,
+        dodgeCooldownTicks: p.kit.dodgeCooldownTicks,
+        skillCooldownTicks: p.kit.skillCooldownTicks,
+        charging: p.kit.held > 0 && p.kit.charged > 0,
+      },
     })),
     projectiles: state.projectiles.map((p) => ({
       id: p.id,

@@ -3,14 +3,14 @@
 
 import type { Arena, Dir } from "./arena.ts";
 import type { Gambit } from "./gambits.ts";
-import type { BattleParams, Dna, Reaction } from "./params.ts";
+import type { BattleParams, Dna, Reaction, Skill } from "./params.ts";
 import type { RngState } from "./rng.ts";
 
 /**
  * Bumped when the same log starts giving another result (plan section 11).
  * Snapshots and logs of another version are refused.
  */
-export const BATTLE_VERSION = 6;
+export const BATTLE_VERSION = 7;
 
 export type Carry = { materia: number; cristal: number };
 
@@ -36,6 +36,31 @@ export type Intent = {
 /** The bag key held: drop (Q) or pick up (E). */
 export type Bag = "drop" | "pickup";
 
+/** A creep's kit in this battle (kits plan section 4). */
+export type Kit = {
+  /**
+   * The main skill, resolved by the setup from the DNA (spec D21, plan P11):
+   * what the held Space does. The rules branch on it, never on the DNA.
+   */
+  skill: Skill;
+  /** Ticks since Space went down, while it is held; 0 when not held. */
+  pressed: number;
+  /** The bar: ticks held while the kit was ready, up to its length. */
+  held: number;
+  /** The square: ticks walked while holding (the charge's limit). */
+  charged: number;
+  /** Ticks of walking the stun still stops. */
+  stunTicks: number;
+  /** The dash in flight: direction and cells left, or null. */
+  dash: { dir: Dir; cellsLeft: number } | null;
+  guard: boolean;
+  dodgeCooldownTicks: number;
+  /** The guard's or the fan's; the strike uses the attack's cooldown. */
+  skillCooldownTicks: number;
+  /** The bar released this tick, for the skill; null when none goes out. */
+  released: number | null;
+};
+
 export type Participant = {
   id: number;
   side: number;
@@ -59,6 +84,7 @@ export type Participant = {
   /** How fast the gambits react, from the setup (spec D20). */
   reaction: Reaction;
   intent: Intent;
+  kit: Kit;
   /** Progress towards the next cell, in CELL_COST units (plan P2). */
   movePoints: number;
   cooldownTicks: number;

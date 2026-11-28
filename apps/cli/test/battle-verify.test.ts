@@ -125,6 +125,8 @@ describe("geo battle verify (spec R-2, R-3)", () => {
     // owner's keys on the square the start dominated (a Q let go and a
     // direction held during the countdown), a reinforcement on a new side
     // and the circle's gambits swapped for the carrier preset.
+    // Re-pinned since with the later versions (params, version and hash; the
+    // commands are the session's): K F1 added the kits block, every kit off.
     const file = fileURLToPath(
       new URL("fixtures/lab-battle.json", import.meta.url),
     );

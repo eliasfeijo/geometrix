@@ -17,7 +17,7 @@
 - [x] The kits-off fixture: today's results (winner, ticks, each participant's outcome, HP and totals) for the
       `battle verify` seeds and a slice of the sweep, recorded before any rule changes, with its test (P6)
 - [x] The `kits` params block in the schema, `params/battle.json` and the test params, with `checkConsistency` (§3)
-- [ ] `Participant.kit` in the state and the setup, with the skill by id from the DNA and the rules branching on it (P11), the view's `kit` fields; `BATTLE_VERSION` 7; the fixed hashes
+- [x] `Participant.kit` in the state and the setup, with the skill by id from the DNA and the rules branching on it (P11), the view's `kit` fields; `BATTLE_VERSION` 7; the fixed hashes
 - [ ] Stage 3a (`kits.ts`): the hold, the release, the tap window; with the kit off, Space as today (B-1, B-2)
 - [ ] The square's strike: damage and stun by the charge; the stun stops walking, keeps the longer (SQ-1, SQ-2, B-4)
 - [ ] The countdown with the hold (B-3); the kits' events so far (D18); the fixture green with every kit off
