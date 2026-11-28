@@ -652,6 +652,10 @@ it is born at ~5).
 - Q9: the 5 seconds were enough; a creep another tab dominates could not be dominated through "Entrar".
 - Q10: "Largar carga" is useful and was found.
 
+**R3** (2026-11-28, two tabs on opposite teams): help arrived on both sides (Q11); the pause and its countdowns were
+clear in both tabs (Q12); the replay's timeline moves freely after a release (Q13, E-min's C1 fix confirmed by the
+owner).
+
 ## F8 — The final balance pass (after K's merge)
 
 - [ ] The §7 sweeps again with the kits; the numbers that move
