@@ -89,6 +89,30 @@ Interpretations, to validate in the playtest:
 - [x] The lance: an instant hit up to its reach, past allies, stopped by rock; the shot with it off (TR-6, P13)
 - [x] The fan: three lanes, the bar's range, the rock and the grid's edge, its cooldown and the basic one's (CI-1..CI-3)
 
+**F3 record (2026-11-28).** `npm run check` green (141 files, 3,209 tests), `geo battle verify` deterministic, the
+kits-off fixture unchanged. `geo battle sweep` (kits off): 3 × 3 median 38.5 s of battle, cost 39.4 ms per 2,400
+ticks (target 50). The kits on are measured in F4.
+
+What F4 onwards needs to know:
+- `kits.ts`: `dropGuard` is the one way a guard comes down (and starts its cooldown); `resetHold` and `stepKits` now
+  take the event log.
+- A projectile carries `cellsPerSecond`, `range` and `fan`. `BATTLE_VERSION` stays 7: a world saved by an F2 build
+  with a shot in flight would restore it without them (dev worlds are recreated).
+- New events: `guard` (up, down), `blocked`, `reflected`, `guardBroken`, `fan`; the events list words them.
+- `face` is refused while guarding. The AI does not hold yet, and its gambits still read the triangle's old reach
+  (F4).
+
+Interpretations, to validate in the playtest:
+1. A Space still held after the guard drops (full, broken or dodged out of) fills the bar again after the cooldown,
+   and the guard rises by itself (D9).
+2. The release after such a drop, in the cooldown, is a basic attack, as a tap.
+3. The bar counts from the press, so the guard is up from the tap window to the bar's end (about 1.85 s of the 2 s).
+4. A guard released with the attack in cooldown fires nothing (TR-3).
+5. The fan goes out whatever the attack's cooldown, and restarts it (CI-3).
+6. A change of controller drops the guard, with its cooldown.
+7. A reflected shot keeps the first shooter's range and speed, also when turned again, and its movement points.
+8. The lance goes by its own switch, with the guard on or off.
+
 ## F4 — The gambits and the reports
 
 - [ ] The vocabulary: `charge`, `guard`, `fan`; possible only when ready (G-1); `dodge` with the dash (G-2)
