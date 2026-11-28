@@ -14,7 +14,7 @@
 
 ## F1 — The bar and the strike
 
-- [ ] The kits-off fixture: today's results (winner, ticks, each participant's outcome, HP and totals) for the
+- [x] The kits-off fixture: today's results (winner, ticks, each participant's outcome, HP and totals) for the
       `battle verify` seeds and a slice of the sweep, recorded before any rule changes, with its test (P6)
 - [ ] The `kits` params block in the schema, `params/battle.json` and the test params, with `checkConsistency` (§3)
 - [ ] `Participant.kit` in the state and the setup, with the skill by id from the DNA and the rules branching on it (P11), the view's `kit` fields; `BATTLE_VERSION` 7; the fixed hashes
