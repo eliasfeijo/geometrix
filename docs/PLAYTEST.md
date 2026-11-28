@@ -421,7 +421,9 @@ The rules a player needs to know:
   rising in yellow; a shot that vanishes leaves an **x**. A dying creep shatters; a fleeing one leaves an arrow off the
   arena. The time without damage is a discreet line above the arena, red and large over it in the last 5 s.
 
-### The kits (checkpoint K1) — pending
+### The kits (checkpoint K1) — done 2026-11-28
+
+Results in the [K1 record](specs/m2-kits/tasks.md#k1-record-2026-11-28).
 
 The setup form's **"Kits"** boxes switch each kit for the next battle (all on when the page opens): esquiva (dodge),
 golpe e investida ■ (strike and charge), guarda ▲ (guard), lança ▲ (lance), leque ● (fan), reflexo ▲ (reflection).
