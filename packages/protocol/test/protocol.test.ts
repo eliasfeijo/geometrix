@@ -106,6 +106,11 @@ describe("parseClientMessage", () => {
       "an intent with an unknown direction",
       battle({ type: "intent", id: 1, move: "north", attack: false }),
     ],
+    ["a dodge without a direction", battle({ type: "dodge", id: 1 })],
+    [
+      "a dodge in an unknown direction",
+      battle({ type: "dodge", id: 1, dir: "north" }),
+    ],
     [
       "a battle input without a battle",
       JSON.stringify({
@@ -134,6 +139,7 @@ describe("parseClientMessage", () => {
     { type: "face", id: 2, dir: "up" },
     { type: "drop", id: 2 },
     { type: "pickup", id: 2 },
+    { type: "dodge", id: 2, dir: "left" },
   ])("accepts the battle input $type", (command) => {
     expect(parseClientMessage(battle(command))).toEqual({
       type: "battleInput",

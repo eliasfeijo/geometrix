@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   DOUBLE_TAP_MS,
   KeyboardInput,
+  keyCommands,
   type KeyLike,
 } from "../src/battle/input.ts";
 
@@ -177,5 +178,27 @@ describe("the double tap (kits spec U-1, plan P3)", () => {
     expect(press(input, "KeyD", 200).dodge).toBeUndefined();
     const turn = key("KeyD", { shiftKey: true, timeStamp: 250 });
     expect(input.down(turn, 1).dodge).toBeUndefined();
+  });
+
+  test("the dodge goes out before the commands, and the first tap only walks", () => {
+    const input = new KeyboardInput();
+    const first = press(input, "ArrowRight", 0);
+    expect(keyCommands(first)).toEqual([
+      { type: "intent", id: 1, move: "right", attack: false },
+    ]);
+    const second = press(input, "ArrowRight", 100);
+    expect(keyCommands(second)).toEqual([
+      { type: "dodge", id: 1, dir: "right" },
+      { type: "intent", id: 1, move: "right", attack: false },
+    ]);
+  });
+
+  test("without a dominated participant there is no dodge", () => {
+    const input = new KeyboardInput();
+    const down = (at: number) =>
+      input.down(key("ArrowLeft", { timeStamp: at }), null);
+    down(0);
+    expect(down(100).dodge).toBeUndefined();
+    expect(keyCommands(down(200))).toEqual([]);
   });
 });

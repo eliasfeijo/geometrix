@@ -171,6 +171,8 @@ export const battleInputCommand = z.discriminatedUnion("type", [
   z.object({ type: z.literal("face"), id, dir }),
   z.object({ type: z.literal("drop"), id }),
   z.object({ type: z.literal("pickup"), id }),
+  /** The double tap's dash (kits plan section 6); the battle refuses it when its kit is off or cooling down. */
+  z.object({ type: z.literal("dodge"), id, dir }),
 ]);
 
 export type BattleInputCommand = z.infer<typeof battleInputCommand>;
@@ -473,7 +475,7 @@ const sameBattleInputs: Same<
   BattleInputCommand,
   Extract<
     BattleCommand,
-    { type: "intent" | "attackOnce" | "face" | "drop" | "pickup" }
+    { type: "intent" | "attackOnce" | "face" | "drop" | "pickup" | "dodge" }
   >
 > = true;
 void sameBattleInputs;

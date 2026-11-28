@@ -41,7 +41,7 @@ import {
 } from "./draft.ts";
 import { eventLines, EventsList } from "../battle/events-list.tsx";
 import { GambitsEditor } from "./gambits-editor.tsx";
-import { KeyboardInput } from "../battle/input.ts";
+import { KeyboardInput, keyCommands } from "../battle/input.ts";
 import { DNA_GLYPHS, sideLetter } from "../battle/labels.ts";
 import { REACTION_LABELS } from "./labels.ts";
 import { LatencyPanel } from "./latency-panel.tsx";
@@ -579,8 +579,7 @@ export function Lab() {
       ? input.current.down(event, dominated)
       : input.current.up(event, dominated);
     if (result.handled) event.preventDefault();
-    if (result.dodge !== undefined) send(result.dodge);
-    for (const command of result.commands) send(command);
+    for (const command of keyCommands(result)) send(command);
     holdPrediction();
     if (result.cycle) cycle();
     if (result.release) release();

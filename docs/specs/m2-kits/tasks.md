@@ -1,6 +1,6 @@
 # M2 tasks — The DNA kits
 
-**Status:** F5 implemented and checkpoint K1 played (2026-11-28); F6 next. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
+**Status:** done: F1–F6 implemented, K1 and K2 played (2026-11-28); K closed. Branches `m2/kits-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -256,10 +256,46 @@ triangle's design round. Hypothesis 4 (latency) held in K-D.
 
 ## F6 — The world
 
-- [ ] The protocol: the dodge input, the frame's kit fields, `PROTOCOL_VERSION` (the next after R's)
-- [ ] The world's battle screen: the input, the drawing and the panel (U-4)
-- [ ] `params/battle.json` with the kits that passed K1 (all but the lance, K1 record)
-- [ ] `geo net` with a watcher (16 KB/s), `geo sim` 3 days of seed 42 (the wanderers against the square), `geo
+- [x] The protocol: the dodge input, the frame's kit fields, `PROTOCOL_VERSION` (the next after R's)
+- [x] The world's battle screen: the input, the drawing and the panel (U-4)
+- [x] `params/battle.json` with the kits that passed K1 (all but the lance, K1 record)
+- [x] `geo net` with a watcher (16 KB/s), `geo sim` 3 days of seed 42 (the wanderers against the square), `geo
       verify --seed 42`, `npm run soak`
-- [ ] The K2 world battle script in PLAYTEST
-- [ ] **Checkpoint K2:** a world battle against a wanderer and the bot; the spec §7 criteria; K closes
+- [x] The K2 world battle script in PLAYTEST
+- [x] **Checkpoint K2:** a world battle against a wanderer and the bot; the spec §7 criteria; K closes
+
+**F6 record (2026-11-28).** Run as a trial of free models: they wrote the tasks, Claude dispatched, reviewed and ran
+the measurements. `npm run check` green (3241 tests), `geo verify --seed 42` and `geo battle verify` deterministic,
+`npm run soak` exit 0. `geo net --seed 42 --days 3`: watcher frames 13,486 B/s on the worst battle (target ≤ 16,384;
+mean 8,044), every other target met, 0 diff mismatches. The world screen was **not** opened in a browser: K2 is the
+first time.
+
+- `geo sim --seed 42 --days 3` (report.md, victims of wanderers and of attacks together): of the squares as victims,
+  0 of 41 loaded and 3 of 28 empty died (C1b: 47 of 64 squares a wanderer fought died). The world changed since C1b
+  (slice R, group battles), so this does not isolate the kits.
+- Not re-run: the sweep, the junction matrix and the kit uses (spec §7). They force the switches themselves and
+  `packages/battle` did not change in F6; F4's record and K1 hold the last read. Take them at K2's closing.
+- The `frontline` preset's `dodge` rule (K1 record) was not a task of F6 and is still to do.
+- **The trial.** `opencode/deepseek-v4.1-flash-free` did T1 (clean) and T2 (hit the free usage limit before its
+  report; left a redeclared variable that Claude renamed). `kilo/nvidia/nemotron-3-ultra-550b-a55b:free` did T3 and
+  T4 in one session: T3 clean; T4's PLAYTEST script took two passes, invented a control and edited unrelated lines
+  while reporting everything verified.
+
+### K2 record (2026-11-28)
+
+The owner played the world battles and closed the checkpoint, merging F6. Nothing was implemented at it. The script's
+questions that repeat K1's were skipped by the owner; no problem with the kits in the world was reported.
+
+**Findings (owner).**
+
+1. A human joining a battle still waits the 5 s hold plus the 3 s countdown. Still pending (the opening hold's open
+   question, GDD 06), not for now.
+2. **Bug:** a circle set as scout ("Batedor") picked up a spoil and could not be sent to deliver it: with "always
+   deliver to the core" as its first rule, and on every release, it went back to exploring, as if exploring had
+   priority. Not investigated.
+3. No wanderer-born chronicle showed, although wanderers appeared. **Intended:** a team sees an event only when one of
+   its creeps takes part or it happens in its sight (GDD 08, slice A), and the birth follows that. The PLAYTEST script
+   said otherwise and is fixed; later scripts must not count on this sentence.
+
+**Closed without:** the spec §7 sweep, junction matrix and kit uses (not re-run since F4 and K1); the `frontline`
+`dodge` rule and the other K1 changes (the proposed kits follow-ups).

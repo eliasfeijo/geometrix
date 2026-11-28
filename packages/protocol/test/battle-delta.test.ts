@@ -96,4 +96,52 @@ describe("battle view deltas (junction F4)", () => {
     expect(start).toEqual(before);
     expect(after.participants[1]).toBe(start.participants[1]);
   });
+
+  test("a kit change goes out whole and alone, and the round trip rebuilds it", () => {
+    const sent = emptyBattleSent();
+    diffBattleView(sent, start);
+    const kit = {
+      ...start.participants[0]!.kit,
+      held: 7,
+      guard: true,
+      stunTicks: 4,
+      dashing: true,
+      dodgeCooldownTicks: 20,
+      skillCooldownTicks: 5,
+      charging: true,
+    };
+    const next: BattleView = {
+      ...start,
+      tick: 61,
+      participants: [{ ...participant(1, 100), kit }, participant(2, 140)],
+    };
+    const delta = wire(diffBattleView(sent, next));
+    expect(delta.participants).toEqual({ upsert: [{ id: 1, kit }] });
+    const rebuilt = applyBattleDelta(start, delta);
+    expect(rebuilt.participants[0]!.kit).toEqual(kit);
+    expect(rebuilt).toEqual(next);
+    expect(rebuilt.participants[1]).toBe(start.participants[1]);
+    expect(sentBattleView(sent)).toEqual(next);
+  });
+
+  test("the bar sends a change every tick for the holder only", () => {
+    const sent = emptyBattleSent();
+    let previous: BattleView = start;
+    diffBattleView(sent, previous);
+    for (let held = 1; held <= 3; held++) {
+      const kit = { ...previous.participants[0]!.kit, held };
+      const next: BattleView = {
+        ...previous,
+        tick: previous.tick + 1,
+        participants: [
+          { ...participant(1, 100), kit },
+          previous.participants[1]!,
+        ],
+      };
+      const delta = wire(diffBattleView(sent, next));
+      expect(delta.participants).toEqual({ upsert: [{ id: 1, kit }] });
+      previous = applyBattleDelta(previous, delta);
+      expect(previous).toEqual(next);
+    }
+  });
 });

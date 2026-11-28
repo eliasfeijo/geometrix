@@ -199,6 +199,14 @@ export function entrarCreep(
   return free.length === 0 ? null : Math.min(...free.map((c) => c.id));
 }
 
+/**
+ * Whether a battle's hold stops the predict motion too (R spec D6, D28):
+ * the pausing countdown still runs, so it does not.
+ */
+export function predictionPaused(hold: Hold | undefined): boolean {
+  return hold !== undefined && hold.state !== "pausing";
+}
+
 /** A hold as its countdown reads (R spec D6, D28); `now` in the hold's ms. */
 export function holdText(hold: Hold, now: number): string {
   const seconds =

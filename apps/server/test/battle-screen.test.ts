@@ -266,6 +266,32 @@ describe("the inputs (C-2)", () => {
     const arrow = instance.state.participants.find((p) => p.id === me)!;
     expect(arrow.intent).toMatchObject({ move: "left", attack: true });
   });
+
+  test("a dodge takes the same way, and only to the dominated participant (kits plan section 6)", () => {
+    const { host, instance } = opened();
+    dominateArrow(host);
+    const me = participant(host, ARROW);
+    const other = participant(host, BLOCK);
+    const dodge = (id: number) => ({ type: "dodge", id, dir: "up" }) as const;
+    expect(host.battleInput(ana, BATTLE, dodge(other))).toBe(
+      "notYourParticipant",
+    );
+    expect(host.battleInput(bia, BATTLE, dodge(me))).toBe("notYourParticipant");
+    expect(host.battleInput(ana, 9_999, dodge(me))).toBe("unknownBattle");
+    host.openScreen({}, { id: ana, team: 0 }, BATTLE);
+    host.tick();
+    host.realtimeTick(); // control goes to the human
+    expect(host.battleInput(ana, BATTLE, dodge(me))).toBeNull();
+    host.realtimeTick();
+    // The command reached the battle for that participant: the battle's log
+    // keeps it, though the kit is off in the test params and refuses it.
+    const logged = instance.log.commands.at(-1)!;
+    expect(logged.commands).toContainEqual({
+      type: "dodge",
+      id: me,
+      dir: "up",
+    });
+  });
 });
 
 describe("a battle played by a human to its end (spec section 7: two logs agree)", () => {
