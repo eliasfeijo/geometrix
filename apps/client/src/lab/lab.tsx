@@ -68,6 +68,7 @@ import {
   type Grade,
   type LabSession,
 } from "./session.ts";
+import { KitPanel } from "../battle/kit-panel.tsx";
 import { ReinforceForm, SetupForm } from "./setup-form.tsx";
 
 const params = LAB_PARAMS;
@@ -796,6 +797,9 @@ export function Lab() {
               </ul>
             )}
           </section>
+          {yourCreep !== undefined && (
+            <KitPanel p={yourCreep} params={params} />
+          )}
           <EventsList lines={lines} />
         </aside>
       </div>
