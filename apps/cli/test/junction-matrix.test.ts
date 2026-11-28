@@ -141,3 +141,20 @@ describe("the junction matrix (C1-2)", () => {
     expect(run(["junction", "nope"], out)).toBe(2);
   });
 });
+
+describe("--kits (kits spec H-1)", () => {
+  test("compares the two modes and counts each kit's uses", () => {
+    const result = junctionMatrix(options({ seeds: [1], kits: ["on", "off"] }));
+    expect(result.runs.map((r) => r.kits)).toEqual(["on", "off"]);
+    const [on, off] = result.runs.map((run) =>
+      [...run.records.values()].flatMap((records) =>
+        records.flatMap((r) => r.creeps.map((c) => c.uses)),
+      ),
+    );
+    expect(on!.some((uses) => (uses.fan ?? 0) > 0)).toBe(true);
+    expect(off!.every((uses) => Object.keys(uses).length === 0)).toBe(true);
+    const report = renderMatrixReport(result);
+    expect(report).toContain("kits desligados");
+    expect(report).toContain("## Usos dos kits");
+  }, 30_000);
+});

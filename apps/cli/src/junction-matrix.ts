@@ -32,6 +32,14 @@ import {
   type WorldState,
 } from "@geometrix/sim";
 import { battleSeed, battleSetup } from "@geometrix/junction";
+import {
+  countUses,
+  KITS_LABELS,
+  usesTable,
+  withKits,
+  type CreepUses,
+  type KitsMode,
+} from "./kit-uses.ts";
 import { MAX_BATTLE_SECONDS, quantile } from "./battle.ts";
 import { withParam } from "./sweep.ts";
 
@@ -76,6 +84,8 @@ export type MatrixRecord = {
   ticks: number;
   /** Cut at MAX_BATTLE_SECONDS without an end. */
   cut: boolean;
+  /** Each participant's kit uses (kits spec H-1). */
+  creeps: CreepUses[];
 };
 
 /**
@@ -154,11 +164,14 @@ export function resolveCase(
   const { setup, placed } = battleSetup(world, battle);
   victim.cargo = { materia: 0, cristal: 0 };
   const state = createBattle(setup, battleParams);
+  const uses = countUses(state);
   const maxTicks = MAX_BATTLE_SECONDS * battleParams.tick.ticksPerSecond;
   let ended: Extract<BattleEvent, { type: "ended" }> | null = null;
   const outcomes = new Map<number, string>();
   while (state.ended === null && state.tick < maxTicks) {
-    for (const event of stepBattle(state, [])) {
+    const events = stepBattle(state, []);
+    uses.add(events);
+    for (const event of events) {
       if (event.type === "died") outcomes.set(event.participant.id, "died");
       if (event.type === "escaped") {
         outcomes.set(
@@ -184,6 +197,7 @@ export function resolveCase(
     victim: fateOf(outcomes.get(idOf(victim.id)), 1, winner),
     ticks: state.tick,
     cut: state.ended === null,
+    creeps: uses.result(),
   };
 }
 
@@ -193,6 +207,8 @@ export function resolveCase(
 export type MatrixRun = {
   /** The --set value, or null without --set. */
   value: number | null;
+  /** The kit mode, when the options name one. */
+  kits?: KitsMode;
   /** The seeds' battle cells, in seed order. */
   cells: Cell[];
   records: Map<string, MatrixRecord[]>;
@@ -207,6 +223,8 @@ export type MatrixOptions = {
   seeds: number[];
   /** A sim parameter and the values to compare, or null. */
   set: { path: string; values: number[] } | null;
+  /** The kit modes to compare (plan P9). Absent: the params as they are. */
+  kits?: KitsMode[];
 };
 
 export type MatrixResult = {
@@ -222,8 +240,15 @@ export function junctionMatrix(
 ): MatrixResult {
   const start = clock();
   const values: (number | null)[] = options.set?.values ?? [null];
+  const modes: (KitsMode | undefined)[] = options.kits ?? [undefined];
   const runs: MatrixRun[] = [];
-  for (const value of values) {
+  for (const [value, kits] of values.flatMap((v) =>
+    modes.map((m) => [v, m] as const),
+  )) {
+    const battleParams =
+      kits === undefined
+        ? options.battleParams
+        : withKits(options.battleParams, kits);
     const params =
       value === null
         ? options.params
@@ -239,10 +264,10 @@ export function junctionMatrix(
       for (const c of matrixCases()) {
         records
           .get(caseKey(c))!
-          .push(resolveCase(world, cell, c, options.battleParams));
+          .push(resolveCase(world, cell, c, battleParams));
       }
     }
-    runs.push({ value, cells, records });
+    runs.push({ value, ...(kits && { kits }), cells, records });
     if (value !== null) progress(`  ${options.set!.path}=${value} done`);
   }
   return { options, runs, wallSeconds: (clock() - start) / 1000 };
@@ -323,7 +348,9 @@ function pooled(
 }
 
 function valueLabel(options: MatrixOptions, run: MatrixRun): string {
-  return run.value === null ? "params" : `${options.set!.path}=${run.value}`;
+  const value = run.value === null ? null : `${options.set!.path}=${run.value}`;
+  const kits = run.kits === undefined ? null : KITS_LABELS[run.kits];
+  return [value, kits].filter((x) => x !== null).join(", ") || "params";
 }
 
 export function renderMatrixReport(result: MatrixResult): string {
@@ -443,6 +470,21 @@ export function renderMatrixReport(result: MatrixResult): string {
       table(
         ["Agressor × vítima", ...CONDITIONS.map((c) => `Vítima ${c.label}`)],
         rows,
+      ),
+    );
+    out.push("");
+  }
+  for (const run of runs.filter((r) => r.kits === "on")) {
+    out.push(
+      run.value === null
+        ? "## Usos dos kits"
+        : `## Usos dos kits — \`${valueLabel(options, run)}\``,
+    );
+    out.push("");
+    out.push(
+      usesTable(
+        [...run.records.values()].flatMap((r) => r.map((x) => x.creeps)),
+        battleParams.tick.ticksPerSecond,
       ),
     );
     out.push("");

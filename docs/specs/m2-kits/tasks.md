@@ -119,7 +119,7 @@ Interpretations, to validate in the playtest:
 - [x] The hold and the release by decisions (P2), with tests per action on text arenas
 - [x] The lance's reach in `attack` and `meleeReach` (G-4, P13)
 - [x] The presets (D16, G-3); the wanderers' marksman with the fan
-- [ ] `geo battle sweep --kits on,off` and `geo junction matrix --kits on,off`, with each kit's uses per battle (H-1,
+- [x] `geo battle sweep --kits on,off` and `geo junction matrix --kits on,off`, with each kit's uses per battle (H-1,
       H-2, P9)
 - [ ] A first sweep and matrix read with the kits, quoted here (the square against the circle, the AI's use of each
       kit, the 3 × 3 cost)
