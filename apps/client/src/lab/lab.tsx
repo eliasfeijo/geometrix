@@ -554,6 +554,7 @@ export function Lab() {
       ? input.current.down(event, dominated)
       : input.current.up(event, dominated);
     if (result.handled) event.preventDefault();
+    if (result.dodge !== undefined) send(result.dodge);
     for (const command of result.commands) send(command);
     holdPrediction();
     if (result.cycle) cycle();
@@ -641,9 +642,10 @@ export function Lab() {
       <header class="lab-top" ref={top}>
         <h1>Laboratório de batalha</h1>
         <p class="lab-hint">
-          Setas ou WASD andam · Shift + seta vira · espaço ataca · Q larga a
-          bolsa · E cata · Tab domina o próximo · 0 solta · R reinicia · P ou
-          Esc pausa.
+          Setas ou WASD andam · Shift + seta vira · espaço ataca (segurar: a
+          habilidade do DNA) · toque duplo na direção esquiva · Q larga a bolsa
+          · E cata · Tab domina o próximo · 0 solta · R reinicia · P ou Esc
+          pausa.
         </p>
       </header>
       {/* The battle first, as wide as the page allows (plan C6); the build

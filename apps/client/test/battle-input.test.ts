@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { KeyboardInput, type KeyLike } from "../src/battle/input.ts";
+import {
+  DOUBLE_TAP_MS,
+  KeyboardInput,
+  type KeyLike,
+} from "../src/battle/input.ts";
 
 const key = (code: string, extra: Partial<KeyLike> = {}): KeyLike => ({
   code,
@@ -138,5 +142,40 @@ describe("the keyboard (spec D13, plan P4)", () => {
     expect(input.releaseAll(2)).toEqual([
       { type: "intent", id: 2, move: null, attack: false },
     ]);
+  });
+});
+
+describe("the double tap (kits spec U-1, plan P3)", () => {
+  const press = (input: KeyboardInput, code: string, at: number) => {
+    const result = input.down(key(code, { timeStamp: at }), 1);
+    input.up(key(code), 1);
+    return result;
+  };
+
+  test("a direction pressed again within the window dodges that way", () => {
+    const input = new KeyboardInput();
+    const first = press(input, "ArrowLeft", 1000);
+    expect(first.dodge).toBeUndefined();
+    expect(first.commands).toEqual([
+      { type: "intent", id: 1, move: "left", attack: false },
+    ]);
+    const second = press(input, "KeyA", 1000 + DOUBLE_TAP_MS);
+    expect(second.dodge).toEqual({ type: "dodge", id: 1, dir: "left" });
+  });
+
+  test("a late press or another direction does not", () => {
+    const input = new KeyboardInput();
+    press(input, "ArrowUp", 0);
+    expect(press(input, "ArrowUp", DOUBLE_TAP_MS + 1).dodge).toBeUndefined();
+    expect(press(input, "ArrowDown", DOUBLE_TAP_MS + 2).dodge).toBeUndefined();
+  });
+
+  test("a third press does not dodge again; Shift only turns", () => {
+    const input = new KeyboardInput();
+    press(input, "KeyD", 0);
+    expect(press(input, "KeyD", 100).dodge).toBeDefined();
+    expect(press(input, "KeyD", 200).dodge).toBeUndefined();
+    const turn = key("KeyD", { shiftKey: true, timeStamp: 250 });
+    expect(input.down(turn, 1).dodge).toBeUndefined();
   });
 });

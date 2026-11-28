@@ -169,7 +169,7 @@ Interpretations, to validate in the playtest:
 
 ## F5 — The lab
 
-- [ ] `input.ts`: the hold and its release, the double tap sending the dodge, the first tap still walking (U-1, P3)
+- [x] `input.ts`: the hold and its release, the double tap sending the dodge, the first tap still walking (U-1, P3)
 - [ ] The drawing: the bar, the charge, the guard, the stun, the dash (U-2); the kits' events in the list
 - [ ] `kit-panel.tsx`: the dominated creep's bar and cooldowns
 - [ ] The kit switches in the setup form, kept in the exported log (U-3, P10); a lab log with kits in `battle verify`
