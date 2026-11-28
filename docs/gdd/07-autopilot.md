@@ -136,6 +136,10 @@
 - Where does the autopilot live: per creep, per group of creeps, or per player?
 - Is the allowed complexity (number of rules, script CPU) a progression mechanic?
 - What is the difference between a client macro (only while online) and the autopilot (on the server)?
+- **Tuning the bot** (owner, R's checkpoint C3, 2026-11-28): "já sabemos que o bot difícil e normal precisam ser
+  ajustados de qualquer jeito". Observed: in about 31 real minutes the hard bot never attacked, and its help and
+  defense came only after the battle, without preparing while the player gathered creeps nearby. Easy is compared by a
+  human only after hard is really hard and normal hard enough. When and how it is tuned is not planned yet.
 - **A deposit remembered as empty** (encounter F3 checkpoint, 2026-11-17): the autopilot only picks a deposit with a
   remembered amount above zero, and a depleted deposit out of sight regenerates without the team knowing. On seed 42,
   3 days, the harmed team delivers 20–25% less matéria. The owner left it for a balancing round; not in slice R

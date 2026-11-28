@@ -330,6 +330,11 @@ apps/client/src/
 - **F6-2** The right-click menu on an ally offers "Seguir" and also the order the click would give on that cell
   (D8).
 
+**At checkpoint C3** (owner, 2026-11-28):
+
+- **C3-1** The ×N is **×8** (the default params); ×6 and ×12 were not played.
+- **C3-2** Road segments stay at 10 matéria (provisional).
+
 ## 13. Implementation order
 
 | Phase | Content | Checkpoint |

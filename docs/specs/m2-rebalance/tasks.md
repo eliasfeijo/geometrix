@@ -662,6 +662,15 @@ difícil estiver realmente difícil e o normal estiver difícil o suficiente par
 easy, que provavelmente é um normal nerfado atualmente". **Finding: the hard and normal bots need tuning**; the three
 levels are compared by a human only after that.
 
+**The ×N and the battle's length** (2026-11-28): the owner closes **×8** ("Fecha x8"); R5 is not played. "A batalha
+está com duração ok, e quando os skills entrarem isso vai mudar de qualquer jeito". GDD 06's open question (battles
+without a human at ×N, the opening hold's purpose) stays open.
+
+- **The battle screen's "soltar"** releases the domination, and the owner read it as dropping the bag: with a loaded
+  triangle against a wanderer, they clicked it after the countdown, the creep was released, and the battle ran on the
+  world clock and ended in 1 second. In battle the drop has no button, only **Q** (the screen's help line); the
+  world's panel calls the release "Liberar".
+
 ## F8 — The final balance pass (after K's merge)
 
 - [ ] The §7 sweeps again with the kits; the numbers that move
