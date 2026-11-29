@@ -154,6 +154,24 @@
   - **the square shall catch the circle** with a dash into a charge, its everyday play against whoever flees;
   - **the triangle's role gets its own design round** before the friends' playtest;
   - the `frontline` preset gets a dodge rule; the guard's low use by the AI is accepted until that round.
+- **The triangle as an arcane duelist** (owner, design round 2026-11-28; recommendations accepted 2026-11-29; [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) §2.1 and §8.1; numbers provisional, in the params):
+  - the triangle is a demanding, high-skill DNA: a defensive fighter who turns precise defense into a powerful offense;
+  - **the telegraph:** an eligible melee attack shows its wind-up before it resolves, with its direction and its impact,
+    so the parry is readable (for now, the triangle's own basic melee attack);
+  - **the parry:** a quick Space tap in a short window before a frontal attack (the triangle faces it) prevents the hit;
+    holding Space is still the guard. A **perfect parry**, inside a narrower window, has its own immediate visual cue
+    and no extra reward for now;
+  - **the riposte** is manual: a successful parry opens a short window for a second tap. The melee riposte is a
+    high-damage counterattack; the projectile riposte captures the original shot and sends it back toward its source,
+    with the shot's properties and its own multipliers;
+  - **the shadow step:** a successful basic hit or riposte opens a short window in which the dodge toward the target
+    places the triangle behind it, facing it. It is not a free move: if the rear cell is blocked, the dodge is a normal
+    one, and it gives no invulnerability;
+  - **▲ the global backstab:** an attack from behind (the target's rear, relative to its facing) deals **2× damage**,
+    for every DNA, not only the triangle. The facing that counts is the one at the hit. It is positional and
+    deterministic, not the random critical of the open questions below;
+  - the sequence parry → riposte → shadow step → backstab is an intended high-skill combo that may be lethal in a 1v1.
+    It is not guaranteed: its numbers are validated in the lab.
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).
@@ -240,4 +258,6 @@ sequenceDiagram
   that without the hold. Today the hold and its alert reach only the teams with a side in the battle. For a design
   round with the rebalance; R's D6 stays as it is meanwhile.
 - How movement is drawn in the game (the four lab options). After PLAYTEST group 7.
-- **Critical hits?** (owner, 2026-11-18): a hit that sometimes deals more damage. With stats and skills; not in M2.
+- **Critical hits?** (owner, 2026-11-18): a hit that sometimes deals more damage. With stats and skills; not in M2. The
+  positional 2× backstab of the arcane duelist (decided above) is not this question: it is deterministic and comes from
+  the facing, so this question stays open for random critical hits.
