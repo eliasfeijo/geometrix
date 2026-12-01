@@ -87,6 +87,9 @@ number in §3 and §6, which the lab validates and may change).
 | R22 | The Shadow Step as a teleport (AD2 C2-p, 2026-12-01) | A **contextual teleport**, not a dash: no distance limit and no check of what lies between. Any qualifying damage that takes HP off a surviving target opens it (any damage the triangle deals: the basic blow, the Riposte, the guard's reflection; owner, AD2-D), with the approved conditions (the switch, the dodge ready when the damage resolves, the target alive, the opportunity live). At execution the target's current cell and facing count; the double tap counts when it points roughly towards the target (AD2-D); the cell right behind it first; if taken, the target's sides, the triangle facing the target (AD2-D); never off the arena, onto rock or onto a creep, never a far-away cell; with no valid cell, a normal dodge (AD2-D). It still spends the dodge's cooldown, gives no invulnerability and creates no `kit.dash`. Replaces B-33's range and B-35's path; F4b |
 | R23 | Root after the Shadow Step (AD2, 2026-12-01; **hypothesis**) | After the teleport, the target is rooted briefly so the Shadow Step → backstab window holds: it cannot change cell but can turn at once with the direction keys (no Shift); attacks, the guard and the dodge are not blocked; not a stun; the target only. Tests start at 2–3 ticks (100–150 ms), validated against humans and with latency before the value closes. Turning to face the triangle stays a defense against the backstab. The rooted target may still dodge out (the owner's leaning, AD2-D; to validate at AD3). F4b. **AD2b** (owner, 2026-12-01): 150 ms kept, provisional until AD3 (no difference felt against 100 ms); the side landing kept |
 | R24 | Simultaneous impacts (AD2, 2026-12-01) | Impacts in the same tick are **simultaneous**, never ordered by the lowest id: every impact of the tick is determined from one consistent state before any effect is applied, then all are applied, and a death or change from one never stops another already determined (two creeps with 10 HP dealing 10 to each other both die; an attacker that dies in the tick still lands its determined blow). Explicit deterministic rules stay for effects that are not naturally simultaneous (stun, incompatible states); network arrival order is never a criterion; a residual technical tie-break only for that conflict, never to give one attacker damage priority. Distinct from R19 (input order). Replaces F2's interpretation 7 |
+| R25 | The square's straight charge (owner, F5's opening, 2026-12-01) | Replaces R18 and revises K's charge. The charge is a **straight, accelerating run with no time limit** (§5.11): the course is locked, other direction keys are ignored, and releasing the direction or Space, or bumping into anything that is not an enemy, ends it with **no blow** and the attack's cooldown. A frontal collision with an enemy strikes, at any moment of the run. Standing and holding Space, then releasing, still gives the released charged strike. It speeds up from 3 to 6 cells/s in 1 s (provisional), above the circle's 5. Built in F5 behind `kits.strike.straight`, off in the world; the world gets it in F6 with the rest of the slice, as AD3 approves |
+| R26 | The AI's charge (owner, F5's opening and AD3, 2026-12-01; GDD 07) | The AI starts a charge only when its target is **hard to escape**: on a straight clear line at least `gambits.chargeMinCells` away, and winding up a blow, holding a raised guard, stunned, rooted, moving away along that line, or with no free cell to either side (the guard, stun and root added at AD3). It **cancels it intelligently**, by its difficulty, when no enemy is on the line ahead and none is likely to walk into it (B-60) |
+| R27 | AD3 (owner, lab, 2026-12-01) | **The square's wind-up is on** (`dna.square.windupMs` 450; the world turns it on in F6): without a reaction window the triangle's Parry is impossible (the owner's reading since AD1). **The Shadow Step's root stays 150 ms**: its purpose is a window in which a triangle, human or AI, can try the backstab with the target not moving in the same tick, and it works; the rooted target is not required to be able to dodge out (a double tap does not fit in 150 ms); the combo works at 100 and 200 ms of RTT and rarely at 300, where the triangle's combos are hard in general. The AI's straight charge (R26) also starts against a target that holds a raised guard, is stunned or is rooted. **The triangle's strength is not judged yet:** the owner played ▲ against ■ and ■ against ▲ (balanced both ways, "o triângulo é cheio de maldades") and finds it ok for now; ▲ against ●, 3 × 3, 3 × 3 × 3 and the friends' playtest (P) are still to judge. The AI's Parry rate (hard 99%) needs no cap yet: the owner found the AI ▲ fun and fair |
 
 ## 3. Items and their status
 
@@ -319,6 +322,36 @@ Format: *When [trigger], the system shall [response].* "(Fn)" is the phase that 
 - **B-56** A new frame field bumps `PROTOCOL_VERSION`.
 - **B-57** No new rule consumes the battle RNG, except an AI cap if F5 adds one. New state is JSON only.
 
+### 5.11 The square's straight charge (F5, R25, R26)
+
+With `kits.strike.straight` 1; with 0 the charge is K's.
+
+- **B-58** The charge starts when the square, holding Space past the tap window with the bar filling, means to walk.
+  Its direction is locked then. Before the tap window is over, a release is still a tap.
+- **B-58a** While it runs, the square steps and faces the locked direction: another direction key does not turn it,
+  `face` is refused, and no attack goes out.
+- **B-58b** Its speed grows with the ticks run, from the walking speed to `straightSpeedPermille` of it after
+  `straightRampMs`, and stays there: no time limit (`chargeMaxMs` is not read). The load's brake applies on top.
+- **B-58c** An enemy in the cell it steps into is struck by the collision, as today (the bar's damage and stun, the
+  guard rules, the backstab from behind).
+- **B-58d** The charge ends with **no blow** when Space or the walking direction is released, when the step is blocked by
+  anything but an enemy (rock, an ally, the edge of the grid), or by a stun or a root. Ending so starts the attack's
+  cooldown; the bar goes to 0 and fills again, on the same press, once the cooldown is over. A dodge cancels it as
+  today (no attack cooldown; the hold starts over).
+- **B-59** The AI starts a charge only at a target that is hard to escape (R26).
+- **B-60** While charging, with no enemy on the clear line ahead, the AI releases Space: **easy** never does (it runs
+  until it bumps), **normal** does at once, **hard** keeps running while an enemy that is not facing the square, or is
+  winding up, stands beside a cell of the line ahead.
+
+**Interpretations (agent, to validate at AD3):**
+
+1. A stun or a root ends the charge with the attack's cooldown; a dodge ends it without (B-58d).
+2. The course locks only after the tap window (B-58).
+3. The split of the cancel by difficulty (B-60).
+4. "Moving away along the line" (R26) means the target faces along the line, away from the square.
+5. The numbers, 3 → 6 cells/s in 1 s and `chargeMinCells` 3, are provisional.
+6. A guarding, stunned or rooted target counts as hard to escape because it cannot walk (AD3); a target that merely stands still in the open does not (asked at AD3, no answer: left out).
+
 ## 6. Parameters
 
 Hypotheses, not balance. Names follow the schema's layout (`dna.<d>`, `kits.<ability>` with `enabled`, top-level
@@ -340,7 +373,11 @@ blocks for global rules).
 | `kits.shadowStep.windowMs` | 1000 | 20 ticks |
 | `kits.shadowStep.rangeCells` | 2 | Removed in F4b (R22: no distance limit) |
 | `kits.shadowStep.strikeWindowMs` | 1000 | The instant blow after a step (R17); 0 leaves the press as it is |
-| `kits.shadowStep.rootMs` | 150 | R23, a hypothesis (F4b); AD2b: 150 kept, provisional until AD3 |
+| `kits.shadowStep.rootMs` | 150 | R23 (F4b); AD2b: 150 kept; AD3: 150 stays (R27) |
+| `kits.strike.straight` | 0 | R25: the straight charge (off: K's charge) |
+| `kits.strike.straightSpeedPermille` | 2000 | The top speed, of the walking speed (■ 3 → 6 cells/s) |
+| `kits.strike.straightRampMs` | 1000 | The run it takes to reach it |
+| `gambits.chargeMinCells` | 3 | The nearest the AI starts a straight charge from |
 | `backstab.enabled` | 0 | Its own switch, measured alone and combined |
 | `backstab.damagePermille` | 2000 | |
 

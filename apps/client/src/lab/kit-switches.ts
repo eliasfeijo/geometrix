@@ -8,7 +8,8 @@
 // its shot until F6) and the melee wind-up of the square and the triangle,
 // for checkpoint AD1. The Riposte (F3), which needs the Parry. The Shadow
 // Step (F4), which needs the dodge, and the backstab, a global rule with a
-// box of its own, for checkpoint AD2.
+// box of its own, for checkpoint AD2. The square's straight charge (F5, spec
+// R25), for checkpoint AD3.
 //
 // The lance is deprecated (arcane duelist spec R20): its box stays, but "all
 // on" leaves it off, and the matchup only names it when it is on.
@@ -28,6 +29,7 @@ export const KIT_SWITCHES = [
   "backstab",
   "blockMelee",
   "triangleMelee",
+  "straightCharge",
 ] as const;
 export type KitSwitch = (typeof KIT_SWITCHES)[number];
 
@@ -65,6 +67,7 @@ export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
   backstab: "golpe pelas costas",
   blockMelee: "guarda bloqueia corpo a corpo ▲",
   triangleMelee: "▲ corpo a corpo",
+  straightCharge: "investida reta ■",
 };
 
 /** The wind-ups the form offers, in ms: multiples of the 50 ms tick. */
@@ -107,6 +110,7 @@ export function allKits(on: boolean): KitSwitches {
     backstab: on,
     blockMelee: on,
     triangleMelee: on,
+    straightCharge: on,
   };
 }
 
@@ -139,7 +143,11 @@ export function switchedParams(
     kits: {
       ...kits,
       dodge: { ...kits.dodge, enabled: enabled("dodge") },
-      strike: { ...kits.strike, enabled: enabled("strike") },
+      strike: {
+        ...kits.strike,
+        enabled: enabled("strike"),
+        straight: enabled("straightCharge"),
+      },
       guard: {
         ...kits.guard,
         enabled: enabled("guard"),

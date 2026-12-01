@@ -508,21 +508,134 @@ the lance off), ▲ dominated × the AI ■ "linha de frente", normal.
 
 ## F5 — AI and measurements
 
-- [ ] Gambits and presets (plan §6, spec §5.9): `parry` above attacking, `riposte`, `shadowStep`; wind-up cells in
+- [x] Gambits and presets (plan §6, spec §5.9): `parry` above attacking, `riposte`, `shadowStep`; wind-up cells in
       `dangerCells` for every DNA.
-- [ ] The square's opening charge (owner, 2026-12-01; AD1, GDD 07): the AI's square no longer always charges at the
-      start of a fight; it uses the charge "de forma mais inteligente".
-- [ ] The square's charge holds its course (owner, AD1 and AD2, spec R18, GDD 06): its direction locked during the
-      charge; stopping or turning ends it and resets the charged strike.
-- [ ] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).
-- [ ] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
-- [ ] Sweeps and matrix: the triangle melee vs the shot; `--set dna.square.windupMs=0,450`; backstab alone and
+- [x] The square's straight charge (owner, AD1, AD2 and F5's opening; spec R25, §5.11), behind
+      `kits.strike.straight`: course locked, accelerating with no limit, ending with no blow and the cooldown.
+- [x] The AI's straight charge (spec R26, B-59, B-60): only at a target hard to escape; cancelled by difficulty.
+- [x] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).
+- [x] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
+- [x] Sweeps and matrix: the triangle melee vs the shot; `--set dna.square.windupMs=0,450`; backstab alone and
       combined; fleeing battles; against K's F4 record and K1's measures.
-- [ ] Tick cost and the frame's size against the existing targets.
-- [ ] Tests: the AI never presses before a threat's window; it ripostes and steps when valid; its decisions read only
+- [x] Tick cost and the frame's size against the existing targets.
+- [x] Tests: the AI never presses before a threat's window; it ripostes and steps when valid; its decisions read only
       the view.
 
-**AD3** (owner): the AI's use; **the square's wind-up on or off** (R2); the square's opening
+**F5 record (2026-12-01).** `npm run check` green, `geo battle verify` deterministic, the kits-off and "K+ off"
+fixtures unchanged (the sample leaves the new duelist group out). `BATTLE_VERSION` 12 (the kit gained `chargeDir`); the
+battle's fixed hash, `fixtures/lab-battle.json` and the junction's 6 h world hash moved with the new state field and
+the params' text only. Everything new is off in `params/battle.json`.
+
+Sweeps (10,400 battles each, 1–100 seeds, `--kits params` on variant files in the lane's scratch space; the AI's
+triangle is the `skirmisher` preset, the square `frontline`; "melee" = the triangle's melee basic, ■ wind-up 450 ms, ▲
+250 ms, the guard blocks melee; K+ = Parry, Riposte, Shadow Step and backstab on):
+
+| Variant | ■×▲ (A wins) | ■×● | ▲×● | 3×3 median / cost per 2,400 ticks |
+|---|---|---|---|---|
+| kits off | 48–52% | 0% | 49–87% | 38.5 s / 44.5 ms |
+| the world today (K on, K+ off) | 99–100% | 3–5% | 9–30% | 34.5 s / 45.3 ms |
+| K+ on, shot triangle, no wind-ups | 100% | 6–12% | 85–95% | 26.3 s / 51.7 ms |
+| melee, K+ on, ■ wind-up 450 | 0–2% | 0–1% | 60–77% | 30.9 s / 50.5 ms |
+| the same, ■ wind-up off (R2) | 100% | 6–12% | 60–77% | 30.3 s / 53.0 ms |
+| the same, backstab off | 1–2% | 0–1% | 57–74% | 33.6 s / 51.0 ms |
+| the same, backstab alone | 24–34% | 0–1% | 0–4% | 42.9 s / 43.8 ms |
+| melee K+ + straight charge, ■ wind-up 450 | 0–2% | 94–99% | 60–77% | 29.0 s / 50.8 ms |
+| the same, ■ wind-up off | 100% | 95–99% | 60–77% | 28.9 s / 54.9 ms |
+
+- **Parry rate per difficulty** (`duelist` group: a triangle of each difficulty against a normal ■, melee K+, wind-up
+  450): of the ■'s wind-ups that reached the impact the AI triangle parried **easy 24–25%, normal 67–68%, hard 99%**,
+  0 presses burned; Perfect parries are 16% of the hard AI's parries (80 of 481: the window is 4 ticks, Perfect 2, and
+  its decisions fall anywhere in it). The ▲ wins 100% at normal and hard, 12–14% at easy. **The hard AI parries nearly
+  everything**, so spec B-52's cap is proposed to the owner at AD3 (`ai.<level>.parryPermille`, RNG), not added. A first
+  version parried 20% at hard: a trace showed it pressing in the window and then dodging or stepping out of the line
+  before the impact, wasting the live attempt; the AI now holds its cell until the blow lands (6f4a7c8).
+- **The square's wind-up (R2), the data for AD3:** with it on, the K+ ▲ AI beats the ■ AI 98–100% in every arena; with
+  it off the ■ beats the ▲ AI 100% (nothing to parry: the AI triangle's own wind-up and the Parry are all it has), and
+  the ■ AI reads the same either way against the ●.
+- **The backstab:** alone (no Parry, Riposte or step) it moves ■×▲ from 48–52% to 24–34% for the ■ (the ▲ AI gets
+  behind more than the ■) and kills the shot-less melee ▲ against the ● (0–4%); combined it changes ▲×● by about 3–6
+  points. In the junction matrix's **fleeing battles the victim still escapes 99% (empty) and 88% (full)** with the
+  backstab on: it does not make a retreat lethal.
+- **The straight charge** (the AI of R26): ■×● goes from 0–1% to **94–99%** (the ■ catches the circle: K1's change 3,
+  with no dodge rule yet), ■×▲ stays 0–2%; 0.14 charges per ■ per battle end with no blow (19% of battles over 10 s),
+  0.47 start. The world's charge is unchanged while `kits.strike.straight` is 0.
+- **What the AI uses** (the uses table, melee K+ with the straight charge): per ▲ per battle 2.87 Parries (1.31 Perfect,
+  0.08 early), 2.82 Ripostes, 1.23 Shadow Steps, 0.85 backstabs; per ■ 0.24 backstabs; per ● 1.05 (it is a K+ rule for
+  every DNA). A hard ▲ uses 176–200 Shadow Steps per 100 battles of the duelist group.
+- **Cost:** the 3 × 3 per 2,400 ticks is **50.5–51.7 ms with K+ on (target 50)**, 53–55 ms with the ■'s wind-up off
+  (more fights, longer holds), against 44.5 ms with the kits off and 45.3 ms with today's world. The other sweeps'
+  readings on this machine vary about ±2 ms; the K+ on rows sit above the target, to look at in F6.
+- **Frames** (`geo net --seed 42 --days 3`, 79 battles, one watcher): worst battle **17,145 B/s** (target 16,384),
+  mean 9,834 B/s, against `main`'s **16,498** and 9,504 on the same run: `main` already misses the target. The new view
+  fields cost +3.5% on the mean and +3.9% on the worst; a first version, with an empty `attempts` array and a `points`
+  field on every shot, cost +13.6% and +16%, and sent every kit every tick: an array in a kit breaks the delta's value
+  comparison (the protocol's `delta.ts` compares a kit's members by `!==`), so the kit's `attempts` is a string and,
+  like `chargeDir`, left out when empty; a shot's view carries `entryTick` and `entryPoints` (they change only when
+  it enters a cell) instead of its points. The diff property holds (0 mismatches in 115,200 checks).
+- **Junction matrix** (3,600 battles per variant): the melee K+ variant gives 49% / 57% aggressor wins against an empty
+  and a full victim that fights; see the fleeing numbers above.
+
+What F6 onwards needs to know:
+- `duelist-actions.ts` (`packages/battle/src`): `parry`, `riposte`, `shadowStep` and the straight charge's rules
+  (`runStraightCharge`, `hardToEscape`, `keepsRunning`); `actions.ts` dispatches them. `Action` gained `parry`,
+  `riposte`, `shadowStep` (`gambits.ts`; the lab's labels; the world's rules editor does not offer battle actions).
+  `PRESETS.skirmisher` is 8 rules, `maxRules`: flee, riposte, parry, guard, dodge, shadowStep, keepDistance, attack.
+- The view: `ViewProjectile` gained `cellsPerSecond`, `entryTick`, `entryPoints`, `fan`, `riposted`; `ViewKit` gained
+  optional `chargeDir` and `attempts`; `PROTOCOL_VERSION` is untouched (the frame carries the view by value: F6 bumps it
+  with the rest). `projectileEntry` and `seenImpact` (`parry.ts`) give the shot's impact tick from the view, equal to
+  `projectileImpact` on the state (tested for three speeds and every progress).
+- `kits.ts` `endCharge`, `chargePermille(params, kit)`, `straightCharge`; the event `chargeEnded` (`reason` release,
+  bump, stun, root); the lab's switch "investida reta ■" (on in "all on"). `withKits` also forces the Parry, the
+  Riposte, the Shadow Step and the backstab, and `--kits params` leaves the params' switches (a variant file isolates
+  one); the sweep has a `duelist` group and a table for it, the uses table the duelist's rows (left out where nothing
+  happened, so a K+ off report keeps its old rows).
+
+Interpretations in the code, to validate at AD3:
+1. Against a **wind-up** the Parry action waits, facing it, with no tap, until the window opens; against a **shot** it
+   acts only inside the window and leaves the guard and the other rules before it.
+2. With a live attempt on a threat that has not landed, the AI **holds its cell** (stands still): no step, dodge or tap.
+   A burned attempt is never made by the AI, so nothing is left to hold for.
+3. One `riposte` action covers the melee Riposte, the projectile Riposte and the instant blow after a step (any enemy
+   in front within the basic's reach); a target in reach but not in front is faced first.
+4. The `shadowStep` action sits after `dodge` in the preset (that is the weighing against keeping the dodge) and
+   double taps along the axis on which the target is farther (an even split is drawn).
+5. A wind-up's cells are in `dangerCells` for every DNA, so a ●, a carrier or a ▲ without the Parry dodge it; the
+   `frontline` preset has no dodge rule (R F8a), so the ■ does not react.
+6. The AI starts the straight charge only on a clear line to its chosen target with nobody (ally included) between,
+   and hard to escape: winding up, facing along the line, or no free cell on either side; once running it keeps going
+   while an enemy is on the line and cancels (Space up) by its difficulty (B-60). "Distracted" is: winding up, or not
+   looking back along the line. An unlocked hold that the AI lets go within the tap window fires a tap.
+7. The straight charge: the course locks when the hold passes the tap window with a direction held; a key for another
+   direction is ignored; letting go of every direction, a stun or a root ends it; a bump is a step blocked by anything
+   that is not an enemy; ending costs the attack's cooldown (one tick longer when stage 3a ends it, so the cooldown
+   counts as stage 3b's); a dodge cancels it with no attack cooldown (as K's rule). The speed ramps with the ticks run,
+   not with the bar.
+8. `kits.strike.straight` is not forced by `--kits`; the lab's "all on" turns it on.
+
+**AD3 record (owner, lab, 2026-12-01).** Played in the lab (RTT 0 unless said, `pedras`/`corredor`, all kits and the
+straight charge on, ■ 450 ms, ▲ 250 ms, root 150 ms, the lance off).
+- **Group 1, the straight charge as ■** (you ■ × AI ● and AI ▲; then ▲ × the AI ■): the first full run killed the ● from
+  behind in one blow ("engraçado e faz sentido": before, the circle won 100% against the square); the speed, the
+  ignored arrows, releasing Space or the direction and bumping into rock all **ok**, the cooldown **fair**. The AI ■ did
+  not charge in the fights where the owner did not walk away along its facing, and cancelled correctly when the owner
+  left the line. **The owner asked** for more charges, e.g. against a raised guard: the AI now also charges a target
+  that holds a guard, is stunned or rooted (66d4e88; spec R26 and R27).
+- **Group 2:** the AI ■ charged the guard (the owner: "isso deveria ser óbvio pelos seus próprios testes"). The AI ▲ at
+  hard against the owner's ■ (450 ms): Parry, Riposte and Shadow Step seen, **fair, "bem divertido"**, and ■ and ▲
+  both stayed balanced in the owner's games, the ■ keeping its chance with the charge, the stun and the HP. The ■'s
+  wind-up played off was **not needed** (asked by mistake: the owner had answered at AD1 and the sweep already showed
+  100%); **decided on**.
+- **Group 3:** the backstab behind a guard and the ▲'s strength: the owner finds it **ok for now**, and holds that
+  bot × bot numbers (97% of ▲ × ▲ deaths end with a backstab, 21% of hits are backstabs; the AI never guards in
+  melee) do not prove it too strong: it must be judged playing ▲ against each DNA and the reverse (the circle is
+  missing), 3 × 3, 3 × 3 × 3 and the friends' playtest. **B**, the root against dodging: 150 ms is too short to
+  dodge out of, and that is fine; what matters is a window for the backstab, and it works. **C**, latency: the combo
+  and the COSTAS work at RTT 100 and 200 ms, at 300 rarely, and ▲'s combos are hard from 300 ms in general.
+- **Decided** (owner): the square's wind-up **on**; the root **150 ms**; no Parry cap yet; the hard AI ▲ stays. **Left
+  open** (P): the triangle's strength against the circle, in teams and with humans. **Not answered:** whether a
+  standing target in the open counts as hard to escape for the AI's charge (left out, spec interpretation 6).
+
+**AD3** (done, record above): the AI's use; **the square's wind-up on or off** (R2); the square's opening
 charge as tuned (GDD 07); the numbers that go to F6. From AD2b: the root's value (150 ms provisional) against the hard
 AI and with latency; a rooted target dodging out (the owner as the target); the backstab after a teleport behind a
 guard, too strong in play or not; the triangle losing to the square's stun when the combo does not fit.

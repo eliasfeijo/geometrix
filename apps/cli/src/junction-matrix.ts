@@ -474,7 +474,9 @@ export function renderMatrixReport(result: MatrixResult): string {
     );
     out.push("");
   }
-  for (const run of runs.filter((r) => r.kits === "on")) {
+  for (const run of runs.filter(
+    (r) => r.kits === "on" || r.kits === "params",
+  )) {
     out.push(
       run.value === null
         ? "## Usos dos kits"

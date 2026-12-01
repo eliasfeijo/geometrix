@@ -43,7 +43,15 @@ export function chargeMaxTicks(params: BattleParams): number {
   return msToTicks(params, params.kits.strike.chargeMaxMs);
 }
 
-/** Whether a walking step of `participant` charges (spec SQ-3). */
+/** Whether the square's charge is the straight one (arcane duelist R25). */
+export function straightCharge(params: BattleParams): boolean {
+  return params.kits.strike.straight === 1;
+}
+
+/**
+ * Whether a walking step of `participant` charges (spec SQ-3). The straight
+ * charge has no time limit (arcane duelist B-58b).
+ */
 export function canCharge(
   params: BattleParams,
   participant: Participant,
@@ -53,17 +61,54 @@ export function canCharge(
     skill === "strike" &&
     skillEnabled(params, skill) &&
     held > 0 &&
-    charged < chargeMaxTicks(params)
+    (straightCharge(params) || charged < chargeMaxTicks(params))
   );
 }
 
 /**
  * The charge's speed, in per mille (spec SQ-3): from none with an empty bar to
- * the params' maximum with a full one.
+ * the params' maximum with a full one. The straight charge speeds up with the
+ * ticks run instead (arcane duelist B-58b).
  */
-export function chargePermille(params: BattleParams, held: number): number {
-  const { chargeSpeedPermille } = params.kits.strike;
-  return byBar(1000, chargeSpeedPermille, held, barTicks(params, "strike"));
+export function chargePermille(
+  params: BattleParams,
+  kit: { held: number; charged: number },
+): number {
+  const { strike } = params.kits;
+  if (straightCharge(params)) {
+    const ramp = msToTicks(params, strike.straightRampMs);
+    return byBar(1000, strike.straightSpeedPermille, kit.charged, ramp);
+  }
+  const bar = barTicks(params, "strike");
+  return byBar(1000, strike.chargeSpeedPermille, kit.held, bar);
+}
+
+/**
+ * A straight charge ends with no blow (arcane duelist B-58d): the attack's
+ * cooldown starts, and the bar fills again once it is over. Before stage 3b
+ * counts a tick down, `early` adds that tick back.
+ */
+export function endCharge(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  reason: "release" | "bump" | "stun" | "root",
+  early = false,
+): void {
+  const { kit } = participant;
+  if (kit.chargeDir === null) return;
+  kit.chargeDir = null;
+  kit.held = 0;
+  kit.charged = 0;
+  kit.spent = true;
+  const { cooldownMs } = state.params.dna[participant.dna];
+  participant.cooldownTicks =
+    msToTicks(state.params, cooldownMs) + (early ? 1 : 0);
+  emit(log, {
+    type: "chargeEnded",
+    participant: participantRef(participant),
+    reason,
+  });
 }
 
 /**
@@ -172,6 +217,7 @@ export function resetHold(
   participant.kit.pressed = 0;
   participant.kit.held = 0;
   participant.kit.charged = 0;
+  participant.kit.chargeDir = null;
   participant.kit.spent = false;
   participant.kit.parryPress = false;
   participant.kit.letGo = false;
@@ -257,6 +303,7 @@ export function startDodgeCooldown(
   kit.dodgeCooldownTicks = Math.floor((base * stretch) / 1000);
   kit.held = 0;
   kit.charged = 0;
+  kit.chargeDir = null;
   dropGuard(state, log, participant);
 }
 
@@ -300,6 +347,8 @@ function letGoOf(
 ): boolean {
   const { kit, intent } = participant;
   let tapped = false;
+  // Space up on a running straight charge ends it with no blow (B-58d).
+  endCharge(state, log, participant, "release", true);
   if (!kit.spent) {
     if (kit.pressed <= tapTicks || kit.held === 0) {
       tapped = !kit.parryPress;

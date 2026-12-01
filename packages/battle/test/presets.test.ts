@@ -52,7 +52,16 @@ describe("presets (spec D15, G-3)", () => {
     expect(PRESET_IDS.map(actions)).toEqual([
       ["protect", "charge", "attack"],
       ["flee", "dodge", "fan", "keepDistance", "attack"],
-      ["flee", "guard", "dodge", "keepDistance", "attack"],
+      [
+        "flee",
+        "riposte",
+        "parry",
+        "guard",
+        "dodge",
+        "shadowStep",
+        "keepDistance",
+        "attack",
+      ],
       ["drop", "dodge", "flee"],
     ]);
     expect(presetGambits("carrier")[1]!.then).toEqual({

@@ -10,7 +10,7 @@ import type { RngState } from "./rng.ts";
  * Bumped when the same log starts giving another result (plan section 11).
  * Snapshots and logs of another version are refused.
  */
-export const BATTLE_VERSION = 11;
+export const BATTLE_VERSION = 12;
 
 export type Carry = { materia: number; cristal: number };
 
@@ -104,6 +104,11 @@ export type Kit = {
   held: number;
   /** The square: ticks walked while holding (the charge's limit). */
   charged: number;
+  /**
+   * The locked course of a straight charge running (arcane duelist spec R25),
+   * or null.
+   */
+  chargeDir: Dir | null;
   /**
    * The charge's collision used the hold up: until the bar fills again, a
    * release does nothing.

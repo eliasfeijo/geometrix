@@ -147,6 +147,15 @@ export type BattleEventBody =
       dir: Dir;
     }
   | {
+      /**
+       * A straight charge of `participant` ending with no blow (arcane
+       * duelist B-58d): let go, bumped, stunned or rooted.
+       */
+      type: "chargeEnded";
+      participant: ParticipantRef;
+      reason: "release" | "bump" | "stun" | "root";
+    }
+  | {
       /** The guard going up or coming down (kits spec D18). */
       type: "guard";
       participant: ParticipantRef;

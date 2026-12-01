@@ -79,7 +79,12 @@ const SIDES: Record<Dir, readonly [Dir, Dir]> = {
  * Whether a dodge towards `dir` from `from` brings it nearer `to` on that
  * axis: "roughly towards the target" (R22, AD2-D).
  */
-function towards(arena: Arena, from: number, to: number, dir: Dir): boolean {
+export function facesTowards(
+  arena: Arena,
+  from: number,
+  to: number,
+  dir: Dir,
+): boolean {
   const dx = cellX(arena, to) - cellX(arena, from);
   const dy = cellY(arena, to) - cellY(arena, from);
   switch (dir) {
@@ -154,7 +159,8 @@ export function shadowStepCell(
   if (opportunity.expiresTick <= state.tick) return null;
   const target = findParticipant(state, opportunity.target);
   if (target === undefined) return null;
-  if (!towards(state.arena, participant.cell, target.cell, dir)) return null;
+  if (!facesTowards(state.arena, participant.cell, target.cell, dir))
+    return null;
   const landing = shadowStepLanding(state, participant, target);
   return landing === null ? null : { ...landing, target };
 }

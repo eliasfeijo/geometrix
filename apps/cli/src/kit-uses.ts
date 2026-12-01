@@ -1,7 +1,11 @@
 // The kits in the harness (M2 kits spec H-1, plan P9): `--kits on,off` forces
 // every switch of the battle params, and each battle counts how often each
-// creep used each of its DNA's kits. The arcane duelist's Riposte (F3) counts
-// too; `--kits` leaves its switches as the params have them.
+// creep used each of its DNA's kits. The arcane duelist's moves count too
+// (F5): wind-ups and their impacts, blocks, Parries (Perfect, early), Ripostes,
+// Shadow Steps and backstabs, and a straight charge ending with no blow.
+// `--kits` forces the Parry, the Riposte, the Shadow Step and the backstab
+// as the other switches; the lance (deprecated), the guard's melee block,
+// the straight charge and the wind-ups stay as the params have them.
 
 import {
   DNAS,
@@ -11,15 +15,18 @@ import {
   type Dna,
 } from "@geometrix/battle";
 
-export type KitsMode = "on" | "off";
+/** `params`: the file's own switches (a variant file isolates one). */
+export type KitsMode = "on" | "off" | "params";
 
 export const KITS_LABELS: Record<KitsMode, string> = {
   on: "kits ligados",
   off: "kits desligados",
+  params: "kits como nos params",
 };
 
 /** `params` with every kit switch forced to `mode`. */
 export function withKits(params: BattleParams, mode: KitsMode): BattleParams {
+  if (mode === "params") return params;
   const enabled = mode === "on" ? 1 : 0;
   const { kits } = params;
   return {
@@ -31,18 +38,70 @@ export function withKits(params: BattleParams, mode: KitsMode): BattleParams {
       guard: { ...kits.guard, enabled },
       lance: { ...kits.lance, enabled },
       fan: { ...kits.fan, enabled },
+      parry: { ...kits.parry, enabled },
+      riposte: { ...kits.riposte, enabled },
+      shadowStep: { ...kits.shadowStep, enabled },
     },
+    backstab: { ...params.backstab, enabled },
   };
 }
 
-export type Use = "strike" | "charge" | "guard" | "riposte" | "fan" | "dodge";
+export type Use =
+  | "strike"
+  | "charge"
+  | "chargeEnded"
+  | "guard"
+  | "riposte"
+  | "fan"
+  | "dodge"
+  | "windup"
+  | "impact"
+  | "block"
+  | "parry"
+  | "perfect"
+  | "burned"
+  | "shadowStep"
+  | "backstab";
 
 /** The kits each DNA has to use. */
 const DNA_USES: Record<Dna, readonly Use[]> = {
-  square: ["strike", "charge", "dodge"],
-  triangle: ["guard", "riposte", "dodge"],
-  circle: ["fan", "dodge"],
+  square: [
+    "strike",
+    "charge",
+    "dodge",
+    "chargeEnded",
+    "windup",
+    "impact",
+    "backstab",
+  ],
+  triangle: [
+    "guard",
+    "riposte",
+    "dodge",
+    "windup",
+    "impact",
+    "block",
+    "parry",
+    "perfect",
+    "burned",
+    "shadowStep",
+    "backstab",
+  ],
+  circle: ["fan", "dodge", "backstab"],
 };
+
+/** The rows of the arcane duelist, left out of a report where they never happen. */
+const DUELIST_USES: readonly Use[] = [
+  "chargeEnded",
+  "windup",
+  "impact",
+  "block",
+  "parry",
+  "perfect",
+  "burned",
+  "shadowStep",
+  "backstab",
+];
 
 const USE_LABELS: Record<Use, string> = {
   strike: "golpe carregado",
@@ -51,6 +110,15 @@ const USE_LABELS: Record<Use, string> = {
   riposte: "riposta",
   fan: "leque",
   dodge: "esquiva",
+  chargeEnded: "investida sem golpe",
+  windup: "golpe preparado",
+  impact: "golpe preparado que chegou",
+  block: "bloqueia golpe",
+  parry: "apara",
+  perfect: "apara perfeito",
+  burned: "aperta cedo",
+  shadowStep: "passo sombrio",
+  backstab: "golpe pelas costas",
 };
 
 const DNA_NAMES: Record<Dna, string> = {
@@ -67,18 +135,32 @@ export type CreepUses = {
   ticks: number;
 };
 
-function useOf(event: BattleEvent): Use | null {
+/** The uses an event is, credited to its `participant`. */
+function useOf(event: BattleEvent): Use[] {
   switch (event.type) {
     case "strike":
     case "charge":
     case "fan":
     case "dodge":
     case "riposte":
-      return event.type;
+    case "windup":
+    case "shadowStep":
+    case "chargeEnded":
+      return [event.type];
     case "guard":
-      return event.up ? "guard" : null;
+      return event.up ? ["guard"] : [];
+    case "attacked":
+      return event.windup === undefined ? [] : ["impact"];
+    case "blocked":
+      return ["block"];
+    case "parried":
+      return ["parry"];
+    case "perfectParry":
+      return ["parry", "perfect"];
+    case "parryBurned":
+      return ["burned"];
     default:
-      return null;
+      return [];
   }
 }
 
@@ -99,6 +181,11 @@ export function countUses(state: BattleState) {
     /** The events of the step just taken. */
     add(events: readonly BattleEvent[]): void {
       for (const event of events) {
+        // A backstab is the attacker's, whatever its DNA.
+        if (event.type === "hit" && event.backstab === true) {
+          const by = creeps.get(event.by.id);
+          if (by !== undefined) by.uses.backstab = (by.uses.backstab ?? 0) + 1;
+        }
         if (!("participant" in event)) continue;
         const creep = creeps.get(event.participant.id);
         if (creep === undefined) continue;
@@ -107,8 +194,9 @@ export function countUses(state: BattleState) {
           creep.left = true;
           continue;
         }
-        const use = useOf(event);
-        if (use !== null) creep.uses[use] = (creep.uses[use] ?? 0) + 1;
+        for (const use of useOf(event)) {
+          creep.uses[use] = (creep.uses[use] ?? 0) + 1;
+        }
       }
     },
     result(): CreepUses[] {
@@ -136,8 +224,12 @@ export function usesTable(
     "| DNA | Kit | Usos por creep por batalha | Batalhas de mais de 10 s com uso |",
     "|---|---|---|---|",
   ];
+  const happened = (use: Use) =>
+    battles.some((battle) => battle.some((c) => (c.uses[use] ?? 0) > 0));
   for (const dna of DNAS) {
     for (const use of DNA_USES[dna]) {
+      // A K+ report keeps its old rows when none of these happened.
+      if (DUELIST_USES.includes(use) && !happened(use)) continue;
       let creeps = 0;
       let total = 0;
       let long = 0;

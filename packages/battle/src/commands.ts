@@ -188,6 +188,7 @@ export function validateCommand(
   }
   if (type === "face" && participant.kit.guard) return "guarding";
   if (type === "face" && participant.kit.windup !== null) return "winding up";
+  if (type === "face" && participant.kit.chargeDir !== null) return "charging";
   if (type === "dodge") return dodgeIssue(state, participant);
   return null;
 }

@@ -106,8 +106,10 @@ commands:
              --params <file>     default params/battle.json
              --out, --id         as in sim
              --max-seconds <n>   fail (exit 1) if the sweep takes longer
-             --kits <on,off>     every kit switch forced (default on); two
-                                 modes are compared in one report
+             --kits <on,off,params>  every kit switch forced (default on),
+                                 or "params": as the params file has them
+                                 (a variant file isolates one); two modes
+                                 are compared in one report
            geo battle verify: two runs, a snapshot -> restore halfway and
            a replay of the log must reach the same hash (a sample of the
            matrix on every arena, and a scripted human with lab commands)
@@ -501,9 +503,11 @@ function battleParamsSource(file: string | undefined): string {
 /** `--kits on`, `off` or `on,off`: every kit switch forced (plan P9). */
 function parseKits(text: string): KitsMode[] {
   const modes = text.split(",");
-  const valid = modes.every((m) => m === "on" || m === "off");
+  const valid = modes.every((m) => ["on", "off", "params"].includes(m));
   if (!valid || new Set(modes).size !== modes.length) {
-    throw new UsageError(`--kits takes on, off or on,off: ${text}`);
+    throw new UsageError(
+      `--kits takes on, off or params, two at most: ${text}`,
+    );
   }
   return modes as KitsMode[];
 }

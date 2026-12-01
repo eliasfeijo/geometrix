@@ -83,6 +83,14 @@ const kits = {
     breakGuardPermille: nonNegative,
     chargeSpeedPermille: positive,
     chargeMaxMs: positive,
+    /**
+     * 0 or 1 (arcane duelist spec R25, section 5.11): the straight charge, a
+     * locked run with no time limit, that speeds up to
+     * `straightSpeedPermille` of the walk after `straightRampMs`.
+     */
+    straight: nonNegative,
+    straightSpeedPermille: positive,
+    straightRampMs: positive,
   },
   /**
    * `blocksMelee` 0 or 1 (arcane duelist spec B-17d, R5): a raised guard also
@@ -172,7 +180,12 @@ const schema = {
    * rock) from a melee enemy when it can (checkpoint C12: the corner bait);
    * 0 turns it off.
    */
-  gambits: { maxRules: positive, meleeBerthSteps: nonNegative },
+  gambits: {
+    maxRules: positive,
+    meleeBerthSteps: nonNegative,
+    /** The nearest a straight charge starts from (arcane duelist R26). */
+    chargeMinCells: positive,
+  },
   limits: { maxSides: positive, maxPerSide: positive },
 } as const satisfies Schema;
 
@@ -264,6 +277,12 @@ function checkKits(k: BattleParams["kits"], issues: string[]): void {
   if (strike.chargeSpeedPermille < 1000) {
     issues.push("kits.strike.chargeSpeedPermille: must be >= 1000");
   }
+  if (strike.straight > 1) {
+    issues.push("kits.strike.straight: must be 0 or 1");
+  }
+  if (strike.straightSpeedPermille < 1000) {
+    issues.push("kits.strike.straightSpeedPermille: must be >= 1000");
+  }
   if (strike.tapStunMs > strike.fullStunMs) {
     issues.push("kits.strike.tapStunMs: must be <= kits.strike.fullStunMs");
   }
@@ -326,6 +345,7 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
     ["kits.strike.tapStunMs", p.kits.strike.tapStunMs],
     ["kits.strike.fullStunMs", p.kits.strike.fullStunMs],
     ["kits.strike.chargeMaxMs", p.kits.strike.chargeMaxMs],
+    ["kits.strike.straightRampMs", p.kits.strike.straightRampMs],
     ["kits.guard.barMs", p.kits.guard.barMs],
     ["kits.guard.cooldownMs", p.kits.guard.cooldownMs],
     ["kits.fan.barMs", p.kits.fan.barMs],
