@@ -221,6 +221,47 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
         source that left the line; another triangle cannot capture it; a guard reflects or blocks it.
   - [ ] Riposte priority over a Parry threat in the same press.
 
+**F3 handoff (2026-12-01, stopped for session usage; F3 is NOT closed).**
+
+State:
+- Done and committed: the Parry's cues (`parryBurned` event, effects `parry`/`early`) and the spam test. `check:fast`
+  was green there. The cues have not been looked at in a real browser.
+- Spam finding (`packages/battle/test/spam.test.ts`, report to the owner, not fixed): with every release seen no
+  attack is lost; a release and the next press inside one 50 ms tick merge into one hold and nothing fires (K's input
+  sampling, F2's interpretation 6).
+- In a `wip(battle)` commit: the slot (`Kit.opportunity`, `Kit.riposting`, `Projectile.riposted`), its expiry, the
+  melee Riposte, the capture and return, events `riposte` and `captured` with their list lines, `ViewKit.opportunity`,
+  `BATTLE_VERSION` 10 (`riposte.ts`, `combat.ts`, `kits.ts`, `view.ts`, `step.ts`). Typecheck was green;
+  `test/riposte.test.ts` had 18 of 19 passing, then the 19th's expectation was corrected and **not re-run**.
+  **Not run:** the other tests, lint, Prettier on the last edit. The pinned hashes are **expected to fail**: they are
+  not re-pinned for version 10.
+
+Next steps:
+1. Run `riposte.test.ts`; re-pin the battle's fixed hash (`packages/battle/test/serialize.test.ts`) and
+   `apps/cli/test/fixtures/lab-battle.json` (version 10, new hash, same commands); check the junction's 6 h hash.
+   The kits-off and "K+ off" fixtures must not change (B-55). `check:fast` green.
+2. Add the missing tests, then tick the slot, melee and capture tasks: a dead target (B-22); the returned shot into
+   a guard with the reflection at 0 blocks it (B-29a); a capture replacing a melee opportunity (B-28, B-50); restore
+   mid-capture; the multipliers floored on odd values (B-26). File: `packages/battle/test/riposte.test.ts`.
+3. Drawing (B-18, B-23, plan section 7): effects for `riposte` and `captured` (`apps/client/src/battle/effects.ts`,
+   `arena-view.tsx`); the window ring and the held shot from `kit.opportunity` (`kit-signs.tsx`, `kit.ts`; the melee
+   target marked). Test: `apps/client/test/lab-effects.test.ts`, `battle-kit.test.ts`.
+4. Lab switch "riposte" (`apps/client/src/lab/kit-switches.ts`): today `riposte.enabled` follows the params (0), so
+   the lab cannot play it. It needs `parry` on. Test: `battle-kit.test.ts`. Then look at it in the real lab.
+5. CLI counter: a `riposte` use for the triangle (`apps/cli/src/kit-uses.ts`, `useOf`, `DNA_USES`).
+6. Close: `npm run check`, `geo battle verify`, `geo battle sweep` and the 3×3 tick cost against `main` on the same
+   machine; the F3 record.
+
+Interpretations in the code, to record and validate at AD2:
+1. A triangle whose basic is a shot gets no melee Riposte (B-19 needs a melee reach).
+2. A Riposte press spends the tap like a live Parry (reuses `kit.parryPress`); held, it still guards.
+3. A dashing target is a valid target and the Riposte misses it; a guard facing it blocks it (B-17f).
+4. The melee Riposte does not cancel a pending wind-up of the triangle's own: both land (plan section 5's order).
+5. The projectile Riposte does not touch the attack's cooldown.
+6. A returned shot a guard reflects stays marked `riposted`.
+7. The slot is taken in stage 3a (`kit.riposting`), so a Parry in 3b of the same tick opens a new one.
+8. `parryBurned` is drawn for everyone watching, not only the triangle's player.
+
 ## F4 — Shadow Step and backstab
 
 - [ ] Shadow Step opportunity in stage 6 (B-30, B-31): a basic melee or Riposte hit that dealt damage on a survivor,
