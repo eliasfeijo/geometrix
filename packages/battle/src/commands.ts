@@ -246,14 +246,26 @@ export function applyCommand(
   const participant = findParticipant(state, command.id)!;
   switch (command.type) {
     case "intent":
+      // Space up on a counted hold: stage 3a lets go of it before a press
+      // that may follow in this tick (arcane duelist spec R19).
+      if (
+        participant.intent.attack &&
+        !command.attack &&
+        participant.kit.pressed > 0
+      ) {
+        participant.kit.letGo = true;
+      }
       participant.intent.move = command.move;
       participant.intent.attack = command.attack;
       participant.intent.bag = command.bag ?? null;
       return;
     case "attackOnce":
       participant.intent.attackLatch = true;
-      // With Space up, this is the press itself (arcane duelist spec B-11).
-      if (participant.kit.pressed === 0) participant.kit.press = true;
+      // With Space up, this is the press itself (arcane duelist spec B-11),
+      // also right after a release in this tick (R19).
+      if (participant.kit.pressed === 0 || participant.kit.letGo) {
+        participant.kit.press = true;
+      }
       return;
     case "face":
       participant.facing = command.dir;

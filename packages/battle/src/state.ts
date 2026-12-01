@@ -128,6 +128,13 @@ export type Kit = {
    */
   press: boolean;
   /**
+   * Space came up this tick on a hold stage 3a had counted (arcane duelist
+   * spec R19): stage 3a lets go of that hold before any new press of the
+   * same tick, so a release and a press inside one tick both count. Read
+   * and cleared by stage 3a; false between ticks.
+   */
+  letGo: boolean;
+  /**
    * This hold's press made a live Parry attempt (B-16) or a Riposte (B-45):
    * released as a tap, it fires nothing. Cleared with the hold.
    */

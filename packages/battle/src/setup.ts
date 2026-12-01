@@ -264,6 +264,7 @@ export function placeParticipant(
       released: null,
       windup: null,
       press: false,
+      letGo: false,
       parryPress: false,
       attempts: [],
       opportunity: null,
