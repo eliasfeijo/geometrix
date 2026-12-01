@@ -364,6 +364,8 @@ How F4 was made: an Opus lane, alone on the machine; four commits (738bf04 the S
       `dangerCells` for every DNA.
 - [ ] The square's opening charge (owner, 2026-12-01; AD1, GDD 07): the AI's square no longer always charges at the
       start of a fight; it uses the charge "de forma mais inteligente".
+- [ ] The square's charge holds its course (owner, AD1 and AD2, spec R18, GDD 06): its direction locked during the
+      charge; stopping or turning ends it and resets the charged strike.
 - [ ] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).
 - [ ] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
 - [ ] Sweeps and matrix: the triangle melee vs the shot; `--set dna.square.windupMs=0,450`; backstab alone and

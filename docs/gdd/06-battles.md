@@ -185,7 +185,10 @@
     again;
   - **the shadow step:** a successful basic melee hit or riposte opens a short window, **only if the dodge is ready**,
     in which the dodge toward the target places the triangle behind it, facing it. It spends the dodge's cooldown and
-    gives no invulnerability; if the rear cell or the way is blocked, the dodge is a normal one;
+    gives no invulnerability; if the rear cell or the way is blocked, the dodge is a normal one. **Right after the
+    step** (owner, checkpoint AD2, 2026-12-01: the target always turned during the blow's wind-up), a press within a
+    short window (1 s, provisional) is the basic blow **at once**: no wind-up, ignoring the attack's cooldown and
+    restarting it, as the melee riposte does; behind the target, the backstab doubles it;
   - **▲ the global backstab:** an attack from behind (its direction is the target's facing) deals **2× damage**, for
     every DNA, not only the triangle. The facing that counts is the one at the hit. It multiplies once per hit, after
     every other modifier (the strike's bar, the riposte). It is positional and deterministic, not the random critical
@@ -199,6 +202,10 @@
     owner left the value to the agent, to be judged again at AD2 with the combo. The square's wind-up experiment: first
     impression **on** (still decided at AD3). The parry's cues are strengthened in K+'s F3: the ordinary parry drawn
     more visibly, and a sign for a press that came too early and wasted its attempt.
+- **The square's charge holds its course** (owner, K+ checkpoints AD1 and AD2, 2026-12-01; slice K+'s F5, judged at
+  AD3): during the charge its direction is locked; when the square stops or turns, the charge ends and the charged
+  strike is reset. At AD2 the AI square charged whenever the triangle stepped away, and the collision cannot be
+  parried.
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).
@@ -263,8 +270,6 @@ sequenceDiagram
 ```
 
 ## Parked (the owner's ideas, no milestone)
-- **The charge holds its course** (K+ checkpoint AD1, 2026-12-01): once the square's charge starts, it should keep
-  going the way it was going; today the square can change direction mid-charge, "o que é um pouco estranho".
 - **A round of visual and sound feedback** (K+ checkpoint AD1, 2026-12-01): cues for the square's charge about to
   happen and for a successful parry, possibly with sound effects, together with the choice of the libraries or
   framework that make such effects easier. A separate round, later (see the battle sound below).

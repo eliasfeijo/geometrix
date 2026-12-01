@@ -78,6 +78,8 @@ number in §3 and §6, which the lab validates and may change).
 | R13 | Backstab stacking (U2) | **Multiplicative, applied exactly once per hit**, at the one damage-resolution point (`applyHits`), as the last multiplier |
 | R14 | Basic melee and the lance (U4) | One melee path, separate configuration: the triangle's basic melee is its DNA's attack data; `kits.lance` stays a separate switch (off), unchanged |
 | R15 | Latency | No client prediction and no retroactive server resolution. Latency and jitter measurements are lab acceptance criteria; any visual anticipation is judged only after them |
+| R17 | The blow after the Shadow Step (AD2, 2026-12-01) | Right after a Shadow Step, a press within `kits.shadowStep.strikeWindowMs` (1 000 ms) is the basic melee blow **at once**: no wind-up, ignoring and restarting the attack's cooldown, as the melee Riposte. At AD2 the target always turned during the 250 ms wind-up, so the backstab never landed (B-38b) |
+| R18 | The square's charge (AD1, AD2, 2026-12-01) | During the charge its direction is locked; when the square stops or turns, the charge ends and the charged strike is reset. In F5, with the AI's opening charge; judged at AD3 |
 | R16 | K1's other changes | Changes 1 (the dodge as an attacking move) and 3 (the square catches the circle) and the `frontline` dodge rule go to **R F8a** |
 
 ## 3. Items and their status
@@ -262,6 +264,10 @@ Format: *When [trigger], the system shall [response].* "(Fn)" is the phase that 
 - **B-38** It starts the dodge's cooldown with the dodge's formula (the load stretch included), drops the guard and
   resets the hold as the dodge does, and **creates no dash**: the dodge's invulnerability is `kit.dash` in `enemyAt`,
   so the Shadow Step has none (R12).
+- **B-38b** After a successful Shadow Step the slot holds, for `kits.shadowStep.strikeWindowMs`, an instant blow: a
+  press then is the basic melee blow on the clear line in front within the basic reach, on the press tick, with no
+  wind-up, ignoring and restarting the attack's cooldown (R17). It is consumed by the press, hit or not; the guard
+  rules apply; behind the target, the backstab doubles it (B-39).
 - **B-38a** It clears the triangle's walking intent: the held key of the double tap points through the target and
   would turn it away (the turn follows the walking intent). A new key press walks again.
 
@@ -327,6 +333,7 @@ blocks for global rules).
 | `kits.shadowStep.enabled` | 0 | Requires `kits.dodge.enabled` |
 | `kits.shadowStep.windowMs` | 1000 | 20 ticks |
 | `kits.shadowStep.rangeCells` | 2 | |
+| `kits.shadowStep.strikeWindowMs` | 1000 | The instant blow after a step (R17); 0 leaves the press as it is |
 | `backstab.enabled` | 0 | Its own switch, measured alone and combined |
 | `backstab.damagePermille` | 2000 | |
 
