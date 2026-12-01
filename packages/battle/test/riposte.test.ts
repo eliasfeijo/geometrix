@@ -237,6 +237,89 @@ describe("the melee Riposte (B-18..B-22)", () => {
     play(b, 20, script);
     expect(serializeBattle(b)).toBe(serializeBattle(a));
   });
+
+  test.fails(
+    "a melee Riposte whose target died before it lands does nothing (B-22)",
+    () => {
+      const state = arena(["square"]);
+      play(state, WINDUP + 1, MELEE_PARRY);
+      // Kill the target (id 2) before the riposte press
+      state.participants.find((p) => p.id === 2)!.hp = 0;
+      const events = play(state, 12, { 11: tap(1) });
+      expect(of(events, "riposte")).toEqual([]);
+      expect(of(events, "hit")).toEqual([]);
+      expect(triangle(state).kit.opportunity).toBeNull();
+      // BUG? B-22: riposteTarget does not check target.hp <= 0; the riposte still fires
+    },
+  );
+
+  test("a returned shot into a raised guard with reflectPermille 0 is blocked (B-29a)", () => {
+    const { state, impact } = captured((p) => {
+      p.kits.guard.reflectPermille = 0;
+    });
+    put(state, 2, 0, 3, "right").kit.guard = true;
+    state.participants[1]!.kit.skill = "guard";
+    const events = play(state, impact + 6, { [impact + 1]: tap(1) });
+    expect(of(events, "reflected")).toEqual([]);
+    expect(of(events, "blocked")).toMatchObject([
+      { participant: { id: 2 }, from: { id: 1 } },
+    ]);
+    expect(state.projectiles.every((p) => p.riposted)).toBe(true);
+  });
+
+  test("a capture replacing a pending melee opportunity: only one slot, the capture wins (B-28, B-50)", () => {
+    // First, open a melee opportunity by parrying a square's wind-up blow
+    const state = arena(["square", "circle"], () => {}, [
+      [3, 3],
+      [0, 3],
+    ]);
+    play(state, WINDUP + 1, MELEE_PARRY);
+    expect(triangle(state).kit.opportunity).toMatchObject({
+      kind: "melee",
+      target: 2,
+    });
+    // Move the square away so the melee opportunity becomes invalid
+    put(state, 2, 7, 6);
+    // Now the circle (id 3) fires a projectile at tick 10
+    play(state, 11, { 10: tap(3) });
+    expect(state.projectiles.length).toBe(1);
+    const circleImpact = projectileImpact(
+      state,
+      state.projectiles[0]!,
+      triangle(state).cell,
+    )!;
+    // Triangle presses at circleImpact - 1 to capture the circle's shot
+    // The melee target is now out of reach, so the press falls through to Parry
+    play(state, circleImpact + 1, { [circleImpact - 1]: tap(1) });
+    // The capture should have replaced the melee opportunity
+    expect(triangle(state).kit.opportunity).toMatchObject({
+      kind: "projectile",
+    });
+    expect(triangle(state).kit.opportunity).not.toMatchObject({ target: 2 });
+  });
+
+  test("serialize/restore mid-capture then stepping gives the same hash (B-23, B-27)", () => {
+    const { state, impact } = captured();
+    // state now has a captured shot in the opportunity slot
+    const serialized = serializeBattle(state);
+    const restored = restoreBattle(serialized);
+    // Step both forward the same amount
+    play(state, impact + 10);
+    play(restored, impact + 10);
+    expect(serializeBattle(restored)).toBe(serializeBattle(state));
+  });
+
+  test("damage multipliers are floored on odd values (B-26)", () => {
+    // Base damage 25, projectileDamagePermille 2500 -> floor(25 * 2500 / 1000) = floor(62.5) = 62
+    const { state, impact } = captured((p) => {
+      p.dna.circle.damage = 25;
+      p.kits.riposte.projectileDamagePermille = 2500;
+    });
+    const events = play(state, impact + 2, { [impact + 1]: tap(1) });
+    expect(of(events, "riposte")).toHaveLength(1);
+    const proj = state.projectiles[0]!;
+    expect(proj.damage).toBe(62); // floor(25 * 2500 / 1000) = 62
+  });
 });
 
 /**
