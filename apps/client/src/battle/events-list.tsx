@@ -54,6 +54,8 @@ export function eventText(
       return `${who(event.participant)} dispara o leque`;
     case "dodge":
       return `${who(event.participant)} esquiva`;
+    case "shadowStep":
+      return `${who(event.participant)} passa às costas de ${who(event.target)}`;
     case "windupCancelled":
       if (event.reason === "death") return null;
       return event.reason === "stun"

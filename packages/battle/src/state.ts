@@ -10,7 +10,7 @@ import type { RngState } from "./rng.ts";
  * Bumped when the same log starts giving another result (plan section 11).
  * Snapshots and logs of another version are refused.
  */
-export const BATTLE_VERSION = 10;
+export const BATTLE_VERSION = 11;
 
 export type Carry = { materia: number; cristal: number };
 
@@ -74,13 +74,17 @@ export type CapturedShot = {
 
 /**
  * The one follow-up a participant holds (arcane duelist spec B-50, plan
- * section 4): a melee Riposte against `target`, or a captured shot to send
- * back. Live while the state's tick is below `expiresTick`; the newest
- * replaces the older.
+ * section 4): a melee Riposte against `target`, a captured shot to send
+ * back, or a Shadow Step behind `target` (B-30). Live while the state's tick
+ * is below `expiresTick`; the newest replaces the older.
  */
 export type Opportunity =
   | { kind: "melee"; target: number; expiresTick: number }
-  | { kind: "projectile"; shot: CapturedShot; expiresTick: number };
+  | { kind: "projectile"; shot: CapturedShot; expiresTick: number }
+  | { kind: "shadowStep"; target: number; expiresTick: number };
+
+/** The follow-ups a press takes (B-45): the two Ripostes. */
+export type Riposte = Exclude<Opportunity, { kind: "shadowStep" }>;
 
 /** A creep's kit in this battle (kits plan section 4). */
 export type Kit = {
@@ -128,10 +132,10 @@ export type Kit = {
   /** The follow-up open to a press, or null (B-18, B-23, B-50). */
   opportunity: Opportunity | null;
   /**
-   * The follow-up this tick's press took (B-45): set by stage 3a, carried out
+   * The Riposte this tick's press took (B-45): set by stage 3a, carried out
    * and cleared by stage 3b; null between ticks.
    */
-  riposting: Opportunity | null;
+  riposting: Riposte | null;
 };
 
 export type Participant = {

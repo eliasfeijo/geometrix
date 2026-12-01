@@ -100,6 +100,8 @@ export function pressRiposte(
   const { kit } = participant;
   const { opportunity } = kit;
   if (opportunity === null || !riposteOn(state, participant)) return false;
+  // A Shadow Step is the dodge's, not the press's (B-45, B-47).
+  if (opportunity.kind === "shadowStep") return false;
   kit.opportunity = null;
   if (
     opportunity.kind === "melee" &&

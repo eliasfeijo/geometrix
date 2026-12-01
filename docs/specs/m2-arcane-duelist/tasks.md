@@ -285,21 +285,21 @@ Interpretations in the code, to validate at AD2:
 
 ## F4 — Shadow Step and backstab
 
-- [ ] Shadow Step opportunity in stage 6 (B-30, B-31): a basic melee or Riposte hit that dealt damage on a survivor,
+- [x] Shadow Step opportunity in stage 6 (B-30, B-31): a basic melee or Riposte hit that dealt damage on a survivor,
       with the dodge on and `dodgeCooldownTicks` 0.
-- [ ] Resolution in the `dodge` command (B-33–B-38a): direction and range, `D` and path validity, placement and facing,
+- [x] Resolution in the `dodge` command (B-33–B-38a): direction and range, `D` and path validity, placement and facing,
       intent cleared, the dodge's cooldown (with the load stretch), guard dropped and hold reset, **no `kit.dash`**;
       the fallback normal dodge; any dodge ends the opportunity.
 - [ ] `Hit.dir`; backstab in `applyHits` (B-39–B-43) behind `backstab.enabled`; the `hit` event marks it.
 - [ ] Drawing: the Shadow Step and the backstab mark.
-- [ ] Tests:
-  - [ ] No opportunity when the dodge is cooling down at the hit; one when it is ready; a dodge used in the window
+- [x] Tests:
+  - [x] No opportunity when the dodge is cooling down at the hit; one when it is ready; a dodge used in the window
         ends it.
-  - [ ] `D` behind a target facing the triangle (over its cell), facing sideways, and away; `D` on rock, off the
+  - [x] `D` behind a target facing the triangle (over its cell), facing sideways, and away; `D` on rock, off the
         arena, occupied; a creature on the path: fallback dodge.
-  - [ ] Wrong direction or out of range: a normal dodge.
-  - [ ] A blow arriving on the Shadow Step's tick lands (no invulnerability); a normal dodge still escapes it.
-  - [ ] After the step the held key does not turn the triangle away.
+  - [x] Wrong direction or out of range: a normal dodge.
+  - [x] A blow arriving on the Shadow Step's tick lands (no invulnerability); a normal dodge still escapes it.
+  - [x] After the step the held key does not turn the triangle away.
   - [ ] Backstab front, side and rear for each DNA and kind: melee, wind-up blow, collision, projectile, fan lane,
         both Ripostes; the facing at stage 6.
   - [ ] Combined damage, exact: a full collision strike from behind (×2 bar × ×2), a melee Riposte from behind

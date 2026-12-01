@@ -49,17 +49,22 @@ export type ViewKit = {
   charging: boolean;
   /** The melee blow winding up, or null (arcane duelist spec B-7). */
   windup: ViewWindup | null;
-  /** The Riposte open to a press, or null (arcane duelist spec B-50). */
+  /**
+   * The follow-up open now, or null (arcane duelist spec B-50): a Riposte to
+   * a press, or a Shadow Step to a dodge.
+   */
   opportunity: ViewOpportunity | null;
 };
 
 /**
- * A Riposte as the screens draw it and the gambits read it (B-53): the melee
- * one's target, or the way and damage a captured shot would go back with.
+ * A follow-up as the screens draw it and the gambits read it (B-53): the
+ * melee Riposte's target, the way and damage a captured shot would go back
+ * with, or the Shadow Step's target (B-30).
  */
 export type ViewOpportunity =
   | { kind: "melee"; target: number; expiresTick: number }
-  | { kind: "projectile"; dir: Dir; damage: number; expiresTick: number };
+  | { kind: "projectile"; dir: Dir; damage: number; expiresTick: number }
+  | { kind: "shadowStep"; target: number; expiresTick: number };
 
 /**
  * A wind-up as the screens draw it and the gambits read it (arcane duelist
@@ -128,7 +133,7 @@ function viewOpportunity(
   if (opportunity === null || opportunity.expiresTick <= state.tick) {
     return null;
   }
-  if (opportunity.kind === "melee") return { ...opportunity };
+  if (opportunity.kind !== "projectile") return { ...opportunity };
   const { shot, expiresTick } = opportunity;
   const { projectileDamagePermille } = state.params.kits.riposte;
   return {

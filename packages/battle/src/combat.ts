@@ -26,6 +26,7 @@ import {
 } from "./kits.ts";
 import { parries } from "./parry.ts";
 import { captureShot, openMeleeRiposte, riposteTarget } from "./riposte.ts";
+import { openShadowStep } from "./shadow-step.ts";
 import {
   CELL_COST,
   msToTicks,
@@ -49,6 +50,16 @@ export type Hit = {
   by: number;
   target: number;
   damage: number;
+  /**
+   * The way the blow or the shot travels (arcane duelist spec section 5.0):
+   * the same as the target's facing in stage 6 is a backstab (B-39).
+   */
+  dir: Dir;
+  /**
+   * A basic melee blow (instant or wound up, the lance's too) or a Riposte:
+   * the hits that may open a triangle's Shadow Step (B-30, B-31).
+   */
+  kind?: "melee" | "riposte";
   stunTicks?: number;
   /** A charged enough strike: a raised guard comes down (SQ-6). */
   breakGuard?: boolean;
@@ -203,6 +214,8 @@ function strikeLine(
       by: participant.id,
       target: target.id,
       damage: struck.damage,
+      dir,
+      kind: "melee",
       ...(struck.stunTicks > 0 && { stunTicks: struck.stunTicks }),
       ...(struck.breakGuard === true && { breakGuard: true }),
     });
@@ -305,6 +318,8 @@ function riposte(
     by: participant.id,
     target: target.id,
     damage: scaled(participant.damage ?? damage, params.meleeDamagePermille),
+    dir,
+    kind: "riposte",
   });
 }
 
@@ -344,7 +359,7 @@ export function chargeStrike(
     if (guardBlocks(state.params, target, dir, struck)) {
       blockMelee(state, log, participant, target);
     } else {
-      hits.push({ by: participant.id, target: target.id, ...struck });
+      hits.push({ by: participant.id, target: target.id, dir, ...struck });
     }
   }
   kit.held = 0;
@@ -593,6 +608,8 @@ export function moveProjectiles(
         by: projectile.owner,
         target: target.id,
         damage: projectile.damage,
+        dir: projectile.dir,
+        ...(projectile.riposted && { kind: "riposte" as const }),
       });
       return true;
     };
@@ -632,9 +649,11 @@ export function moveProjectiles(
  * were recorded (melee by attacker id, then projectiles by id), which only
  * decides who is credited with a kill. A blow takes the damage off the
  * target's HP, down to 0; it resets the battle's idle clock (D9, A-4) and the
- * exit count of the target (F-1). A blow on someone already at 0 is lost. Then
- * whoever is at 0 leaves the arena, in id order, leaving its carry in a pile
- * where it stands.
+ * exit count of the target (F-1). A blow on someone already
+ * at 0 is lost. A triangle's basic melee blow or Riposte that took HP off a
+ * target still standing once every hit is in may open a Shadow Step (B-30,
+ * B-31). Then whoever is at 0 leaves the arena, in id order, leaving its
+ * carry in a pile where it stands.
  */
 export function applyHits(
   state: BattleState,
@@ -642,11 +661,13 @@ export function applyHits(
   hits: readonly Hit[],
 ): void {
   const killers = new Map<number, number>();
+  const steps: Hit[] = [];
   for (const hit of hits) {
-    const { by, target: targetId, damage, stunTicks = 0 } = hit;
+    const { by, target: targetId, stunTicks = 0 } = hit;
     const target = findParticipant(state, targetId)!;
     if (target.hp === 0) continue;
-    const dealt = Math.min(damage, target.hp);
+    const dealt = Math.min(hit.damage, target.hp);
+    if (dealt > 0 && hit.kind !== undefined) steps.push(hit);
     target.hp -= dealt;
     if (dealt > 0) state.idleTicks = 0;
     target.exitTicks = 0;
@@ -686,6 +707,12 @@ export function applyHits(
       // A stun cancels a wind-up (arcane duelist spec B-8).
       cancelWindup(log, target, "stun");
     }
+  }
+  for (const hit of steps) {
+    const by = findParticipant(state, hit.by);
+    const target = findParticipant(state, hit.target)!;
+    if (by === undefined || by.hp === 0 || target.hp === 0) continue;
+    openShadowStep(state, by, target.id);
   }
   if (killers.size === 0) return;
   for (const participant of state.participants) {

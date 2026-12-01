@@ -96,6 +96,19 @@ export type BattleEventBody =
       dir: Dir;
     }
   | {
+      /**
+       * A Shadow Step of `participant` (arcane duelist spec B-34): from
+       * `from` to `cell`, right behind `target`, facing `dir` (the target's
+       * facing). No dash goes with it.
+       */
+      type: "shadowStep";
+      participant: ParticipantRef;
+      target: ParticipantRef;
+      from: number;
+      cell: number;
+      dir: Dir;
+    }
+  | {
       /** `participant` holding the parried shot of `from` (B-23). */
       type: "captured";
       participant: ParticipantRef;

@@ -9,6 +9,7 @@ import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { copyGambits, type Gambit } from "./gambits.ts";
 import { resetHold, startDash } from "./kits.ts";
 import { countdownTicks } from "./params.ts";
+import { shadowStep } from "./shadow-step.ts";
 import {
   freeEntryCells,
   freeStretch,
@@ -258,7 +259,10 @@ export function applyCommand(
       participant.facing = command.dir;
       return;
     case "dodge":
-      startDash(state, log, participant, command.dir);
+      // A live Shadow Step towards its target, else the dash (B-33, B-36).
+      if (!shadowStep(state, log, participant, command.dir)) {
+        startDash(state, log, participant, command.dir);
+      }
       return;
     // The bag acts once, on stage 7; the last of the two in a tick wins.
     case "drop":

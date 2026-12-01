@@ -252,7 +252,9 @@ describe("damage and death (spec A-4, A-5)", () => {
     state.idleTicks = 100;
     for (const p of state.participants) p.exitTicks = 10;
     // Stage 6 alone: stage 8 of the same tick counts the clock up again.
-    applyHits(state, createEventLog(0), [{ by: 1, target: 2, damage: 30 }]);
+    applyHits(state, createEventLog(0), [
+      { by: 1, target: 2, damage: 30, dir: "right" },
+    ]);
     expect(state.idleTicks).toBe(0);
     expect(byId(state, 1)).toMatchObject({ exitTicks: 10 });
     expect(byId(state, 2)).toMatchObject({ exitTicks: 0 });

@@ -209,11 +209,27 @@ export function startDash(
   participant: Participant,
   dir: Dir,
 ): void {
-  const { cells, cooldownMs } = state.params.kits.dodge;
   const { kit } = participant;
   cancelWindup(log, participant, "dodge");
-  kit.dash = { dir, cellsLeft: cells };
-  const { fullLoadCooldownPermille } = state.params.kits.dodge;
+  kit.dash = { dir, cellsLeft: state.params.kits.dodge.cells };
+  // Its cooldown outlasts a Shadow Step's window (arcane duelist B-37).
+  if (kit.opportunity?.kind === "shadowStep") kit.opportunity = null;
+  startDodgeCooldown(state, log, participant);
+  emit(log, { type: "dodge", participant: participantRef(participant), dir });
+}
+
+/**
+ * What every dodge does to the kit, the dash's and the Shadow Step's (arcane
+ * duelist spec B-38): the cooldown, stretched by the load (DG-5); the bar and
+ * the charge back to nothing, and the guard down (DG-3).
+ */
+export function startDodgeCooldown(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+): void {
+  const { cooldownMs, fullLoadCooldownPermille } = state.params.kits.dodge;
+  const { kit } = participant;
   const stretch = byBar(
     1000,
     fullLoadCooldownPermille,
@@ -225,7 +241,6 @@ export function startDash(
   kit.held = 0;
   kit.charged = 0;
   dropGuard(state, log, participant);
-  emit(log, { type: "dodge", participant: participantRef(participant), dir });
 }
 
 /**
