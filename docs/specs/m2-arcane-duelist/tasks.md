@@ -290,7 +290,7 @@ Interpretations in the code, to validate at AD2:
 - [x] Resolution in the `dodge` command (B-33–B-38a): direction and range, `D` and path validity, placement and facing,
       intent cleared, the dodge's cooldown (with the load stretch), guard dropped and hold reset, **no `kit.dash`**;
       the fallback normal dodge; any dodge ends the opportunity.
-- [ ] `Hit.dir`; backstab in `applyHits` (B-39–B-43) behind `backstab.enabled`; the `hit` event marks it.
+- [x] `Hit.dir`; backstab in `applyHits` (B-39–B-43) behind `backstab.enabled`; the `hit` event marks it.
 - [ ] Drawing: the Shadow Step and the backstab mark.
 - [x] Tests:
   - [x] No opportunity when the dodge is cooling down at the hit; one when it is ready; a dodge used in the window
@@ -300,9 +300,9 @@ Interpretations in the code, to validate at AD2:
   - [x] Wrong direction or out of range: a normal dodge.
   - [x] A blow arriving on the Shadow Step's tick lands (no invulnerability); a normal dodge still escapes it.
   - [x] After the step the held key does not turn the triangle away.
-  - [ ] Backstab front, side and rear for each DNA and kind: melee, wind-up blow, collision, projectile, fan lane,
+  - [x] Backstab front, side and rear for each DNA and kind: melee, wind-up blow, collision, projectile, fan lane,
         both Ripostes; the facing at stage 6.
-  - [ ] Combined damage, exact: a full collision strike from behind (×2 bar × ×2), a melee Riposte from behind
+  - [x] Combined damage, exact: a full collision strike from behind (×2 bar × ×2), a melee Riposte from behind
         (×2.5 × ×2), a returned shot into a back (×2 × ×2), a reflected shot into a back; backstab applied once.
 
 **AD2** (owner, lab): the full Parry → Riposte → Shadow Step → Backstab against a square and a triangle.

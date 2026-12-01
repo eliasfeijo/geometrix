@@ -212,6 +212,11 @@ export type BattleEventBody =
       hp: number;
       /** Where the target stands when the blow lands. */
       cell: number;
+      /**
+       * From behind: the damage is the backstab's multiple (arcane duelist
+       * spec B-43). Absent otherwise.
+       */
+      backstab?: true;
     }
   | {
       /**

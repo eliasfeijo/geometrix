@@ -64,7 +64,7 @@ export function eventText(
     case "stunned":
       return `${who(event.target)} fica atordoado`;
     case "hit":
-      return `${who(event.by)} acerta ${who(event.target)}: −${event.damage} (${event.hp})`;
+      return `${who(event.by)} acerta ${who(event.target)}${event.backstab === true ? " pelas costas" : ""}: −${event.damage} (${event.hp})`;
     case "died":
       return event.by === null
         ? `${who(event.participant)} morre`

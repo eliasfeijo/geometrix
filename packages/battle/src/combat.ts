@@ -645,11 +645,24 @@ export function moveProjectiles(
 }
 
 /**
+ * Whether `hit` comes from behind its target (arcane duelist spec B-39,
+ * B-41): it travels the way the target faces in stage 6.
+ */
+function fromBehind(
+  state: BattleState,
+  hit: Hit,
+  target: Participant,
+): boolean {
+  return state.params.backstab.enabled === 1 && hit.dir === target.facing;
+}
+
+/**
  * Stage 6, damage and death (spec A-4, A-5). The hits apply in the order they
  * were recorded (melee by attacker id, then projectiles by id), which only
- * decides who is credited with a kill. A blow takes the damage off the
- * target's HP, down to 0; it resets the battle's idle clock (D9, A-4) and the
- * exit count of the target (F-1). A blow on someone already
+ * decides who is credited with a kill. A blow from behind deals the backstab's
+ * multiple, the last one, once (arcane duelist spec B-39..B-43). A blow takes
+ * the damage off the target's HP, down to 0; it resets the battle's idle clock
+ * (D9, A-4) and the exit count of the target (F-1). A blow on someone already
  * at 0 is lost. A triangle's basic melee blow or Riposte that took HP off a
  * target still standing once every hit is in may open a Shadow Step (B-30,
  * B-31). Then whoever is at 0 leaves the arena, in id order, leaving its
@@ -666,7 +679,11 @@ export function applyHits(
     const { by, target: targetId, stunTicks = 0 } = hit;
     const target = findParticipant(state, targetId)!;
     if (target.hp === 0) continue;
-    const dealt = Math.min(hit.damage, target.hp);
+    const backstab = fromBehind(state, hit, target);
+    const damage = backstab
+      ? Math.floor((hit.damage * state.params.backstab.damagePermille) / 1000)
+      : hit.damage;
+    const dealt = Math.min(damage, target.hp);
     if (dealt > 0 && hit.kind !== undefined) steps.push(hit);
     target.hp -= dealt;
     if (dealt > 0) state.idleTicks = 0;
@@ -680,6 +697,7 @@ export function applyHits(
       damage: dealt,
       hp: target.hp,
       cell: target.cell,
+      ...(backstab && { backstab: true }),
     });
     if (target.hp === 0) {
       killers.set(targetId, by);
