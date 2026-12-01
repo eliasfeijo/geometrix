@@ -75,6 +75,7 @@ function projectile(
     cellsPerSecond: 10,
     range: 6,
     fan: false,
+    riposted: false,
   });
 }
 

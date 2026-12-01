@@ -233,6 +233,7 @@ describe("the reflection (TR-2, TR-5)", () => {
       cellsPerSecond: 10,
       range: 4,
       fan: false,
+      riposted: false,
     });
     const events = run(state, 20);
     expect(of(events, "reflected").slice(0, 2)).toMatchObject([

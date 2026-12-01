@@ -50,6 +50,7 @@ function incoming(state: BattleState, dir: Dir = "left"): void {
     cellsPerSecond: 10,
     range: 6,
     fan: false,
+    riposted: false,
   });
 }
 
@@ -183,6 +184,7 @@ describe("guard (TR-1..TR-3)", () => {
       cellsPerSecond: 10,
       range: 9,
       fan: false,
+      riposted: false,
     });
     const events = run(state, 40);
     expect(first(events, "reflected")).toBeDefined();

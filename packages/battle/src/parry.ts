@@ -87,6 +87,8 @@ export function parryThreats(
   const horizon = msToTicks(params, params.kits.parry.projectileThreatMs);
   for (const projectile of state.projectiles) {
     if (projectile.side === participant.side || projectile.fan) continue;
+    // A returned shot is not captured again (B-29a).
+    if (projectile.riposted) continue;
     if (projectile.dir !== opposite(facing)) continue;
     const impact = projectileImpact(state, projectile, participant.cell);
     if (impact === null || impact - state.tick >= horizon) continue;
@@ -99,11 +101,12 @@ export function parryThreats(
 /**
  * A press of `participant` (B-13): the attempt against the earliest threat
  * (ties by the lowest id), live in the ordinary window, Perfect in its own,
- * burned before. Returns whether it is live; nothing is registered with no
- * threat.
+ * burned before, which says so (`parryBurned`). Returns whether it is live;
+ * nothing is registered with no threat.
  */
 export function pressParry(
   state: BattleState,
+  log: BattleEventLog,
   participant: Participant,
 ): boolean {
   const threats = parryThreats(state, participant);
@@ -121,6 +124,14 @@ export function pressParry(
   const { attempts } = participant.kit;
   attempts.push({ threat: first.id, live, perfect: live && perfect });
   attempts.sort((a, b) => a.threat - b.threat);
+  if (!live) {
+    emit(log, {
+      type: "parryBurned",
+      participant: participantRef(participant),
+      threat: first.id,
+      cell: participant.cell,
+    });
+  }
   return live;
 }
 

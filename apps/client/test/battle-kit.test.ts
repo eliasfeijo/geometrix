@@ -5,7 +5,7 @@ import {
   parseBattleParams,
 } from "@geometrix/battle";
 import { describe, expect, test } from "vitest";
-import { kitSigns, windupLeft } from "../src/battle/kit.ts";
+import { kitSigns, windupLeft, opportunityLeft } from "../src/battle/kit.ts";
 import { LAB_ARENAS, LAB_KITS, LAB_PARAMS } from "../src/lab/assets.ts";
 import { defaultDraft, setupOf } from "../src/lab/draft.ts";
 import { allKits, switchedParams } from "../src/lab/kit-switches.ts";
@@ -78,6 +78,7 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
       windupMs: { square: 450, triangle: 250 },
     });
     expect(on.kits.parry.enabled).toBe(1);
+    expect(on.kits.riposte.enabled).toBe(1);
     expect(on.kits.guard.blocksMelee).toBe(1);
     expect(on.dna.triangle).toMatchObject({
       projectileCellsPerSecond: 0,
@@ -92,6 +93,19 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
     expect(off.kits.guard.blocksMelee).toBe(0);
     expect(off.dna.triangle).toEqual(LAB_PARAMS.dna.triangle);
     expect(off.dna.square).toEqual(LAB_PARAMS.dna.square);
+  });
+
+  test("the Riposte needs the Parry (F3)", () => {
+    const noParry = { ...allKits(true), parry: false };
+    expect(switchedParams(LAB_PARAMS, noParry).kits.riposte.enabled).toBe(0);
+    const noRiposte = { ...allKits(true), riposte: false };
+    const params = switchedParams(LAB_PARAMS, noRiposte);
+    expect(params.kits).toMatchObject({
+      parry: { enabled: 1 },
+      riposte: { enabled: 0 },
+    });
+    expect(parseBattleParams(params)).toEqual(params);
+    expect(matchupOf(setup, "pedras", noRiposte)).toMatch(/ · sem riposta ▲$/);
   });
 
   test("the lab opens with the triangle's 250 ms and the square's none", () => {
@@ -113,6 +127,7 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
     } as unknown as ReturnType<typeof allKits>;
     const params = switchedParams(LAB_PARAMS, old);
     expect(params.kits.parry.enabled).toBe(0);
+    expect(params.kits.riposte.enabled).toBe(0);
     expect(params.dna.triangle).toEqual(LAB_PARAMS.dna.triangle);
   });
 
@@ -146,5 +161,50 @@ describe("the wind-up's countdown (arcane duelist spec B-7)", () => {
 
   test("nothing to draw with no wind-up", () => {
     expect(windupLeft(square!, 11, wound)).toBe(0);
+  });
+});
+
+describe("the Riposte opportunity window (arcane duelist spec B-50)", () => {
+  const riposteParams = {
+    ...params,
+    kits: {
+      ...params.kits,
+      riposte: { ...params.kits.riposte, windowMs: 1000 },
+    },
+  };
+  const withOpportunity = (
+    expiresTick: number,
+    kind: "melee" | "projectile" = "melee",
+  ) => ({
+    ...square!,
+    kit: {
+      ...square!.kit,
+      opportunity:
+        kind === "melee"
+          ? { kind: "melee" as const, target: 2, expiresTick }
+          : {
+              kind: "projectile" as const,
+              dir: "right" as const,
+              damage: 20,
+              expiresTick,
+            },
+    },
+  });
+
+  test("the ticks a press can still use, over the window", () => {
+    // Opened at tick 9, discarded at the start of 29: a press at 10 … 28.
+    expect(opportunityLeft(withOpportunity(29), 10, riposteParams)).toBe(
+      19 / 20,
+    );
+    expect(opportunityLeft(withOpportunity(29), 28, riposteParams)).toBe(
+      1 / 20,
+    );
+    expect(
+      opportunityLeft(withOpportunity(29, "projectile"), 28, riposteParams),
+    ).toBe(1 / 20);
+  });
+
+  test("nothing to draw with no opportunity", () => {
+    expect(opportunityLeft(square!, 10, riposteParams)).toBe(0);
   });
 });

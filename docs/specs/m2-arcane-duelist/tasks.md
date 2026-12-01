@@ -196,30 +196,92 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
   (F3, F4) are what AD2 measures against it. The charge's collision is instant and not parryable (R3); the owner
   answered it with the guard.
 - **Parked or asked** (GDD 06 and 07): the charge holding its course; a round of visual and sound feedback with the
-  choice of libraries; the square AI's predictable opening charge (GDD 07's open questions: F5 or R F8a, for the
-  owner).
+  choice of libraries; the square AI's predictable opening charge (decided later the same day: tuned in F5,
+  judged at AD3; GDD 07).
 - **Interpretations:** F1's 1–8 and F2's 1–10 stay "to validate in the playtest" (owner), back at AD2.
 - **Process:** the owner asked to stop scenarios whose answer is already known (AD1-D re-asked the ■ × ▲ balance).
 
 
 ## F3 — Riposte
 
-- [ ] The Parry's cues (AD1): the ordinary parry drawn more visibly; a sign for a press that wasted its attempt (the
+- [x] The Parry's cues (AD1): the ordinary parry drawn more visibly; a sign for a press that wasted its attempt (the
       battle says so: an event or a view field, B-48); a scripted test of spamming Space (AD1's possible input issue).
-- [ ] `Kit.opportunity` (the slot, B-50) and its expiry at `o + 20`.
-- [ ] Melee Riposte (B-18–B-22): on the press tick, damage `floor(basic × meleeDamagePermille / 1000)`, ignoring and
+- [x] `Kit.opportunity` (the slot, B-50) and its expiry at `o + 20`.
+- [x] Melee Riposte (B-18–B-22): on the press tick, damage `floor(basic × meleeDamagePermille / 1000)`, ignoring and
       restarting the attack's cooldown; the target revalidated (enemy, in reach in front).
-- [ ] Projectile capture (B-23) and return (B-24–B-29a): from the triangle's current cell, `opposite(incoming)`, new
+- [x] Projectile capture (B-23) and return (B-24–B-29a): from the triangle's current cell, `opposite(incoming)`, new
       id, the multipliers floored, `riposted` set, the triangle turned to it.
-- [ ] Events (`captured`, `riposte`) and drawing (the held shot, the window).
-- [ ] Riposte uses in the CLI counters.
-- [ ] Tests:
-  - [ ] Expiry: a press at `o + 19` ripostes, at `o + 20` is a normal press.
-  - [ ] Consumed once, hit or not; a newer opportunity replaces the older (the held shot discarded).
-  - [ ] Invalid target (moved away, dead, gone): discarded, and the press goes on as a Parry attempt or a normal press.
-  - [ ] The returned shot keeps the captured source data with the multipliers; it hits nobody while held; it misses a
+- [x] Events (`captured`, `riposte`) and drawing (the held shot, the window).
+- [x] Riposte uses in the CLI counters.
+- [x] Tests:
+  - [x] Expiry: a press at `o + 19` ripostes, at `o + 20` is a normal press.
+  - [x] Consumed once, hit or not; a newer opportunity replaces the older (the held shot discarded).
+  - [x] Invalid target (moved away, dead, gone): discarded, and the press goes on as a Parry attempt or a normal press.
+  - [x] The returned shot keeps the captured source data with the multipliers; it hits nobody while held; it misses a
         source that left the line; another triangle cannot capture it; a guard reflects or blocks it.
-  - [ ] Riposte priority over a Parry threat in the same press.
+  - [x] Riposte priority over a Parry threat in the same press.
+
+**F3 record (2026-12-01).** `npm run check` green (150 files, 3,359 tests), `geo battle verify` deterministic (its
+params keep the Riposte off; a restore mid-capture and mid-window replays the same in `riposte.test.ts`). The kits-off
+and "K+ off" fixtures unchanged; the battle's fixed hash and `fixtures/lab-battle.json` re-pinned once for
+`BATTLE_VERSION` 10 (b6db10b), and no later fix changed a result; the junction's 6 h world hash did not move.
+`geo battle sweep` (every kit forced on, 9,200 battles) gives the **same report as `main`** line for
+line apart from the run's id, the times and the new "triângulo | riposta" row (0.00: the AI does not riposte, and `withKits` leaves the K+ switches off). The 3 × 3 cost 49.7 and 47.2 ms per
+2,400 ticks against `main`'s 47.7 and 46.2 ms, run in turn on the same machine (noise, as in F2; a first pair read
+61–64 ms on both sides while an orphaned Vitest worker left in this worktree by an earlier run held a core: it was
+killed and the pairs run again).
+Seen in the real lab (Playwright, Chromium, the build): ▲ against an AI ■ with its 450 ms wind-up, a Parry then a
+press: `apara`, `contra-ataca`, a hit of 50 (20 × 2.5); ▲ against an AI ●, a Perfect parry, the shot held and sent back
+(the AI dodged it); the early press's CEDO and the ordinary APAROU, both new in F3, drawn; no page errors.
+
+How F3 was made: a Sonnet lane wrote the cues, the spam test and the Ripostes as a `wip` (bdc8837) and stopped for
+usage; free-model executors (Kilo, nemotron-3-ultra), each step reviewed by the orchestrator, re-pinned the hashes
+(b6db10b), added tests (98feb13; one false "BUG?" test replaced by the orchestrator in b7c5f6b), ticked four test boxes
+(c316ec5) and drew the Riposte (4c05a67). An Opus lane reviewed it all and closed: the battle code matched spec
+sections 5.4, 5.5 and 5.8 and plan section 5's order. It fixed two small things (c888b4d: the view still showed a
+Riposte on the step its window ended, which no press could take; a `projectileSpeedPermille` flooring a shot to 0 cells/s
+would have left it on its cell forever, now refused) and added the tests the ticks claimed but did not have (a
+blocked Riposte is spent; a newer melee Parry discards a held shot, as a real replacement; the view drops the slot). The
+drawing was redone (100cdfc, 9289c64): the target in gold corners where it is drawn, the held shot past the facing's
+pointer on the side it goes back to, a cross on the cell struck or a chevron for the shot, RIPOSTA above the Parry's
+word, the gold in the palette; two client tests that only checked their own fixture were removed. Then the lab's
+switch (20048f3) and the CLI counter (bdf6100).
+
+What F4 onwards needs to know:
+- **`BATTLE_VERSION` 10.** `riposte.ts`: `riposteOn` (the switch over `parryOn`), `openMeleeRiposte` (from
+  `strikeLine` after a melee Parry), `captureShot` (from `moveProjectiles` after a projectile Parry), `riposteTarget`,
+  `pressRiposte` (stage 3a, before `pressParry`: B-45), `expireOpportunities` (the tick's start, after `endDashes`).
+  `combat.ts` `riposte()` runs first in a participant's turn of stage 3b. State: `Kit.opportunity` (the slot:
+  `{ kind: "melee", target, expiresTick }` or `{ kind: "projectile", shot, expiresTick }`), `Kit.riposting` (null
+  between ticks), `Projectile.riposted`.
+- **The slot is F4's too** (B-50): the Shadow Step goes in `Kit.opportunity` as a third kind, the newest replacing the
+  older. A melee Riposte's hit is pushed in `riposte()` with no `dir` or `kind` yet: F4 adds them to `Hit` (plan
+  section 5) for the backstab and the Shadow Step grant.
+- Events `riposte` (`participant`, `kind`, `dir`) and `captured` (`participant`, `from`, `cell`); `ViewKit.opportunity`
+  (the melee target, or the way and damage the shot goes back with), absent once the window is over. The protocol's
+  frame does not carry it yet (F6).
+- The lab: the switch "riposta ▲" (on, greyed out and off without "aparar ▲"). The CLI: a "triângulo | riposta" row
+  in the uses, 0 until the AI ripostes (F5).
+
+Spam finding, for the owner at AD2 (`packages/battle/test/spam.test.ts`; not changed): with every release seen by the
+battle no attack is lost, whatever the pace (one per cooldown, late by at most half a tap). A release and the next
+press inside one 50 ms tick merge into one hold and **nothing fires** (K's input sampling, F2's interpretation 6): the
+likeliest cause of AD1's "spamming Space sometimes did not attack". Changing it is a rule for the owner.
+
+Interpretations in the code, to validate at AD2:
+1. A triangle whose basic is a shot gets no melee Riposte (B-19 needs a melee reach).
+2. A Riposte press spends the tap like a live Parry (it reuses `kit.parryPress`); held, it still guards.
+3. A dashing target is a valid target and the Riposte misses it; a guard facing it blocks it (B-17f); either way it is
+   spent.
+4. The melee Riposte does not cancel a pending wind-up of the triangle's own: both land (plan section 5's order). A
+   Parry already cancelled any wind-up before the opportunity, so this needs a wind-up started after it.
+5. The projectile Riposte does not touch the attack's cooldown.
+6. A returned shot a guard reflects stays marked `riposted` (no Parry captures it).
+7. The slot is taken in stage 3a (`kit.riposting`), so a Parry in 3b of the same tick opens a new one.
+8. `parryBurned` (CEDO) is drawn for everyone watching, not only the triangle's player.
+9. (F3 review) The melee Riposte strikes its target wherever it stands on the clear line within reach, past any
+   creature between (as F2's interpretation 2 for threats); with the basic's reach 1 the case cannot arise, only with
+   the lance's 2.
 
 ## F4 — Shadow Step and backstab
 
@@ -249,6 +311,8 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
 
 - [ ] Gambits and presets (plan §6, spec §5.9): `parry` above attacking, `riposte`, `shadowStep`; wind-up cells in
       `dangerCells` for every DNA.
+- [ ] The square's opening charge (owner, 2026-12-01; AD1, GDD 07): the AI's square no longer always charges at the
+      start of a fight; it uses the charge "de forma mais inteligente".
 - [ ] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).
 - [ ] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
 - [ ] Sweeps and matrix: the triangle melee vs the shot; `--set dna.square.windupMs=0,450`; backstab alone and
@@ -257,7 +321,8 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
 - [ ] Tests: the AI never presses before a threat's window; it ripostes and steps when valid; its decisions read only
       the view.
 
-**AD3** (owner): the AI's use; **the square's wind-up on or off** (R2); the numbers that go to F6.
+**AD3** (owner): the AI's use; **the square's wind-up on or off** (R2); the square's opening
+charge as tuned (GDD 07); the numbers that go to F6.
 
 ## F6 — The world
 

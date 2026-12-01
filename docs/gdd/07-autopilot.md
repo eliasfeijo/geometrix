@@ -142,12 +142,11 @@
 - **The bot's groups become squads** (agent, slice G's design round, 2026-11-25; to approve in G's spec): slice R's
   raid group (a raider and 2 followers) and escort become the strategist's squads, with a bot leader in place of the
   embodied creep; G builds on R's `follow`, it does not replace it.
+- **The square's opening charge** (owner, 2026-12-01, after K+ checkpoint AD1): the battle AI's square always
+  charges at the start of a fight, so it is easy to predict. It is tuned in K+ F5, so that the square uses the
+  charge "de forma mais inteligente", and judged at checkpoint AD3.
 
 ## Open questions
-- **The square's opening charge** (owner, K+ checkpoint AD1, 2026-12-01): the battle AI's square always charges at
-  the start of a fight, so it is easy to predict; the owner asks for it to use the charge "de forma mais inteligente"
-  in the AI's tuning round of K+ (F5). Not planned yet: K+ F5's plan covers the parry, riposte and shadow step
-  gambits; whether this joins F5 or R's F8a (K1's battle follow-ups) is for the owner.
 - Where does the autopilot live: per creep, per group of creeps, or per player?
 - Is the allowed complexity (number of rules, script CPU) a progression mechanic?
 - What is the difference between a client macro (only while online) and the autopilot (on the server)?

@@ -89,6 +89,14 @@ describe("the signals of the attack (spec L-8, plan C6)", () => {
         { ...base, type: "blocked", index: 0 },
         { ...parry, type: "parried", index: 1 },
         { ...parry, type: "perfectParry", index: 2 },
+        {
+          type: "parryBurned",
+          participant: a,
+          threat: 7,
+          cell: 31,
+          tick: 9,
+          index: 3,
+        },
       ],
       5,
       params,
@@ -97,6 +105,27 @@ describe("the signals of the attack (spec L-8, plan C6)", () => {
       { kind: "block", id: 1, cell: 31, at: 5 },
       { kind: "parry", id: 1, cell: 31, perfect: false, at: 5 },
       { kind: "parry", id: 1, cell: 31, perfect: true, at: 5 },
+      { kind: "early", id: 1, cell: 31, at: 5 },
+    ]);
+  });
+
+  test("a Riposte and a captured shot (arcane duelist B-18, B-23)", () => {
+    const a = { id: 1, side: 0, dna: "triangle" as const, name: "Ária" };
+    const b = { id: 2, side: 1, dna: "square" as const, name: "Brasa" };
+    const base = { participant: a, from: b, tick: 9, cell: 31 };
+    const effects = effectsOf(
+      [
+        { ...base, type: "riposte", dir: "right", kind: "melee", index: 0 },
+        { ...base, type: "riposte", dir: "up", kind: "projectile", index: 1 },
+        { ...base, type: "captured", index: 2 },
+      ],
+      5,
+      params,
+    );
+    expect(effects).toEqual([
+      { kind: "riposte", id: 1, dir: "right", riposteKind: "melee", at: 5 },
+      { kind: "riposte", id: 1, dir: "up", riposteKind: "projectile", at: 5 },
+      { kind: "captured", id: 1, cell: 31, at: 5 },
     ]);
   });
 

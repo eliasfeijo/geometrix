@@ -35,6 +35,8 @@ export const COLORS = {
   /** The wanderers, a side of no team (junction D14): a neutral sand. */
   wanderer: "#c9bc9c",
   wandererText: "#ece4cf",
+  /** A Riposte open to a press (arcane duelist spec B-50): gold. */
+  opportunity: "#ffd600",
 } as const;
 
 /** A team's color; null is the wanderers' side. */

@@ -57,3 +57,22 @@ export function windupLeft(
   if (total === 0) return 0;
   return Math.min(1, Math.max(0, (windup.impactTick - tick + 1) / total));
 }
+
+/**
+ * The share of the Riposte's window a press can still use when the view of
+ * `tick` is drawn (arcane duelist spec B-50): the ticks `tick` to
+ * `expiresTick − 1` over the window, so 19/20 on the first view after a
+ * 20-tick window opened (its own tick is over), one tick's share on the last;
+ * 0 with none.
+ */
+export function opportunityLeft(
+  p: ViewParticipant,
+  tick: number,
+  params: BattleParams,
+): number {
+  const { opportunity } = p.kit;
+  if (opportunity === null) return 0;
+  const total = msToTicks(params, params.kits.riposte.windowMs);
+  if (total === 0) return 0;
+  return Math.min(1, Math.max(0, (opportunity.expiresTick - tick) / total));
+}

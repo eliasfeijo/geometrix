@@ -1,6 +1,7 @@
 // The kits in the harness (M2 kits spec H-1, plan P9): `--kits on,off` forces
 // every switch of the battle params, and each battle counts how often each
-// creep used each of its DNA's kits.
+// creep used each of its DNA's kits. The arcane duelist's Riposte (F3) counts
+// too; `--kits` leaves its switches as the params have them.
 
 import {
   DNAS,
@@ -34,12 +35,12 @@ export function withKits(params: BattleParams, mode: KitsMode): BattleParams {
   };
 }
 
-export type Use = "strike" | "charge" | "guard" | "fan" | "dodge";
+export type Use = "strike" | "charge" | "guard" | "riposte" | "fan" | "dodge";
 
 /** The kits each DNA has to use. */
 const DNA_USES: Record<Dna, readonly Use[]> = {
   square: ["strike", "charge", "dodge"],
-  triangle: ["guard", "dodge"],
+  triangle: ["guard", "riposte", "dodge"],
   circle: ["fan", "dodge"],
 };
 
@@ -47,6 +48,7 @@ const USE_LABELS: Record<Use, string> = {
   strike: "golpe carregado",
   charge: "investida",
   guard: "guarda",
+  riposte: "riposta",
   fan: "leque",
   dodge: "esquiva",
 };
@@ -71,6 +73,7 @@ function useOf(event: BattleEvent): Use | null {
     case "charge":
     case "fan":
     case "dodge":
+    case "riposte":
       return event.type;
     case "guard":
       return event.up ? "guard" : null;

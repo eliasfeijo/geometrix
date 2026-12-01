@@ -110,8 +110,13 @@ describe("the windows end on the impact tick (B-13, spec §5.0)", () => {
       ]);
       expect(of(events, "parried")).toEqual([]);
       expect(of(events, "perfectParry")).toEqual([]);
+      // The battle says the press came too early (AD1).
+      expect(of(events, "parryBurned")).toMatchObject([
+        { tick, participant: { id: 1 }, cell: triangle(state).cell },
+      ]);
       return;
     }
+    expect(of(events, "parryBurned")).toEqual([]);
     expect(of(events, outcome)).toMatchObject([
       {
         tick: WINDUP,

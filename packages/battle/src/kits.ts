@@ -13,6 +13,7 @@ import type { Dir } from "./arena.ts";
 import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { msToTicks, type BattleParams, type Skill } from "./params.ts";
 import { parryOn, pressParry, pruneAttempts } from "./parry.ts";
+import { pressRiposte } from "./riposte.ts";
 import { carryTotal, type BattleState, type Participant } from "./state.ts";
 
 export function skillEnabled(params: BattleParams, skill: Skill): boolean {
@@ -239,12 +240,27 @@ export function endDashes(state: BattleState): void {
 }
 
 /**
+ * What a press does besides the tap and the hold (arcane duelist spec B-45):
+ * a Riposte if the slot holds a valid one, else a Parry attempt. Returns
+ * whether it took the tap.
+ */
+function pressTaken(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+): boolean {
+  if (pressRiposte(state, participant)) return true;
+  return parryOn(state, participant) && pressParry(state, log, participant);
+}
+
+/**
  * Stage 3a: the cooldowns, the press, the hold and the release. The press
  * (arcane duelist spec B-11) is the tick Space goes down: `pressed` leaving
- * 0, or an `attackOnce` with Space up (`kit.press`). With the Parry on it
- * makes an attempt (parry.ts); a live one spends the tap (B-16): a press
- * shorter than a tick fires nothing, and a hold released as a tap neither,
- * while a longer hold still raises the guard.
+ * 0, or an `attackOnce` with Space up (`kit.press`). It takes a live Riposte
+ * (riposte.ts) or else, with the Parry on, makes an attempt (parry.ts); a
+ * Riposte or a live attempt spends the tap (B-16, B-45): a press shorter than
+ * a tick fires nothing, and a hold released as a tap neither, while a longer
+ * hold still raises the guard.
  */
 export function stepKits(state: BattleState, log: BattleEventLog): void {
   const { params } = state;
@@ -258,11 +274,7 @@ export function stepKits(state: BattleState, log: BattleEventLog): void {
     const press = kit.press || (intent.attack && kit.pressed === 0);
     kit.press = false;
     if (!skillEnabled(params, kit.skill)) continue;
-    if (
-      press &&
-      parryOn(state, participant) &&
-      pressParry(state, participant)
-    ) {
+    if (press && pressTaken(state, log, participant)) {
       if (intent.attack) kit.parryPress = true;
       else intent.attackLatch = false;
     }

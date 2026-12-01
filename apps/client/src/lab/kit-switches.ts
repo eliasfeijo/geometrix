@@ -6,7 +6,7 @@
 // The arcane duelist's (spec section 6, plan section 9 F2): the Parry, the
 // guard's melee block, the triangle's melee basic (params/battle.json keeps
 // its shot until F6) and the melee wind-up of the square and the triangle,
-// for checkpoint AD1.
+// for checkpoint AD1. The Riposte (F3), which needs the Parry.
 
 import type { BattleParams } from "@geometrix/battle";
 
@@ -18,6 +18,7 @@ export const KIT_SWITCHES = [
   "fan",
   "reflect",
   "parry",
+  "riposte",
   "blockMelee",
   "triangleMelee",
 ] as const;
@@ -36,6 +37,11 @@ export type KitSwitches = Record<KitSwitch, boolean> & {
   windupMs?: Partial<Record<WindupDna, number>>;
 };
 
+/** A switch that does nothing without another (params' checkKits). */
+export const KIT_SWITCH_NEEDS: Partial<Record<KitSwitch, KitSwitch>> = {
+  riposte: "parry",
+};
+
 export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
   dodge: "esquiva",
   strike: "golpe e investida ■",
@@ -44,6 +50,7 @@ export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
   fan: "leque ●",
   reflect: "reflexo ▲",
   parry: "aparar ▲",
+  riposte: "riposta ▲",
   blockMelee: "guarda bloqueia corpo a corpo ▲",
   triangleMelee: "▲ corpo a corpo",
 };
@@ -77,6 +84,7 @@ export function allKits(on: boolean): KitSwitches {
     fan: on,
     reflect: on,
     parry: on,
+    riposte: on,
     blockMelee: on,
     triangleMelee: on,
   };
@@ -85,7 +93,7 @@ export function allKits(on: boolean): KitSwitches {
 /**
  * `params` with the switches applied. The reflection has no switch of its own
  * in the params: off, the guard reflects 0‰, which only blocks. The Riposte
- * needs the Parry, so off with it.
+ * needs the Parry: off with it, whatever its own box says.
  */
 export function switchedParams(
   params: BattleParams,
@@ -122,7 +130,7 @@ export function switchedParams(
       parry: { ...kits.parry, enabled: enabled("parry") },
       riposte: {
         ...kits.riposte,
-        enabled: switches.parry === true ? kits.riposte.enabled : 0,
+        enabled: switches.parry === true && switches.riposte === true ? 1 : 0,
       },
     },
   };

@@ -35,6 +35,7 @@ import { checkEnd, leaveArena } from "./exits.ts";
 import { moveParticipants, turnToIntent } from "./movement.ts";
 import { endDashes, stepKits } from "./kits.ts";
 import { countdownTicks } from "./params.ts";
+import { expireOpportunities } from "./riposte.ts";
 import type { BattleState } from "./state.ts";
 
 /** End of a countdown tick: the taps asked during it are gone (spec S-4). */
@@ -70,6 +71,7 @@ export function stepBattle(
   const log = createEventLog(state.tick);
   const hits: Hit[] = [];
   endDashes(state);
+  expireOpportunities(state);
   applyCommands(state, log, commands);
   runGambits(state, log);
   turnToIntent(state);
