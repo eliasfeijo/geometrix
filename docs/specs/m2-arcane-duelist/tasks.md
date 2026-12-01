@@ -99,7 +99,7 @@ Interpretations, to validate in the playtest:
 - [x] Resolution (B-15): at the impact, a live attempt and a frontal hit → parried; order Parry → guard → hit.
 - [x] Release (B-16): a live attempt spends the tap; a hold still raises the guard; a burned press is a normal press.
 - [x] A Parry cancels the triangle's own wind-up (B-17); it ignores the guard's cooldown (B-17a).
-- [ ] Events `blocked` (melee), `parried`, `perfectParry`; the lab draws them (Perfect not by colour alone).
+- [x] Events `blocked` (melee), `parried`, `perfectParry`; the lab draws them (Perfect not by colour alone).
 - [ ] The lab can set `dna.square.windupMs` (the experiment) and the triangle's.
 - [ ] Tests:
   - [x] Window boundaries with `W` 4 and Perfect 2: presses at `T − 4` (burned), `T − 3` and `T − 2` (ordinary),

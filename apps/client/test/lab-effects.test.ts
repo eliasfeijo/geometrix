@@ -79,6 +79,27 @@ describe("the signals of the attack (spec L-8, plan C6)", () => {
     });
   });
 
+  test("a guard's block, a Parry and a Perfect one (arcane duelist B-17)", () => {
+    const a = { id: 1, side: 0, dna: "triangle" as const, name: "Ária" };
+    const b = { id: 2, side: 1, dna: "square" as const, name: "Brasa" };
+    const base = { participant: a, from: b, tick: 9, cell: 31 };
+    const parry = { ...base, threat: 7, kind: "melee" as const };
+    const effects = effectsOf(
+      [
+        { ...base, type: "blocked", index: 0 },
+        { ...parry, type: "parried", index: 1 },
+        { ...parry, type: "perfectParry", index: 2 },
+      ],
+      5,
+      params,
+    );
+    expect(effects).toEqual([
+      { kind: "block", id: 1, cell: 31, at: 5 },
+      { kind: "parry", id: 1, cell: 31, perfect: false, at: 5 },
+      { kind: "parry", id: 1, cell: 31, perfect: true, at: 5 },
+    ]);
+  });
+
   test("who dies bursts where the blow landed; who flees, at its last cell (C13)", () => {
     const a = { id: 1, side: 0, dna: "square" as const, name: "Ária" };
     const b = { id: 2, side: 1, dna: "circle" as const, name: "Brasa" };
