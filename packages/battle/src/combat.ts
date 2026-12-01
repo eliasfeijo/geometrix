@@ -16,8 +16,20 @@ import {
   type BattleEventLog,
 } from "./events.ts";
 import { addToPile } from "./carry.ts";
-import { barTicks, blow, byBar, dropGuard, skillEnabled } from "./kits.ts";
-import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
+import {
+  barTicks,
+  blow,
+  byBar,
+  cancelWindup,
+  dropGuard,
+  skillEnabled,
+} from "./kits.ts";
+import {
+  CELL_COST,
+  msToTicks,
+  pointsPerTick,
+  type BattleParams,
+} from "./params.ts";
 import {
   carryTotal,
   depart,
@@ -63,25 +75,112 @@ function enemyAt(
   return there.kit.dash === null ? there : undefined;
 }
 
+/** The charged strike's event, when the bar released goes out with it. */
+function announceStrike(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+): void {
+  const { skill, released } = participant.kit;
+  if (released === null || skill !== "strike") return;
+  const bar = barTicks(state.params, skill);
+  emit(log, {
+    type: "strike",
+    participant: participantRef(participant),
+    dir: participant.facing,
+    chargePermille: Math.floor((released * 1000) / bar),
+  });
+}
+
 /** The events of an attack going out, charged strike included. */
 function announceAttack(
   state: BattleState,
   log: BattleEventLog,
   participant: Participant,
 ): void {
-  const { skill, released } = participant.kit;
-  const ref = participantRef(participant);
-  const dir = participant.facing;
-  emit(log, { type: "attacked", participant: ref, dir });
-  if (released !== null && skill === "strike") {
-    const bar = barTicks(state.params, skill);
-    emit(log, {
-      type: "strike",
-      participant: ref,
-      dir,
-      chargePermille: Math.floor((released * 1000) / bar),
-    });
+  emit(log, {
+    type: "attacked",
+    participant: participantRef(participant),
+    dir: participant.facing,
+  });
+  announceStrike(state, log, participant);
+}
+
+/**
+ * The reach of a participant's melee blow, or null when its basic attack is
+ * a shot: the DNA's range with a projectile speed of 0 (the triangle's melee
+ * basic, arcane duelist spec B-1), the lance's with the lance on (B-5a).
+ */
+export function blowReach(
+  params: BattleParams,
+  participant: Participant,
+): number | null {
+  const { lance } = params.kits;
+  if (participant.kit.skill === "guard" && lance.enabled === 1) {
+    return lance.range;
   }
+  const kit = params.dna[participant.dna];
+  return kit.projectileCellsPerSecond === 0 ? kit.range : null;
+}
+
+/** A melee blow's ticks of wind-up (arcane duelist spec B-6); 0 is instant. */
+export function windupTicks(
+  params: BattleParams,
+  participant: Participant,
+): number {
+  return msToTicks(params, params.dna[participant.dna].windupMs);
+}
+
+/**
+ * A melee blow from `participant`'s cell towards `dir`: it hits the first
+ * enemy on the clear line within `reach`, or misses (spec A-2; arcane
+ * duelist B-9). A dashing creep lets it pass (DG-2).
+ */
+function strikeLine(
+  state: BattleState,
+  hits: Hit[],
+  participant: Participant,
+  dir: Dir,
+  reach: number,
+  struck: { damage: number; stunTicks: number; breakGuard?: boolean },
+): void {
+  const line = clearLine(state.arena, participant.cell, dir, reach);
+  for (const cell of line) {
+    const target = enemyAt(state, cell, participant.side);
+    if (target === undefined) continue;
+    hits.push({
+      by: participant.id,
+      target: target.id,
+      damage: struck.damage,
+      ...(struck.stunTicks > 0 && { stunTicks: struck.stunTicks }),
+      ...(struck.breakGuard === true && { breakGuard: true }),
+    });
+    return;
+  }
+}
+
+/**
+ * Stage 3b, a wind-up's impact (arcane duelist spec B-9): the blow lands as
+ * it was fixed at the start, from the attacker's cell in the locked
+ * direction, at the reach it has now.
+ */
+function landWindup(
+  state: BattleState,
+  log: BattleEventLog,
+  hits: Hit[],
+  participant: Participant,
+): void {
+  const windup = participant.kit.windup!;
+  participant.kit.windup = null;
+  emit(log, {
+    type: "attacked",
+    participant: participantRef(participant),
+    dir: windup.dir,
+    windup: windup.id,
+  });
+  const reach = blowReach(state.params, participant);
+  if (reach === null) return;
+  strikeLine(state, hits, participant, windup.dir, reach, windup);
 }
 
 /**
@@ -196,7 +295,19 @@ export function attack(
 ): void {
   for (const participant of state.participants) {
     if (participant.cooldownTicks > 0) participant.cooldownTicks -= 1;
+    // A wind-up lands at its tick; until then no other attack goes out.
+    const pending = participant.kit.windup;
     const { intent } = participant;
+    if (pending !== null) {
+      if (pending.impactTick > state.tick) continue;
+      landWindup(state, log, hits, participant);
+      // Free again, it faces where it means to walk, as stage 3 would have
+      // turned it (arcane duelist spec B-8).
+      const { dash, guard } = participant.kit;
+      if (intent.move !== null && dash === null && !guard) {
+        participant.facing = intent.move;
+      }
+    }
     const { skill, released } = participant.kit;
     const fanned = skill === "fan" && released !== null;
     if (participant.cooldownTicks > 0 && !fanned) continue;
@@ -211,26 +322,39 @@ export function attack(
     intent.attackLatch = false;
     participant.cooldownTicks = msToTicks(state.params, kit.cooldownMs);
     const dir = participant.facing;
+    const reach = fanned ? null : blowReach(state.params, participant);
+    const windup = reach === null ? 0 : windupTicks(state.params, participant);
+    if (windup > 0) {
+      // The blow is fixed now and lands later (arcane duelist spec B-7):
+      // the cooldown already runs.
+      const struck = blow(state.params, participant, damage);
+      const id = state.nextId++;
+      participant.kit.windup = {
+        id,
+        dir,
+        impactTick: state.tick + windup,
+        damage: struck.damage,
+        stunTicks: struck.stunTicks,
+        breakGuard: struck.breakGuard === true,
+      };
+      emit(log, {
+        type: "windup",
+        participant: participantRef(participant),
+        id,
+        dir,
+        impactTick: state.tick + windup,
+      });
+      announceStrike(state, log, participant);
+      continue;
+    }
     announceAttack(state, log, participant);
     if (fanned) {
       fireFan(state, log, participant, released, damage);
       continue;
     }
-    const { lance } = state.params.kits;
-    const lanced = skill === "guard" && lance.enabled === 1;
-    if (lanced || kit.projectileCellsPerSecond === 0) {
-      const reach = lanced ? lance.range : kit.range;
-      const line = clearLine(state.arena, participant.cell, dir, reach);
-      for (const cell of line) {
-        const target = enemyAt(state, cell, participant.side);
-        if (target === undefined) continue;
-        hits.push({
-          by: participant.id,
-          target: target.id,
-          ...blow(state.params, participant, damage),
-        });
-        break;
-      }
+    if (reach !== null) {
+      const struck = blow(state.params, participant, damage);
+      strikeLine(state, hits, participant, dir, reach, struck);
       continue;
     }
     const cell = neighbor(state.arena, participant.cell, dir);
@@ -408,6 +532,8 @@ export function applyHits(
         ticks: stunTicks,
         cell: target.cell,
       });
+      // A stun cancels a wind-up (arcane duelist spec B-8).
+      cancelWindup(log, target, "stun");
     }
   }
   if (killers.size === 0) return;
@@ -416,6 +542,7 @@ export function applyHits(
     if (carryTotal(participant.carry) > 0) {
       addToPile(state, participant.cell, participant.carry);
     }
+    cancelWindup(log, participant, "death");
     depart(state, {
       ...participantRef(participant),
       outcome: "died",

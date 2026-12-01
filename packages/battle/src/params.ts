@@ -31,7 +31,8 @@ const positive: Leaf = { min: 1 };
  * The combat kit of a DNA (spec D6). `projectileCellsPerSecond` 0 is a melee
  * attack: it hits the cell in front (plan section 3). Max HP and capacity are
  * not here: they are the world's, and each participant's setup carries them
- * (junction spec D9).
+ * (junction spec D9). `windupMs` (arcane duelist spec B-6, R2): how long a
+ * melee blow winds up before it lands; 0 lands it at once.
  */
 const dna = {
   damage: positive,
@@ -39,6 +40,7 @@ const dna = {
   cooldownMs: positive,
   cellsPerSecond: positive,
   projectileCellsPerSecond: nonNegative,
+  windupMs: nonNegative,
 } as const;
 
 /** One level of the AI's reaction time (spec D20, plan P12). */
@@ -96,6 +98,32 @@ const kits = {
     maxRange: positive,
     cooldownMs: nonNegative,
   },
+  /**
+   * The triangle's Parry (arcane duelist spec section 5.3): the windows end
+   * on the impact tick; a projectile is a threat when its predicted impact
+   * is within `projectileThreatMs`.
+   */
+  parry: {
+    enabled: nonNegative,
+    windowMs: positive,
+    perfectWindowMs: positive,
+    projectileThreatMs: positive,
+  },
+  /** The Ripostes after a Parry (spec sections 5.4, 5.5). */
+  riposte: {
+    enabled: nonNegative,
+    windowMs: positive,
+    meleeDamagePermille: positive,
+    projectileDamagePermille: positive,
+    projectileSpeedPermille: positive,
+    projectileRangePermille: positive,
+  },
+  /** The step behind the target after a hit (spec section 5.6). */
+  shadowStep: {
+    enabled: nonNegative,
+    windowMs: positive,
+    rangeCells: positive,
+  },
 } as const;
 
 const schema = {
@@ -107,6 +135,11 @@ const schema = {
   start: { countdownMs: nonNegative },
   dna: { square: dna, triangle: dna, circle: dna },
   kits,
+  /**
+   * A hit from behind (arcane duelist spec section 5.7): a global rule, not
+   * a kit, applied once per hit as the last multiplier.
+   */
+  backstab: { enabled: nonNegative, damagePermille: positive },
   /** A full bag slows the creep by this much (spec D8), linearly with the load. */
   carry: { fullBrakePermille: nonNegative },
   /** Time on an exit cell, without being hit, to escape (spec D7). */
@@ -186,7 +219,17 @@ function checkNode(
 }
 
 function checkKits(k: BattleParams["kits"], issues: string[]): void {
-  for (const name of ["dodge", "strike", "guard", "lance", "fan"] as const) {
+  const switches = [
+    "dodge",
+    "strike",
+    "guard",
+    "lance",
+    "fan",
+    "parry",
+    "riposte",
+    "shadowStep",
+  ] as const;
+  for (const name of switches) {
     if (k[name].enabled > 1)
       issues.push(`kits.${name}.enabled: must be 0 or 1`);
   }
@@ -195,7 +238,7 @@ function checkKits(k: BattleParams["kits"], issues: string[]): void {
       issues.push(`kits.tapMs: must be shorter than kits.${name}.barMs`);
     }
   }
-  const { strike, fan, dodge } = k;
+  const { strike, fan, dodge, parry, riposte, shadowStep } = k;
   if (strike.fullDamagePermille < 1000) {
     issues.push("kits.strike.fullDamagePermille: must be >= 1000");
   }
@@ -214,6 +257,15 @@ function checkKits(k: BattleParams["kits"], issues: string[]): void {
   if (fan.minRange > fan.maxRange) {
     issues.push("kits.fan.minRange: must be <= kits.fan.maxRange");
   }
+  if (parry.perfectWindowMs > parry.windowMs) {
+    issues.push("kits.parry.perfectWindowMs: must be <= kits.parry.windowMs");
+  }
+  if (riposte.enabled === 1 && parry.enabled !== 1) {
+    issues.push("kits.riposte.enabled: requires kits.parry.enabled");
+  }
+  if (shadowStep.enabled === 1 && dodge.enabled !== 1) {
+    issues.push("kits.shadowStep.enabled: requires kits.dodge.enabled");
+  }
 }
 
 function checkConsistency(p: BattleParams, issues: string[]): void {
@@ -231,6 +283,10 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
       `dna.${d}.cooldownMs`,
       p.dna[d].cooldownMs,
     ]),
+    ...DNAS.map((d): [string, number] => [
+      `dna.${d}.windupMs`,
+      p.dna[d].windupMs,
+    ]),
     ["start.countdownMs", p.start.countdownMs],
     ["kits.tapMs", p.kits.tapMs],
     ...DNAS.map((d): [string, number] => [
@@ -245,6 +301,11 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
     ["kits.guard.cooldownMs", p.kits.guard.cooldownMs],
     ["kits.fan.barMs", p.kits.fan.barMs],
     ["kits.fan.cooldownMs", p.kits.fan.cooldownMs],
+    ["kits.parry.windowMs", p.kits.parry.windowMs],
+    ["kits.parry.perfectWindowMs", p.kits.parry.perfectWindowMs],
+    ["kits.parry.projectileThreatMs", p.kits.parry.projectileThreatMs],
+    ["kits.riposte.windowMs", p.kits.riposte.windowMs],
+    ["kits.shadowStep.windowMs", p.kits.shadowStep.windowMs],
     ["exit.dwellMs", p.exit.dwellMs],
     ["inactivity.timeoutMs", p.inactivity.timeoutMs],
     ...REACTIONS.flatMap((r): [string, number][] => [
@@ -266,6 +327,9 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
     }
   }
   checkKits(p.kits, issues);
+  if (p.backstab.enabled > 1) {
+    issues.push("backstab.enabled: must be 0 or 1");
+  }
   // A full bag slows, it never stops the creep (spec D8).
   if (p.carry.fullBrakePermille >= 1000) {
     issues.push("carry.fullBrakePermille: must be < 1000");

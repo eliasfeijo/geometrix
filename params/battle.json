@@ -7,21 +7,24 @@
       "range": 1,
       "cooldownMs": 1000,
       "cellsPerSecond": 3,
-      "projectileCellsPerSecond": 0
+      "projectileCellsPerSecond": 0,
+      "windupMs": 0
     },
     "triangle": {
       "damage": 20,
       "range": 4,
       "cooldownMs": 800,
       "cellsPerSecond": 4,
-      "projectileCellsPerSecond": 10
+      "projectileCellsPerSecond": 10,
+      "windupMs": 0
     },
     "circle": {
       "damage": 24,
       "range": 6,
       "cooldownMs": 800,
       "cellsPerSecond": 5,
-      "projectileCellsPerSecond": 12
+      "projectileCellsPerSecond": 12,
+      "windupMs": 0
     }
   },
   "kits": {
@@ -55,8 +58,24 @@
       "minRange": 3,
       "maxRange": 8,
       "cooldownMs": 6000
-    }
+    },
+    "parry": {
+      "enabled": 0,
+      "windowMs": 200,
+      "perfectWindowMs": 100,
+      "projectileThreatMs": 450
+    },
+    "riposte": {
+      "enabled": 0,
+      "windowMs": 1000,
+      "meleeDamagePermille": 2500,
+      "projectileDamagePermille": 2000,
+      "projectileSpeedPermille": 2000,
+      "projectileRangePermille": 2000
+    },
+    "shadowStep": { "enabled": 0, "windowMs": 1000, "rangeCells": 2 }
   },
+  "backstab": { "enabled": 0, "damagePermille": 2000 },
   "carry": { "fullBrakePermille": 500 },
   "exit": { "dwellMs": 2000 },
   "inactivity": { "timeoutMs": 15000 },

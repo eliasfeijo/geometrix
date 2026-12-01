@@ -35,12 +35,18 @@ export function moveGain(state: BattleState, participant: Participant): number {
 
 /**
  * Stage 3, the turn (plan P3): whoever means to walk faces that way, even if
- * the way is blocked (spec M-2: against rock or a body, it only turns).
+ * the way is blocked (spec M-2: against rock or a body, it only turns). A
+ * dash, a guard and a wind-up (arcane duelist spec B-8) keep the facing.
  */
 export function turnToIntent(state: BattleState): void {
   for (const participant of state.participants) {
-    const { dash, guard } = participant.kit;
-    if (participant.intent.move !== null && dash === null && !guard) {
+    const { dash, guard, windup } = participant.kit;
+    if (
+      participant.intent.move !== null &&
+      dash === null &&
+      !guard &&
+      windup === null
+    ) {
       participant.facing = participant.intent.move;
     }
   }
@@ -115,6 +121,15 @@ export function moveParticipants(
     // Nor does a guarding creep walk or save up points (TR-1).
     if (participant.kit.guard) continue;
     let gain = moveGain(state, participant);
+    // A wind-up roots it (arcane duelist spec B-8): its points fill as when
+    // standing, and the intent walks again from the impact on.
+    if (participant.kit.windup !== null) {
+      participant.movePoints = Math.min(
+        participant.movePoints + gain,
+        CELL_COST,
+      );
+      continue;
+    }
     // Walking with the bar held is the charge (SQ-3), on top of the load's
     // brake; its ticks run out, the bar stays (D5).
     if (dir !== null && canCharge(state.params, participant)) {

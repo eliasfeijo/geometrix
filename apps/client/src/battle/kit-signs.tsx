@@ -2,14 +2,21 @@
 // a thin arc under it, the square's charge as streaks behind it, the raised
 // guard as a thick bar on the triangle's face and the stun as a star over it.
 // The dash is the glide the motion already draws, faded (arena-view.tsx).
+// A melee wind-up (arcane duelist spec B-7): a ring around the creep that
+// empties until the blow lands, and the cells it threatens marked on the
+// floor, filling as the impact comes.
 
 import type { BattleParams, ViewParticipant } from "@geometrix/battle";
+import { arcDash } from "../map/shapes.ts";
 import { COLORS } from "../map/colors.ts";
-import { kitSigns } from "./kit.ts";
+import { cellPoint } from "./interpolate.ts";
+import { kitSigns, windupLeft } from "./kit.ts";
 
 type Props = {
   p: ViewParticipant;
   params: BattleParams;
+  /** The view's tick, for the wind-up's countdown. */
+  tick: number;
   cx: number;
   cy: number;
   /** The facing, as a step in cells. */
@@ -17,12 +24,61 @@ type Props = {
   dy: number;
 };
 
-export function KitMarks({ p, params, cx, cy, dx, dy }: Props) {
+/** The cells a wind-up threatens, under the creeps. */
+export function WindupCells(props: {
+  p: ViewParticipant;
+  params: BattleParams;
+  tick: number;
+  width: number;
+  color: string;
+}) {
+  const { p, params, tick, width, color } = props;
+  const { windup } = p.kit;
+  if (windup === null) return null;
+  const left = windupLeft(p, tick, params);
+  return (
+    <g class="battle-windup-cells" pointer-events="none">
+      {windup.cells.map((cell) => {
+        const { x, y } = cellPoint(width, cell);
+        return (
+          <rect
+            key={cell}
+            x={x + 0.08}
+            y={y + 0.08}
+            width={0.84}
+            height={0.84}
+            fill={color}
+            fill-opacity={0.1 + 0.4 * (1 - left)}
+            stroke={color}
+            stroke-width={0.08}
+            stroke-dasharray="0.2 0.12"
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
   const { bar } = kitSigns(p, params);
   const r = 0.7;
   const arc = `M ${cx - r} ${cy} A ${r} ${r} 0 0 0 ${cx + r} ${cy}`;
+  const windup = windupLeft(p, tick, params);
   return (
     <g pointer-events="none">
+      {windup > 0 && (
+        <circle
+          class="battle-kit-windup"
+          cx={cx}
+          cy={cy}
+          r={0.58}
+          fill="none"
+          stroke={COLORS.dominated}
+          stroke-width={0.1}
+          stroke-dasharray={arcDash(0.58, windup)}
+          transform={`rotate(-90 ${cx} ${cy})`}
+        />
+      )}
       {bar > 0 && (
         <path
           class="battle-kit-bar"

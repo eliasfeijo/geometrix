@@ -12,6 +12,7 @@ import {
   readDefaultParamsJson,
   readTestParamsJson,
   paramsWith,
+  type Mutable,
 } from "./helpers.ts";
 
 function issuesOf(input: unknown): readonly string[] {
@@ -50,6 +51,7 @@ describe("parseBattleParams", () => {
       cooldownMs: 1000,
       cellsPerSecond: 3,
       projectileCellsPerSecond: 0,
+      windupMs: 0,
     });
     expect([dna.triangle.range, dna.circle.range]).toEqual([4, 6]);
   });
@@ -173,6 +175,80 @@ describe("kits params (kits plan section 3)", () => {
     expect(refusals((p) => (p.kits.fan.minRange = 9))).toThrow("minRange");
     expect(refusals((p) => (p.kits.strike.breakGuardPermille = 1001))).toThrow(
       "breakGuardPermille",
+    );
+  });
+});
+
+describe("arcane duelist params (K+ spec section 6)", () => {
+  test("everything is off in both params files", () => {
+    for (const params of [
+      parseBattleParams(readDefaultParamsJson()),
+      loadTestParams(),
+    ]) {
+      const { dna, kits, backstab } = params;
+      expect([
+        dna.square.windupMs,
+        dna.triangle.windupMs,
+        dna.circle.windupMs,
+      ]).toEqual([0, 0, 0]);
+      expect([
+        kits.parry.enabled,
+        kits.riposte.enabled,
+        kits.shadowStep.enabled,
+        backstab.enabled,
+      ]).toEqual([0, 0, 0, 0]);
+    }
+  });
+
+  test("accepts every switch on with its requirements", () => {
+    const params = paramsWith((p) => {
+      p.dna.triangle.windupMs = 250;
+      p.kits.dodge.enabled = 1;
+      p.kits.parry.enabled = 1;
+      p.kits.riposte.enabled = 1;
+      p.kits.shadowStep.enabled = 1;
+      p.backstab.enabled = 1;
+    });
+    expect(msToTicks(params, params.dna.triangle.windupMs)).toBe(5);
+  });
+
+  test("refuses each inconsistency", () => {
+    const refusals = (edit: Parameters<typeof paramsWith>[0]) => () =>
+      paramsWith(edit);
+    expect(refusals((p) => (p.dna.square.windupMs = 460))).toThrow(
+      "dna.square.windupMs: must be a multiple of one tick",
+    );
+    for (const edit of [
+      (p: Mutable<BattleParams>) => (p.kits.parry.windowMs = 210),
+      (p: Mutable<BattleParams>) => (p.kits.parry.perfectWindowMs = 110),
+      (p: Mutable<BattleParams>) => (p.kits.parry.projectileThreatMs = 455),
+      (p: Mutable<BattleParams>) => (p.kits.riposte.windowMs = 1010),
+      (p: Mutable<BattleParams>) => (p.kits.shadowStep.windowMs = 1010),
+    ]) {
+      expect(refusals(edit)).toThrow("multiple of one tick");
+    }
+    expect(refusals((p) => (p.kits.parry.perfectWindowMs = 250))).toThrow(
+      "kits.parry.perfectWindowMs: must be <= kits.parry.windowMs",
+    );
+    expect(refusals((p) => (p.kits.riposte.enabled = 1))).toThrow(
+      "kits.riposte.enabled: requires kits.parry.enabled",
+    );
+    expect(
+      refusals((p) => {
+        p.kits.dodge.enabled = 0;
+        p.kits.shadowStep.enabled = 1;
+      }),
+    ).toThrow("kits.shadowStep.enabled: requires kits.dodge.enabled");
+    for (const edit of [
+      (p: Mutable<BattleParams>) => (p.kits.parry.enabled = 2),
+      (p: Mutable<BattleParams>) => (p.kits.riposte.enabled = 2),
+      (p: Mutable<BattleParams>) => (p.kits.shadowStep.enabled = 2),
+      (p: Mutable<BattleParams>) => (p.backstab.enabled = 2),
+    ]) {
+      expect(refusals(edit)).toThrow("must be 0 or 1");
+    }
+    expect(refusals((p) => (p.kits.parry.windowMs = 0))).toThrow(
+      "kits.parry.windowMs: must be >= 1",
     );
   });
 });

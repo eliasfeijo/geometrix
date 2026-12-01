@@ -186,6 +186,7 @@ export function validateCommand(
     return "dir must be a direction";
   }
   if (type === "face" && participant.kit.guard) return "guarding";
+  if (type === "face" && participant.kit.windup !== null) return "winding up";
   if (type === "dodge") return dodgeIssue(state, participant);
   return null;
 }

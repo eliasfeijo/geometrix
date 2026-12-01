@@ -174,11 +174,31 @@ export function resetHold(
 }
 
 /**
+ * A wind-up comes to nothing (arcane duelist spec B-8): no blow, and the
+ * attack's cooldown stays spent.
+ */
+export function cancelWindup(
+  log: BattleEventLog,
+  participant: Participant,
+  reason: "dodge" | "stun" | "death",
+): void {
+  const { windup } = participant.kit;
+  if (windup === null) return;
+  participant.kit.windup = null;
+  emit(log, {
+    type: "windupCancelled",
+    participant: participantRef(participant),
+    id: windup.id,
+    reason,
+  });
+}
+
+/**
  * The dodge (spec DG-1): the dash starts, to be moved by stage 4, and the
  * cooldown with it, stretched by the load up to the params' maximum with a
  * full bag (DG-5). It has priority (DG-3): the bar and the charge go back to
  * nothing and the guard drops. A Space still held starts over (owner,
- * 2026-11-28).
+ * 2026-11-28). It cancels a wind-up (arcane duelist spec B-8).
  */
 export function startDash(
   state: BattleState,
@@ -188,6 +208,7 @@ export function startDash(
 ): void {
   const { cells, cooldownMs } = state.params.kits.dodge;
   const { kit } = participant;
+  cancelWindup(log, participant, "dodge");
   kit.dash = { dir, cellsLeft: cells };
   const { fullLoadCooldownPermille } = state.params.kits.dodge;
   const stretch = byBar(

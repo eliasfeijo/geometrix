@@ -19,6 +19,7 @@ export function eventText(
     `${p.name} (${sides.tag(p.side)} ${DNA_GLYPHS[p.dna]})`;
   switch (event.type) {
     case "attacked":
+    case "windup":
     case "missed":
       return null;
     case "strike":
@@ -41,6 +42,11 @@ export function eventText(
       return `${who(event.participant)} dispara o leque`;
     case "dodge":
       return `${who(event.participant)} esquiva`;
+    case "windupCancelled":
+      if (event.reason === "death") return null;
+      return event.reason === "stun"
+        ? `${who(event.participant)} perde o golpe, atordoado`
+        : `${who(event.participant)} cancela o golpe`;
     case "stunned":
       return `${who(event.target)} fica atordoado`;
     case "hit":

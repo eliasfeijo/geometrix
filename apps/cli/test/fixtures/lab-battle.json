@@ -1,5 +1,5 @@
 {
-  "battleVersion": 7,
+  "battleVersion": 8,
   "setup": {
     "rule": "grid",
     "arena": [
@@ -96,21 +96,24 @@
         "range": 1,
         "cooldownMs": 1000,
         "cellsPerSecond": 3,
-        "projectileCellsPerSecond": 0
+        "projectileCellsPerSecond": 0,
+        "windupMs": 0
       },
       "triangle": {
         "damage": 20,
         "range": 4,
         "cooldownMs": 800,
         "cellsPerSecond": 4,
-        "projectileCellsPerSecond": 10
+        "projectileCellsPerSecond": 10,
+        "windupMs": 0
       },
       "circle": {
         "damage": 24,
         "range": 6,
         "cooldownMs": 800,
         "cellsPerSecond": 5,
-        "projectileCellsPerSecond": 12
+        "projectileCellsPerSecond": 12,
+        "windupMs": 0
       }
     },
     "carry": { "fullBrakePermille": 500 },
@@ -123,6 +126,7 @@
     },
     "gambits": { "maxRules": 8, "meleeBerthSteps": 3 },
     "limits": { "maxSides": 4, "maxPerSide": 5 },
+    "backstab": { "enabled": 0, "damagePermille": 2000 },
     "kits": {
       "tapMs": 150,
       "dodge": {
@@ -154,7 +158,22 @@
         "minRange": 3,
         "maxRange": 8,
         "cooldownMs": 6000
-      }
+      },
+      "parry": {
+        "enabled": 0,
+        "windowMs": 200,
+        "perfectWindowMs": 100,
+        "projectileThreatMs": 450
+      },
+      "riposte": {
+        "enabled": 0,
+        "windowMs": 1000,
+        "meleeDamagePermille": 2500,
+        "projectileDamagePermille": 2000,
+        "projectileSpeedPermille": 2000,
+        "projectileRangePermille": 2000
+      },
+      "shadowStep": { "enabled": 0, "windowMs": 1000, "rangeCells": 2 }
     }
   },
   "ticks": 167,
@@ -276,5 +295,5 @@
       "commands": [{ "type": "intent", "id": 1, "move": null, "attack": false }]
     }
   ],
-  "finalHash": "49e72378679fa56999edab0f8e39f1e870ee862cc6efe38811a89a4182b279b6"
+  "finalHash": "4ccac4011ef79aa609db08639be86973b1f1afc7216cfb7c620d998c89b16070"
 }

@@ -5,7 +5,7 @@ import {
   parseBattleParams,
 } from "@geometrix/battle";
 import { describe, expect, test } from "vitest";
-import { kitSigns } from "../src/battle/kit.ts";
+import { kitSigns, windupLeft } from "../src/battle/kit.ts";
 import { LAB_ARENAS, LAB_KITS, LAB_PARAMS } from "../src/lab/assets.ts";
 import { defaultDraft, setupOf } from "../src/lab/draft.ts";
 import { allKits, switchedParams } from "../src/lab/kit-switches.ts";
@@ -75,5 +75,32 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
   test("battles with and without kits count apart in the session", () => {
     expect(matchupOf(setup, "pedras", allKits(true))).toMatch(/ · kits$/);
     expect(matchupOf(setup, "pedras", allKits(false))).toMatch(/ · sem kits$/);
+  });
+});
+
+describe("the wind-up's countdown (arcane duelist spec B-7)", () => {
+  const wound = paramsWith450();
+  function paramsWith450() {
+    return {
+      ...params,
+      dna: { ...params.dna, square: { ...params.dna.square, windupMs: 450 } },
+    };
+  }
+  const winding = (impactTick: number) => ({
+    ...square!,
+    kit: {
+      ...square!.kit,
+      windup: { id: 9, dir: "right" as const, impactTick, cells: [] },
+    },
+  });
+
+  test("full on the first view, one tick's share on the last", () => {
+    // Started at tick 10, it lands at 19: the first view is tick 11.
+    expect(windupLeft(winding(19), 11, wound)).toBe(1);
+    expect(windupLeft(winding(19), 19, wound)).toBeCloseTo(1 / 9);
+  });
+
+  test("nothing to draw with no wind-up", () => {
+    expect(windupLeft(square!, 11, wound)).toBe(0);
   });
 });

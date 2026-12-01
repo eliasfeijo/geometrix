@@ -1,7 +1,7 @@
 # M2 tasks — The Arcane Duelist
 
-**Status:** F0 reconciled 2026-12-01 (the owner's decisions in spec §2.2); waiting for the owner's approval of the
-documents. No implementation phase has started · **Date:** 2026-11-29
+**Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 in
+progress · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
@@ -15,33 +15,78 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
 - [x] Design review (2026-12-01): the owner's decisions R1–R16 (spec §2.2), the conflicts with the code (spec §8.2),
       the documents reconciled (spec, plan, tasks, GDD 06 and 07, ROADMAP, dashboard, CLAUDE.md, R's tasks, G's plan,
       K's tasks).
-- [ ] **Checkpoint:** the owner approves spec, plan and tasks. This approves the documents, not any gameplay value.
+- [x] **Checkpoint:** the owner approves spec, plan and tasks (2026-12-01). This approves the documents, not any gameplay value.
 
 ## F1 — The wind-up and the triangle's melee basic
 
-- [ ] Record the "K+ off" fixture first: today's results on the `battle verify` seeds and a slice of the sweep.
-- [ ] Params (spec §6): `dna.<d>.windupMs`, `kits.parry`, `kits.riposte`, `kits.shadowStep`, `backstab`, in the
+- [x] Record the "K+ off" fixture first: today's results on the `battle verify` seeds and a slice of the sweep.
+- [x] Params (spec §6): `dna.<d>.windupMs`, `kits.parry`, `kits.riposte`, `kits.shadowStep`, `backstab`, in the
       schema, both params files (everything off, `windupMs` 0) and `checkConsistency` (tick multiples,
       `perfectWindowMs ≤ windowMs`, `riposte` requires `parry`, `shadowStep` requires `dodge`, `enabled` 0 or 1).
-- [ ] `Kit.windup` and its start in `attack()` (B-6, B-7): direction, `impactTick`, damage, the strike's stun and break
+- [x] `Kit.windup` and its start in `attack()` (B-6, B-7): direction, `impactTick`, damage, the strike's stun and break
       from the bar released that tick; the cooldown starts at the wind-up.
-- [ ] Rooted (B-8): `turnToIntent` and the walk skip it, points fill as standing, `face` refused, the intent untouched;
+- [x] Rooted (B-8): `turnToIntent` and the walk skip it, points fill as standing, `face` refused, the intent untouched;
       the dodge, a stun and death cancel it (`windupCancelled`).
-- [ ] The impact at `T` (B-9) against the first enemy on the locked line within reach; a dashing creep is missed.
-- [ ] The triangle's melee basic by `dna.triangle` values (B-1, B-5a); the lance's override unchanged.
-- [ ] Events and view for the wind-up; the lab draws its direction, cells and countdown.
-- [ ] Tests:
-  - [ ] `windupMs` 0 gives today's results (the "K+ off" fixture).
-  - [ ] Impact exactly at `S + windupTicks`; the cooldown counted from `S`.
-  - [ ] A held direction during the wind-up: no turn, no step; after `T` it walks on (no step queued while rooted, no
+- [x] The impact at `T` (B-9) against the first enemy on the locked line within reach; a dashing creep is missed.
+- [x] The triangle's melee basic by `dna.triangle` values (B-1, B-5a); the lance's override unchanged.
+- [x] Events and view for the wind-up; the lab draws its direction, cells and countdown.
+- [x] Tests:
+  - [x] `windupMs` 0 gives today's results (the "K+ off" fixture).
+  - [x] Impact exactly at `S + windupTicks`; the cooldown counted from `S`.
+  - [x] A held direction during the wind-up: no turn, no step; after `T` it walks on (no step queued while rooted, no
         step after a released key).
-  - [ ] Cancel by dodge (the cooldown stays spent, the dash moves), by a stun applied before `T`, by death; nothing
+  - [x] Cancel by dodge (the cooldown stays spent, the dash moves), by a stun applied before `T`, by death; nothing
         lands afterwards.
-  - [ ] A target that walks or dodges out before `T` is missed; one that walks in is hit.
-  - [ ] The square's tap and released strike wind up with their bar's damage, stun and break; the collision strike
+  - [x] A target that walks or dodges out before `T` is missed; one that walks in is hit.
+  - [x] The square's tap and released strike wind up with their bar's damage, stun and break; the collision strike
         stays instant.
-  - [ ] The triangle's basic at reach 1; with the lance on, reach 2 as today.
-  - [ ] Serialize, restore and replay mid-wind-up give the same hash.
+  - [x] The triangle's basic at reach 1; with the lance on, reach 2 as today.
+  - [x] Serialize, restore and replay mid-wind-up give the same hash.
+
+**F1 record (2026-12-01).** `npm run check` green (145 files, 3,276 tests), `geo battle verify` deterministic, the
+kits-off fixture unchanged and the new **"K+ off" fixture** (`apps/cli/test/kplus-off.test.ts`, recorded first: the
+same sample with K's kits as `params/battle.json` has them, the lance off) unchanged. `geo battle sweep` (every kit
+forced on, 9,200 battles) gives the **same report as `main`** line for line, apart from the run's id and time; the
+3 × 3 cost 46.0 and 48.2 ms per 2,400 ticks (target 50); whole sweep 46.4 and 48.8 s against `main`'s 48.0 and 47.5 s
+on the same quiet machine (noise). Seen in the real lab (Playwright, with the wind-ups switched on in a throwaway
+params file): the ring and the threatened cells render; whether they read well is AD1's.
+
+What F2 onwards needs to know:
+- **`BATTLE_VERSION` 8** (the kit's serialized shape gained `windup`; a 7 snapshot or log is refused).
+  `fixtures/lab-battle.json` was re-pinned (the new leaves off, version 8, new hash: the same commands). The junction's
+  6 h world hash moved only with the params' text (checked: with the new leaves stripped it hashes as before).
+  `PROTOCOL_VERSION` untouched: the frame sends the kit by value, so `kit.windup` (null in the world) already goes in
+  it; F6 bumps the version with the rest of the frame.
+- `combat.ts`: `blowReach` (the melee reach, the lance's override included; null for a shot), `windupTicks`,
+  `strikeLine` (one melee blow on the line), `landWindup` (stage 3b, first in each participant's turn).
+  `kits.ts`: `cancelWindup(log, participant, reason)`; `startDash` calls it, `applyHits` calls it on a stun and on
+  death. `Kit.windup` = `{ id, dir, impactTick, damage, stunTicks, breakGuard }`, id from `nextId`.
+- `view.ts`: `ViewKit.windup` = `{ id, dir, impactTick, cells }`, `cells` the clear line within reach (what F5's
+  `dangerCells` can read). Client: `windupLeft` (`battle/kit.ts`), `WindupCells` and the ring in `kit-signs.tsx`.
+- Events: `windup` (start, with `strike` for a released bar), `attacked` with `windup: id` at the impact,
+  `windupCancelled` (`dodge`, `stun`, `death`).
+- Every new switch is off and every `windupMs` 0 in both params files; the lab cannot set them yet (F2's task).
+  `params/battle.json` keeps the triangle's shot (F6). `apps/cli/src/kit-uses.ts` `withKits` does not touch the K+
+  switches: once F6 turns `shadowStep` on, `--kits off` (dodge 0) would break its "requires dodge" check — F5 extends
+  it.
+- `apps/cli/test/sample-results.ts` holds the sample both fixtures play.
+
+Interpretations, to validate in the playtest:
+1. A wound-up blow's `attacked` (the client's swing) goes out **at the impact**; at the start only `windup` (and the
+   charged strike's `strike`, which carries the bar released then).
+2. No other attack starts while winding up: a cooldown shorter than the wind-up waits for the impact; on the impact
+   tick a new attack may start if the cooldown allows.
+3. "Acts again from the impact tick on" (B-8): on the impact tick, after the blow, the attacker turns to its held
+   direction and may step that same tick.
+4. A guard raised during a wind-up does not cancel it, nor the other way round (until F2's Parry, which cancels it).
+5. Escaping (edge or idle) while winding up takes the wind-up with the participant, with no `windupCancelled`; death
+   emits it (`reason: "death"`) right before `died`.
+6. The reach is read again at the impact (same participant and params), not stored in the wind-up.
+7. The countdown ring is full on the first view after the start and shows one tick's share on the last view before
+   the impact.
+8. The new params' fixed values outside spec §6's table: `windupMs` is 0 for every DNA in both files (the spec's
+   triangle 250 and square 450 are the experiment values, for the lab from F2); `backstab.damagePermille` and the
+   Riposte multipliers only need to be ≥ 1 (no ≥ 1000 rule was asked).
 
 ## F2 — The guard against melee, Parry and Perfect Parry
 
