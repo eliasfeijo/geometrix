@@ -272,7 +272,10 @@ sequenceDiagram
 ## Parked (the owner's ideas, no milestone)
 - **A round of visual and sound feedback** (K+ checkpoint AD1, 2026-12-01): cues for the square's charge about to
   happen and for a successful parry, possibly with sound effects, together with the choice of the libraries or
-  framework that make such effects easier. A separate round, later (see the battle sound below).
+  framework that make such effects easier. A separate round, later (see the battle sound below). At AD2
+  (2026-12-01) the owner added: in ▲ × ▲ the many simultaneous effects (wind-up, riposte window, hit…) make the
+  fight hard to read; keep the effects, but "uma rodada de experimentos só de efeitos visuais, para ver se conseguimos
+  melhorar a clareza da luta sem perder a essência do gameplay".
 - **Battle sound and kill announcements** (2026-11-18 and 19): a sound for the shot and the hit; "double kill" style
   announcements for spectators. No priority.
 - **The commander** (2026-11-20): in group battles, a player who sets the team's tactics in the arena, and whoever
