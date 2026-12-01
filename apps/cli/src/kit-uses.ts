@@ -15,15 +15,18 @@ import {
   type Dna,
 } from "@geometrix/battle";
 
-export type KitsMode = "on" | "off";
+/** `params`: the file's own switches (a variant file isolates one). */
+export type KitsMode = "on" | "off" | "params";
 
 export const KITS_LABELS: Record<KitsMode, string> = {
   on: "kits ligados",
   off: "kits desligados",
+  params: "kits como nos params",
 };
 
 /** `params` with every kit switch forced to `mode`. */
 export function withKits(params: BattleParams, mode: KitsMode): BattleParams {
+  if (mode === "params") return params;
   const enabled = mode === "on" ? 1 : 0;
   const { kits } = params;
   return {

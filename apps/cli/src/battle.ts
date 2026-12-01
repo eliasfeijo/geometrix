@@ -870,7 +870,7 @@ export function renderBattleReport(result: BattleSweepResult): string {
   );
   out.push("");
   if (result.other !== undefined) out.push(...comparison(result));
-  if (options.kits?.[0] === "on") {
+  if (options.kits?.[0] !== undefined && options.kits[0] !== "off") {
     out.push("## Usos dos kits", "");
     out.push(
       usesTable(
