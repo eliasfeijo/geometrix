@@ -1,7 +1,7 @@
 # M2 tasks — The Arcane Duelist
 
-**Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 in
-progress · **Date:** 2026-11-29
+**Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 done,
+F2 implemented (AD1 pending) · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
@@ -118,6 +118,58 @@ Interpretations, to validate in the playtest:
   - [x] A released strike above the threshold is parried.
   - [x] A Parry during the triangle's own wind-up cancels it; after a guard released, a new press parries during the
         guard's cooldown.
+
+**F2 record (2026-12-01).** `npm run check` green (147 files, 3,324 tests), `geo battle verify` deterministic, the kits-off and
+"K+ off" fixtures unchanged. `geo battle sweep` (every kit forced on, 9,200 battles)
+gives the **same report as `main`** line for line apart from the run's id and times (`withKits` leaves the K+ switches
+off); the 3 × 3 cost 47.9 and 49.9 ms per 2,400 ticks against `main`'s 47.3 and 50.1 ms on the same quiet machine
+(noise; `main` itself brushed the 50 ms target once). Seen in the real lab (Playwright, Chromium, the build): the new
+boxes and wind-up choices, a square's wind-up ring and cells, and an AI triangle's chance Parry (its tap) drawn and
+listed, no page errors. The AI neither parries on purpose nor reads wind-ups yet (F5).
+
+What F3 onwards needs to know:
+- **`BATTLE_VERSION` 9** (F2 took it: the kit gained `press`, `parryPress` and `attempts`; the params a leaf). The
+  battle's fixed hash and `fixtures/lab-battle.json` were re-pinned (the new leaf off, version 9, new hash, the same
+  commands); the junction's 6 h world hash moved with the params' text only (the new rules are off there).
+  `PROTOCOL_VERSION` untouched (F6).
+- **A new switch, `kits.guard.blocksMelee`** (0 or 1; 0 in both params files, on in the lab; agreed with the
+  orchestrator, for the owner at AD1): the guard's melee block (K1's change 2) has its own switch, because the guard is
+  on in `params/battle.json` and the block would otherwise reach the world before AD4 (spec P10). The "K+ off" sample
+  never strikes a raised guard frontally (counted: 0), so it says nothing about the block either way.
+- `parry.ts`: `parryOn` (the guard skill with `kits.guard` and `kits.parry` on), `projectileImpact` (the tick a shot
+  enters a cell if nothing moves), `parryThreats`, `pressParry`, `pruneAttempts`, `parries` (the resolution, called by
+  `strikeLine` with the wind-up's id and by `moveProjectiles`). `combat.ts`: `guardBlocks`, `blockMelee`;
+  `chargeStrike` takes the step's direction. `kits.ts` `stepKits`: the press (`kit.press` from `attackOnce` with Space
+  up, or `pressed` leaving 0), then `pressParry`; a live press sets `kit.parryPress` (cleared by `resetHold`) or drops
+  the latch of a sub-tick tap.
+- F3's Riposte: `parries` is where the opportunity opens (melee: the attacker; projectile: the shot, which today just
+  ends); B-45's order puts the Riposte before `pressParry` in `stepKits`; B-29a's `riposted` mark goes into
+  `parryThreats`' projectile filter and `parries`.
+- Events: `blocked` (now also melee: `from` the attacker), `parried` and `perfectParry` (`from`, `threat`, `kind`
+  melee or projectile, `cell`), `windupCancelled` reason `parry`. Client: the effects `block` (a square shield) and
+  `parry` (a diamond with four sparks; Perfect: eight rays and the word PERFEITO).
+- The lab (`kit-switches.ts`): switches `parry` ("aparar ▲"), `blockMelee` ("guarda bloqueia corpo a corpo ▲"),
+  `triangleMelee` ("▲ corpo a corpo": speed 0, reach 1), all on like the other kits; `windupMs` per square and
+  triangle (0–500 ms; the form starts at ■ none, ▲ 250 ms). The lance box is on too, and with it the triangle's reach
+  is the lance's 2: uncheck it to play the basic. The AI does not parry nor read wind-ups until F5.
+
+Interpretations, to validate in the playtest:
+1. The Parry belongs to the guard skill's owner and needs the guard switch on: it is the guard's tap.
+2. A melee threat is a wind-up whose clear line within the attacker's reach holds the triangle's cell, whatever
+   stands between (the blow itself hits the first enemy on the line at the impact).
+3. "Within `projectileThreatMs`" is read like the windows: the predicted impact less than that many ticks ahead
+   (450 ms: up to 8 ticks). The prediction counts stage 5's gain before the move, so this tick's move is the first.
+4. A parried shot ends (no hit, gone); F3 turns it into the captured shot.
+5. After a live press, only a tap is spent: a hold released past `tapMs` fires the basic attack, as a guard's release
+   always does; a hold whose ticks all fell in the guard's cooldown counts as a tap (today's rule), so it is spent
+   too.
+6. `attackOnce` is a press only when the kit's Space was up (`pressed` 0, plan §4): a release and a new press inside
+   one tick, after a hold, make no press.
+7. When the triangle's own blow and the parried blow land on the same tick, stage 3b's id order decides whether the
+   triangle's lands first.
+8. A blocked collision strike is spent all the same (cooldown, bar, `spent`).
+9. A burned press shows nothing on screen (no event, no view field): the player cannot tell "early" from "no threat".
+10. Attempts survive a change of controller.
 
 **AD1** (owner, lab): the wind-up and the Parry readable at 0, 100 and 200 ms RTT with jitter (spec §7.10); the
 triangle's wind-up value; the square's wind-up played both ways (decided at AD3).
