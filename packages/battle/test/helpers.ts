@@ -219,7 +219,7 @@ export function plan(seed: number, ticks: number, ids = 6): unknown[][] {
   });
 }
 
-type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
+export type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
 
 /** test/params.json changed by `edit`, then validated. */
 export function paramsWith(

@@ -20,7 +20,7 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
 ## F1 — The wind-up and the triangle's melee basic
 
 - [x] Record the "K+ off" fixture first: today's results on the `battle verify` seeds and a slice of the sweep.
-- [ ] Params (spec §6): `dna.<d>.windupMs`, `kits.parry`, `kits.riposte`, `kits.shadowStep`, `backstab`, in the
+- [x] Params (spec §6): `dna.<d>.windupMs`, `kits.parry`, `kits.riposte`, `kits.shadowStep`, `backstab`, in the
       schema, both params files (everything off, `windupMs` 0) and `checkConsistency` (tick multiples,
       `perfectWindowMs ≤ windowMs`, `riposte` requires `parry`, `shadowStep` requires `dodge`, `enabled` 0 or 1).
 - [ ] `Kit.windup` and its start in `attack()` (B-6, B-7): direction, `impactTick`, damage, the strike's stun and break
