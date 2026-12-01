@@ -212,7 +212,7 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
 - [x] Projectile capture (B-23) and return (B-24–B-29a): from the triangle's current cell, `opposite(incoming)`, new
       id, the multipliers floored, `riposted` set, the triangle turned to it.
 - [x] Events (`captured`, `riposte`) and drawing (the held shot, the window).
-- [ ] Riposte uses in the CLI counters.
+- [x] Riposte uses in the CLI counters.
 - [ ] Tests:
   - [x] Expiry: a press at `o + 19` ripostes, at `o + 20` is a normal press.
   - [x] Consumed once, hit or not; a newer opportunity replaces the older (the held shot discarded).
