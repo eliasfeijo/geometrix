@@ -126,10 +126,27 @@ measurements (spec R15).
 | F2 | The guard against frontal melee (K1's change 2); the press edge; Parry and Perfect Parry with the attempt rules; the square's wind-up playable in the lab | **AD1** (owner, lab): the wind-up and the Parry readable at 0, 100 and 200 ms; the triangle's wind-up value |
 | F3 | Melee Riposte (immediate) and projectile Riposte (capture, return, no recapture); the slot; the Parry's cues (AD1: a stronger ordinary parry, a sign for a wasted press) | — |
 | F4 | Shadow Step; global backstab | **AD2** (owner, lab): the full combo against a square and a triangle |
+| F4b | AD2's rule changes (spec R19–R24), on F4's branch, merged with it | **AD2b** (owner, lab): the teleport and the root |
 | F5 | AI and presets; harness counters; sweeps and matrix (the square's wind-up on/off, backstab alone and combined, fleeing) | **AD3** (owner): the AI's use; **the square's wind-up decided** (R2) |
 | F6 | Protocol, world battle screen, `params/battle.json` with what passed, PLAYTEST script, `geo net`, soak, docs | **AD4** (owner, world battle); K+ closes |
 
 A phase whose exit fails stops; the finding goes to the owner before the scope changes.
+
+### 9.1 F4b, the changes from AD2 (owner, 2026-12-01; spec R19–R24)
+
+- **R19, input:** stage 1 keeps a release that comes before a press in the same tick (a mark on the kit, read by
+  stage 3a before the press), so the release's tap and the new press both count; the Parry's attempt rules are
+  unchanged.
+- **R22, the Shadow Step:** opened in stage 6 by any hit of the triangle (a reflected shot gains a `Hit.kind`);
+  `shadowStepCell` loses the range and the path, checks the dodge's direction against the target's, and picks the
+  rear cell, else a side cell (the nearer, then a fixed order), facing the target. Stage 1 as today (the `dodge`
+  command), no `kit.dash`; with no cell, `startDash`.
+- **R23, the root:** `kits.shadowStep.rootMs`; a field on the target's kit (ticks left), read by stage 4's walk only;
+  the turn in stage 3 and the dodge stay.
+- **R24 and R21, simultaneous impacts:** stage 6 already applies all the tick's hits together. In stage 3b a Parry or
+  a Riposte cancels only a wind-up of the triangle's whose impact is after this tick (R9 otherwise unchanged).
+- **R20:** the lance off in the lab's "all on", a deprecated mark at its param and code; its code removed in F6.
+- `BATTLE_VERSION` stays 11 while F4 is unmerged; a log recorded with the new rules on gives another result than F4's.
 
 ## 10. Running next to other slices
 

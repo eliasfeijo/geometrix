@@ -358,6 +358,85 @@ How F4 was made: an Opus lane, alone on the machine; four commits (738bf04 the S
 
 **AD2** (owner, lab): the full Parry → Riposte → Shadow Step → Backstab against a square and a triangle.
 
+**AD2 record (owner, lab, 2026-12-01).** Played in the lab (`pedras`, RTT 0, "interpolar (1 tick)", the lance off,
+■ wind-up 450 ms, ▲ 250 ms unless said).
+- **Group A** (▲ × AI ■ "linha de frente", normal): the Parry, the Riposte and the Shadow Step worked, the step
+  landing where the dashed triangle showed; the **backstab never landed**: the square always turned during the 250 ms
+  wind-up of the blow after the step (also seen in a scripted run against the easy AI). The violet ring was hard to see
+  with the square standing close. The square charged whenever the triangle stepped away, and the collision cannot be
+  parried. **Decided** (owner): the instant blow after the step (spec R17, B-38b; 1 s, provisional), built in F4
+  (0c71a71); the square's charge holds its course, in F5 (spec R18, GDD 06). The ring drawn wider (0c71a71), then over
+  the creeps (d3a28b7).
+- **Group A′** (the same, with the instant blow): the full combo landed several times, not always; "mais forte, mas
+  ainda justo". Win rate by the session record: ▲ wind-up 250 ms 1/13, 150 ms 2/7, 350 ms 5/6, played in that order;
+  the owner reads the rise as practice ("curva de aprendizado e sincronização mental do timing do combo"), not the
+  value. **The triangle's wind-up stays 250 ms, provisional**, judged again at AD3.
+- **Group B** (▲ × AI ▲ "escaramuçador", normal; 9/12 won): the combo works in the mirror, but with many effects at
+  once (wind-up, Riposte window, hit) the fight is hard to read: parked as part of the visual feedback round (GDD 06,
+  7aa0950). The AI triangle never held its guard long enough to be flanked and never used the Shadow Step (F5's
+  gambits); some battles were won by spamming Space with no care for the Parry's timing, likely the normal AI's slow
+  reaction: F5 measures it against the hard AI (AD3). No backstab taken while backing off; fair so far, to test with
+  every DNA, alone and together (F5's matrix, AD3).
+- **Group C** (decisions, no play). C1, the spam finding: the battle shall **keep a press and a release as separate
+  events even inside one 50 ms tick**, never reducing the tick to the key's last state; this restores lost inputs and
+  does not loosen the anti-spam rules (one Parry attempt per threat; repetition gives no new attempt), and is not a
+  deliberate buff to spamming (spec R19). C2, the agent's edge rules (the F1–F4 interpretations): **kept** a, b, e, f,
+  g, h, j, k, l, m, n, o, q (see the mapping below); **c**: the lance is **deprecated**, and Parry and Riposte are not
+  adapted to keep its reach-2 interactions (spec R20); **i**: a valid Riposte has priority over a wind-up of the
+  triangle's own started after the Parry, which never stops the Riposte (spec R21); **p**: the Shadow Step becomes a
+  **contextual teleport** (spec R22), with the owner's placement rules. Two more decisions: the **brief root after the
+  Shadow Step**, a hypothesis to test (spec R23), and **simultaneous impacts** in place of the id-order tie-break
+  (spec R24).
+- **What stays validated from the lab play** (not asked): the swing drawn at the impact and walking right after it
+  (F1 1, 3, 7); Space held after a Parry or a Riposte still guards, a tap fires nothing (F2 5, F3 2); a press with a
+  Shadow Step open is a normal press (F4 7).
+- **The edge rules' letters**, for the record: a = F1 4; b = F1 5; c = F2 2 and F3 9 (reach 2 exists only with the
+  lance); d = F2 7 (replaced by R24); e = F2 8; f = F2 10; g = F3 1; h = F3 3; i = F3 4 (R21); j = F3 5; k = F3 6;
+  l = F3 8; m = F4 1; n = F4 2; o = F4 3; p = F4 5 (replaced by R22); q = F4 8. Technical readings not put to the
+  owner, kept: F1 2, 6, 8; F2 1, 3, 6 (replaced by R19); F2 4 and 9 (superseded by F3); F3 7; F4 4, 6.
+- **Conflicts with F4 as built** (for the owner before any code): R22 replaces B-33, B-35 and B-36's path and range
+  rules, which F4 implemented (`shadowStepCell`, `kits.shadowStep.rangeCells`); R24 changes R9 when the triangle's
+  own blow and the blow it parries land on the same tick (today the participants' id order decides whether the
+  triangle's lands); R19 changes F2's interpretation 6 (a release and a press in one tick merge into a hold). None
+  needs a new architecture: stage 6 already applies every hit of a tick together (two creeps that kill each other
+  both die, an attacker that dies still lands its blow), so R24's residual is the Parry's cancellation in stage 3b.
+- **Group D** (decisions, no play; owner, 2026-12-01). The Shadow Step's double tap only counts **roughly towards
+  the target**; when the cell behind is taken, the **sides of the target**, the triangle **facing the target**; with
+  no valid cell, **a normal dodge**; the rooted target **may still dodge out** (the owner's leaning, validated once
+  built); **any damage the triangle deals opens the Shadow Step**: the basic blow, the Riposte, the guard's reflection
+  (the owner had already said so in group C); when the Riposte goes out it **cancels the triangle's pending wind-up,
+  but never a blow whose impact is already determined**. The owner left two to the agent: **the phase** (F4b on this
+  branch, below: rule changes found at a checkpoint are built in a fresh session, and `main` never gets the Shadow
+  Step R22 replaces; the owner had leaned to F5) and **the lance** (off in the lab now and marked deprecated in the
+  code, so no session adapts to it; its code removed in F6). The agent's reading, to validate at AD2b: the rear
+  diagonals are not fallback cells (a 4-direction blow cannot strike from them), nor the cell in front of the target.
+
+## F4b — The AD2 rule changes
+
+Branch `m2/arcane-duelist-f4-shadow-step` (the same; F4 and F4b merge together). Spec R19–R24; plan section 9.1. Built
+in a fresh session (the owner's rule: a checkpoint's rule changes are not built where they were found).
+
+- [ ] Input inside a tick (R19): a release and a press of Space in one tick both count: the release's tap, then the new
+      press (its Parry attempt). One attempt per threat stays; `spam.test.ts` rewritten to the new rule.
+- [ ] Simultaneous impacts (R24) and the Riposte's priority (R21): in stage 3b, a Parry or a Riposte cancels only a
+      wind-up of the triangle's whose impact is after this tick; a blow landing this tick is never erased, whatever
+      the ids. Tests with both id orders; the stage-6 cases (two creeps killing each other both die, an attacker
+      dying in the tick still lands) pinned by test.
+- [ ] The Shadow Step as a teleport (R22): any damage the triangle deals on a survivor opens it (the guard's reflection
+      too); the double tap counts when its direction brings the triangle nearer the target on that axis; no range and
+      no path check (`rangeCells` removed); the cell behind the target, else its two sides (the nearer to the
+      triangle; then a fixed order), facing the target from a side; never off the arena, rock or a creep; with no
+      valid cell, a normal dodge. No `kit.dash`, the dodge's cooldown, no invulnerability; the instant blow after it
+      unchanged.
+- [ ] The root after the Shadow Step (R23, a hypothesis): `kits.shadowStep.rootMs` (150 to start); the target cannot
+      walk, but may turn, attack, guard and dodge out (the owner's leaning); the lab draws it.
+- [ ] The lance (R20): off in the lab's "all on"; marked deprecated at its param and code; nothing new adapted to it.
+- [ ] Fixtures: the kits-off and "K+ off" results unchanged; hashes moved only by the params' text; sweep and `battle
+      verify` as in F4.
+
+**AD2b** (owner, lab): the combo with the teleport and the root against a square and a triangle; the root's length
+(100 or 150 ms); the side cells. Then the phase closes, and F4 and F4b merge together.
+
 ## F5 — AI and measurements
 
 - [ ] Gambits and presets (plan §6, spec §5.9): `parry` above attacking, `riposte`, `shadowStep`; wind-up cells in

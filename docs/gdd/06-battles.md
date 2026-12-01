@@ -146,7 +146,8 @@
 - **The kits at checkpoint K1** (owner, 2026-11-28; [K1 record](../specs/m2-kits/tasks.md#k1-record-2026-11-28);
   numbers provisional):
   - the charged strike and charge, the guard, the reflection, the fan and the dodge **pass**; the **lance stays off**,
-    behind its switch, so the triangle fires its projectile;
+    behind its switch, so the triangle fires its projectile (**deprecated** at K+'s AD2, 2026-12-01: new mechanics
+    are not adapted to it);
   - **the dodge is also an attacking move** (dash into a charge, a lance or a fan; closing or opening space), the
     gambits use it so, and every DNA should dodge in at least half the battles;
   - **▲ the guard blocks frontal melee too** (the lance included), **except the square's charged strike** (revises
@@ -185,7 +186,17 @@
     again;
   - **the shadow step:** a successful basic melee hit or riposte opens a short window, **only if the dodge is ready**,
     in which the dodge toward the target places the triangle behind it, facing it. It spends the dodge's cooldown and
-    gives no invulnerability; if the rear cell or the way is blocked, the dodge is a normal one. **Right after the
+    gives no invulnerability; if the rear cell or the way is blocked, the dodge is a normal one. **Revised at AD2**
+    (owner, 2026-12-01): the shadow step is a **contextual teleport**, not a dash: no distance limit and no check of
+    what lies between; any qualifying damage that takes HP off a surviving target opens it (the basic blow, the melee
+    riposte, the guard's reflection: any damage the triangle deals); the double tap points roughly towards the target;
+    at execution the target's current cell and facing count; the cell right behind it first, else one of its sides,
+    the triangle facing the target; never off the arena, onto rock or onto a creep, never a far-away cell; with no
+    valid cell, a normal dodge. Still the dodge's cooldown, no invulnerability.
+    **An experiment** (owner, AD2): a brief root on the target after the teleport (2–3 ticks to start), so the
+    backstab window holds; the target cannot change cell but can turn at once with the direction keys, and its
+    attacks, guard and dodge are not blocked (it may dodge out, to confirm in play); not a stun; turning to face the triangle stays its defense. Validated
+    against humans and with latency before its value closes. **Right after the
     step** (owner, checkpoint AD2, 2026-12-01: the target always turned during the blow's wind-up), a press within a
     short window (1 s, provisional) is the basic blow **at once**: no wind-up, ignoring the attack's cooldown and
     restarting it, as the melee riposte does; behind the target, the backstab doubles it;
@@ -195,6 +206,18 @@
     of the open questions below;
   - the sequence parry → riposte → shadow step → backstab is an intended high-skill combo that may be lethal in a 1v1.
     It is not guaranteed: its numbers are validated in the lab;
+  - **checkpoint AD2** (owner, lab, 2026-12-01): the combo landed against the square and the triangle once the blow
+    after the step became instant, "mais forte, mas ainda justo"; the triangle's wind-up stays **250 ms**, provisional
+    (practice, not the value, moved the results). **Input:** a press and a release of Space stay separate events even
+    inside one 50 ms tick, which restores lost inputs without loosening the one-attempt-per-attack rule. **A valid
+    riposte has priority** over a blow of the triangle's own started after the parry: it cancels that pending blow,
+    but never one whose impact is already determined. **The lance is deprecated:**
+    off, and the new mechanics are not adapted to it;
+  - **simultaneous impacts** (owner, AD2, 2026-12-01): blows that land in the same tick are simultaneous, never
+    ordered by the creeps' ids: all of the tick's impacts are determined first, then applied, and one impact's death
+    or change never stops another already determined (two creeps that deal each other their last HP both die; an
+    attacker that dies in that tick still lands its blow). Effects that are not naturally simultaneous (stun,
+    incompatible states) keep explicit deterministic rules; network arrival order never decides;
   - **in P whole** (owner, 2026-12-01): the riposte, the shadow step and the backstab are not optional experiments;
     latency is measured in the lab, with no client prediction and no retroactive resolution;
   - **checkpoint AD1** (owner, lab, 2026-12-01): the wind-up and the parry are readable and playable at 0, 100 and

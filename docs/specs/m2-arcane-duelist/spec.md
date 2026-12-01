@@ -81,6 +81,12 @@ number in §3 and §6, which the lab validates and may change).
 | R16 | K1's other changes | Changes 1 (the dodge as an attacking move) and 3 (the square catches the circle) and the `frontline` dodge rule go to **R F8a** |
 | R17 | The blow after the Shadow Step (AD2, 2026-12-01) | Right after a Shadow Step, a press within `kits.shadowStep.strikeWindowMs` (1 000 ms) is the basic melee blow **at once**: no wind-up, ignoring and restarting the attack's cooldown, as the melee Riposte. At AD2 the target always turned during the 250 ms wind-up, so the backstab never landed (B-38b) |
 | R18 | The square's charge (AD1, AD2, 2026-12-01) | During the charge its direction is locked; when the square stops or turns, the charge ends and the charged strike is reset. In F5, with the AI's opening charge; judged at AD3 |
+| R19 | Input inside a tick (AD2 C1, 2026-12-01) | A press and a release of Space stay **separate events** even inside one 50 ms tick; the tick is never reduced to the key's last state. This restores lost inputs only: one Parry attempt per threat stays, repetition gives no new attempt, and it is not a buff to spamming. Replaces F2's interpretation 6 (B-11) |
+| R20 | The lance (AD2 C2-c, 2026-12-01) | The lance is a **deprecated** mechanic: off, outside the active scope; Parry, Riposte and the new mechanics are not adapted to its reach-2 interactions. Historical references kept. F4b turns it off in the lab and marks it deprecated in the code; F6 removes its code |
+| R21 | Riposte priority (AD2 C2-i, 2026-12-01) | A valid Riposte has priority over a wind-up of the triangle's own started after the Parry: that wind-up never stops the Riposte. The Riposte cancels the triangle's pending wind-up, but never a blow whose impact is already determined (owner, AD2-D; R24). F4b |
+| R22 | The Shadow Step as a teleport (AD2 C2-p, 2026-12-01) | A **contextual teleport**, not a dash: no distance limit and no check of what lies between. Any qualifying damage that takes HP off a surviving target opens it (any damage the triangle deals: the basic blow, the Riposte, the guard's reflection; owner, AD2-D), with the approved conditions (the switch, the dodge ready when the damage resolves, the target alive, the opportunity live). At execution the target's current cell and facing count; the double tap counts when it points roughly towards the target (AD2-D); the cell right behind it first; if taken, the target's sides, the triangle facing the target (AD2-D); never off the arena, onto rock or onto a creep, never a far-away cell; with no valid cell, a normal dodge (AD2-D). It still spends the dodge's cooldown, gives no invulnerability and creates no `kit.dash`. Replaces B-33's range and B-35's path; F4b |
+| R23 | Root after the Shadow Step (AD2, 2026-12-01; **hypothesis**) | After the teleport, the target is rooted briefly so the Shadow Step → backstab window holds: it cannot change cell but can turn at once with the direction keys (no Shift); attacks, the guard and the dodge are not blocked; not a stun; the target only. Tests start at 2–3 ticks (100–150 ms), validated against humans and with latency before the value closes. Turning to face the triangle stays a defense against the backstab. The rooted target may still dodge out (the owner's leaning, AD2-D; validated at AD2b). F4b |
+| R24 | Simultaneous impacts (AD2, 2026-12-01) | Impacts in the same tick are **simultaneous**, never ordered by the lowest id: every impact of the tick is determined from one consistent state before any effect is applied, then all are applied, and a death or change from one never stops another already determined (two creeps with 10 HP dealing 10 to each other both die; an attacker that dies in the tick still lands its determined blow). Explicit deterministic rules stay for effects that are not naturally simultaneous (stun, incompatible states); network arrival order is never a criterion; a residual technical tie-break only for that conflict, never to give one attacker damage priority. Distinct from R19 (input order). Replaces F2's interpretation 7 |
 
 ## 3. Items and their status
 
@@ -121,7 +127,7 @@ number in §3 and §6, which the lab validates and may change).
 - Changes to the world simulation or the battle/world contract.
 - Client prediction (ADR-0009) and retroactive resolution (R15).
 - K1's changes 1 and 3 and the `frontline` dodge rule (R F8a, R16); R's final balance (F8b).
-- Removing the lance (K D22).
+- Removing the lance (K D22). The lance is deprecated (R20): off, and new mechanics are not adapted to it.
 
 ## 5. Behavior
 
@@ -250,15 +256,15 @@ Format: *When [trigger], the system shall [response].* "(Fn)" is the phase that 
   `dodgeCooldownTicks` is 0 at that moment (stage 6, R12).
 - **B-31** So does a Riposte that deals damage, under the same condition.
 - **B-32** One target per opportunity; the newest replaces the older (B-50).
-- **B-33** A `dodge` command (the double tap) whose direction points from the triangle toward the live opportunity's
+- **B-33** *(Range and line replaced by R22, AD2; F4 built this text.)* A `dodge` command (the double tap) whose direction points from the triangle toward the live opportunity's
   target, with the target on that line within `kits.shadowStep.rangeCells`, attempts a Shadow Step; any other dodge is
   a normal dodge. The dodge's own validation applies first (`dodgeIssue`: on, not stunned, not cooling down, not in the
   countdown).
 - **B-34** Success places the triangle on `D = target cell − target facing`, facing the target's facing, when the
   command is applied. On `D` already, it only turns.
-- **B-35** `D` must be inside the arena, floor and free of creatures; the cells from the triangle to the target along
+- **B-35** *(The path check replaced by R22, AD2; the cell rules stay.)* `D` must be inside the arena, floor and free of creatures; the cells from the triangle to the target along
   the dash must be free of rock and of other creatures (the target's own cell is passed).
-- **B-36** Otherwise it falls back to a normal dodge in the pressed direction.
+- **B-36** *(R22: with no valid cell the Shadow Step is this normal dodge; owner, AD2-D.)* Otherwise it falls back to a normal dodge in the pressed direction.
 - **B-37** A successful Shadow Step consumes the opportunity. Any dodge — the fallback included — starts the dodge's
   cooldown, so it also ends the opportunity.
 - **B-38** It starts the dodge's cooldown with the dodge's formula (the load stretch included), drops the guard and
@@ -332,8 +338,9 @@ blocks for global rules).
 | `kits.riposte.projectileDamagePermille`, `…SpeedPermille`, `…RangePermille` | 2000 each | |
 | `kits.shadowStep.enabled` | 0 | Requires `kits.dodge.enabled` |
 | `kits.shadowStep.windowMs` | 1000 | 20 ticks |
-| `kits.shadowStep.rangeCells` | 2 | |
+| `kits.shadowStep.rangeCells` | 2 | Removed in F4b (R22: no distance limit) |
 | `kits.shadowStep.strikeWindowMs` | 1000 | The instant blow after a step (R17); 0 leaves the press as it is |
+| `kits.shadowStep.rootMs` | 150 | R23, a hypothesis (F4b); 100 or 150 judged at AD2b |
 | `backstab.enabled` | 0 | Its own switch, measured alone and combined |
 | `backstab.damagePermille` | 2000 | |
 
@@ -411,6 +418,10 @@ The combo being lethal is a possibility, not a pass criterion.
 None for the owner. Implementation hypotheses, settled by evidence in their phase: the AI's Parry cap (F5), the
 triangle's wind-up length (AD1: 250 ms provisional, left to the agent by the owner, judged again at AD2) and the
 square's experiment value (AD3; first impression at AD1: on), the projectile threat horizon (F2: 450 ms kept).
+
+**From AD2, answered** (owner, AD2-D, 2026-12-01): the teleport's input, fallback cells, facing and failure, the
+root and the dodge, what opens the Shadow Step and the Riposte's cancellation are in R21–R23; the phase (F4b) and the
+lance were left to the agent (tasks.md, the AD2 record).
 
 ## 9. Dependencies and sequence
 
