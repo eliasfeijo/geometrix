@@ -4,6 +4,7 @@
 
 import {
   barTicks,
+  msToTicks,
   SKILL_OF,
   skillEnabled,
   type BattleParams,
@@ -38,4 +39,21 @@ export function kitSigns(p: ViewParticipant, params: BattleParams): KitSigns {
     dodgeOn: params.kits.dodge.enabled === 1,
     dodgeCooldownTicks: p.kit.dodgeCooldownTicks,
   };
+}
+
+/**
+ * How much of a wind-up is still to go when the view of `tick` is drawn
+ * (arcane duelist spec B-7): 1 on the first view after it started, down to
+ * one tick's share on the last one before it lands; 0 with none.
+ */
+export function windupLeft(
+  p: ViewParticipant,
+  tick: number,
+  params: BattleParams,
+): number {
+  const { windup } = p.kit;
+  if (windup === null) return 0;
+  const total = msToTicks(params, params.dna[p.dna].windupMs);
+  if (total === 0) return 0;
+  return Math.min(1, Math.max(0, (windup.impactTick - tick + 1) / total));
 }

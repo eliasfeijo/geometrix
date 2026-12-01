@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { COLORS } from "../map/colors.ts";
 import { DnaShape } from "../map/creep-shape.tsx";
 import { arcDash } from "../map/shapes.ts";
-import { KitMarks } from "./kit-signs.tsx";
+import { KitMarks, WindupCells } from "./kit-signs.tsx";
 import { effectProgress, liveEffects, type Effect } from "./effects.ts";
 import { cellPoint, glideProgress, positions } from "./interpolate.ts";
 import {
@@ -536,6 +536,16 @@ export function ArenaView(props: Props) {
           />
         );
       })}
+      {current.participants.map((p) => (
+        <WindupCells
+          key={`windup${p.id}`}
+          p={p}
+          params={params}
+          tick={current.tick}
+          width={arena.width}
+          color={sideColor(p.side)}
+        />
+      ))}
       {current.projectiles.map((shot) => {
         const at = drawn.projectiles.get(shot.id)!;
         const [dx, dy] = STEP[shot.dir];
@@ -634,6 +644,7 @@ export function ArenaView(props: Props) {
             <KitMarks
               p={p}
               params={props.params}
+              tick={current.tick}
               cx={cx}
               cy={cy}
               dx={dx}

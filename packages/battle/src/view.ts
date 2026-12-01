@@ -5,10 +5,17 @@
 // decides every participant on the view of the start of stage 2, so one
 // decision never sees another's turn, and the worker can post it as is.
 
-import type { Dir } from "./arena.ts";
+import { clearLine, type Dir } from "./arena.ts";
+import { blowReach } from "./combat.ts";
 import { chargeMaxTicks } from "./kits.ts";
 import { countdownTicks, type Dna, type Reaction } from "./params.ts";
-import type { BattleState, Carry, Controller, Pile } from "./state.ts";
+import type {
+  BattleState,
+  Carry,
+  Controller,
+  Participant,
+  Pile,
+} from "./state.ts";
 
 export type ViewParticipant = {
   id: number;
@@ -40,6 +47,20 @@ export type ViewKit = {
   dodgeCooldownTicks: number;
   skillCooldownTicks: number;
   charging: boolean;
+  /** The melee blow winding up, or null (arcane duelist spec B-7). */
+  windup: ViewWindup | null;
+};
+
+/**
+ * A wind-up as the screens draw it and the gambits read it (arcane duelist
+ * spec B-7, B-53): the locked direction, the tick it lands on and the cells
+ * it threatens, the clear line within the blow's reach.
+ */
+export type ViewWindup = {
+  id: number;
+  dir: Dir;
+  impactTick: number;
+  cells: number[];
 };
 
 export type ViewProjectile = {
@@ -68,6 +89,21 @@ export type BattleView = {
   piles: Pile[];
   ended: { tick: number; winnerSide: number | null } | null;
 };
+
+function viewWindup(
+  state: BattleState,
+  participant: Participant,
+): ViewWindup | null {
+  const { windup } = participant.kit;
+  if (windup === null) return null;
+  const reach = blowReach(state.params, participant) ?? 0;
+  return {
+    id: windup.id,
+    dir: windup.dir,
+    impactTick: windup.impactTick,
+    cells: clearLine(state.arena, participant.cell, windup.dir, reach),
+  };
+}
 
 export function battleView(state: BattleState): BattleView {
   return {
@@ -100,6 +136,7 @@ export function battleView(state: BattleState): BattleView {
           p.kit.held > 0 &&
           p.kit.charged > 0 &&
           p.kit.charged < chargeMaxTicks(state.params),
+        windup: viewWindup(state, p),
       },
     })),
     projectiles: state.projectiles.map((p) => ({

@@ -30,6 +30,7 @@ const participant = (id: number, cell: number): ViewParticipant => ({
     dodgeCooldownTicks: 0,
     skillCooldownTicks: 0,
     charging: false,
+    windup: null,
   },
 });
 

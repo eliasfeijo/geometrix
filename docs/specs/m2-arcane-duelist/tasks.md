@@ -29,7 +29,7 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
       the dodge, a stun and death cancel it (`windupCancelled`).
 - [x] The impact at `T` (B-9) against the first enemy on the locked line within reach; a dashing creep is missed.
 - [x] The triangle's melee basic by `dna.triangle` values (B-1, B-5a); the lance's override unchanged.
-- [ ] Events and view for the wind-up; the lab draws its direction, cells and countdown.
+- [x] Events and view for the wind-up; the lab draws its direction, cells and countdown.
 - [ ] Tests:
   - [x] `windupMs` 0 gives today's results (the "K+ off" fixture).
   - [x] Impact exactly at `S + windupTicks`; the cooldown counted from `S`.

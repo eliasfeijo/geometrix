@@ -8,6 +8,7 @@ import { restoreBattle, serializeBattle } from "../src/serialize.ts";
 import { createBattle } from "../src/setup.ts";
 import type { BattleState, Participant } from "../src/state.ts";
 import { stepBattle } from "../src/step.ts";
+import { battleView } from "../src/view.ts";
 import {
   FIELD,
   humans,
@@ -433,5 +434,40 @@ describe("the triangle's melee basic by its DNA's data (B-1..B-5a)", () => {
       expect(state.projectiles).toEqual([]);
     }
     expect(hits).toBeGreaterThan(0);
+  });
+});
+
+describe("the wind-up in the view (B-7, B-10)", () => {
+  test("its direction, impact tick and threatened cells, then nothing", () => {
+    const state = duel((p) => (p.kits.lance.enabled = 0));
+    run(state, 1, [tap]);
+    const view = battleView(state);
+    expect(view.participants[0]!.kit.windup).toEqual({
+      id: square(state).kit.windup!.id,
+      dir: "right",
+      impactTick: SQUARE_WINDUP,
+      cells: [square(state).cell + 1],
+    });
+    expect(view.participants[1]!.kit.windup).toBeNull();
+    run(state, SQUARE_WINDUP);
+    expect(battleView(state).participants[0]!.kit.windup).toBeNull();
+  });
+
+  test("the threatened cells stop at rock", () => {
+    const params = paramsWith((p) => {
+      p.dna.triangle.projectileCellsPerSecond = 0;
+      p.dna.triangle.windupMs = 250;
+      p.kits.lance.enabled = 1;
+      p.kits.lance.range = 3;
+    });
+    const rows = [...FIELD];
+    rows[3] = ".1..#..2.";
+    const setup = setupOf(rows, [[member("triangle")], [member("square")]]);
+    const state = humans(createBattle(setup, params));
+    put(state, 1, 2, 3, "right");
+    put(state, 2, 6, 3, "left");
+    run(state, 1, [tap]);
+    const { cells } = battleView(state).participants[0]!.kit.windup!;
+    expect(cells).toEqual([3 * 9 + 3]);
   });
 });
