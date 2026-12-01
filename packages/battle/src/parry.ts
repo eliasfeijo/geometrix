@@ -41,7 +41,10 @@ export type Threat = { id: number; impactTick: number };
  */
 export function projectileImpact(
   state: BattleState,
-  projectile: Projectile,
+  projectile: Pick<
+    Projectile,
+    "cell" | "dir" | "cellsLeft" | "points" | "cellsPerSecond"
+  >,
   cell: number,
 ): number | null {
   const { arena } = state;
@@ -59,6 +62,66 @@ export function projectileImpact(
   const need = cells * CELL_COST - projectile.points;
   const moves = Math.floor((need + gain - 1) / gain);
   return state.tick + moves - 1;
+}
+
+/**
+ * When `projectile` enters its next cell if nothing moves, and the movement
+ * points it keeps after that (the view's: they change only on an entry).
+ * Stage 5 adds the shot's points before it moves, so this tick's move is the
+ * first.
+ */
+export function projectileEntry(
+  state: BattleState,
+  projectile: Pick<Projectile, "points" | "cellsPerSecond">,
+): { entryTick: number; entryPoints: number } {
+  const gain = pointsPerTick(state.params, projectile.cellsPerSecond);
+  const moves = Math.max(
+    1,
+    Math.floor((CELL_COST - projectile.points + gain - 1) / gain),
+  );
+  return {
+    entryTick: state.tick + moves - 1,
+    entryPoints: projectile.points + moves * gain - CELL_COST,
+  };
+}
+
+/**
+ * The tick a shot, as the view shows it, would enter `cell` (the same as
+ * `projectileImpact` on the state): null when it never would. Read by the
+ * AI, which sees no movement points (arcane duelist B-53).
+ */
+export function seenImpact(
+  state: BattleState,
+  projectile: {
+    cell: number;
+    dir: Dir;
+    cellsLeft: number;
+    cellsPerSecond: number;
+    entryTick: number;
+    entryPoints: number;
+  },
+  cell: number,
+): number | null {
+  const { arena } = state;
+  let at = projectile.cell;
+  let cells = 0;
+  while (at !== cell) {
+    if (cells === projectile.cellsLeft) return null;
+    const next = neighbor(arena, at, projectile.dir);
+    if (next < 0 || isRock(arena, next)) return null;
+    at = next;
+    cells += 1;
+  }
+  if (cells === 0) return null;
+  const gain = pointsPerTick(state.params, projectile.cellsPerSecond);
+  let tick = projectile.entryTick;
+  let points = projectile.entryPoints;
+  for (let i = 1; i < cells; i++) {
+    const moves = Math.floor((CELL_COST - points + gain - 1) / gain);
+    tick += moves;
+    points += moves * gain - CELL_COST;
+  }
+  return tick;
 }
 
 /**

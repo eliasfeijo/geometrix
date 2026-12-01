@@ -9,6 +9,7 @@ import { clearLine, opposite, type Dir } from "./arena.ts";
 import { blowReach } from "./combat.ts";
 import { chargeMaxTicks, straightCharge } from "./kits.ts";
 import { countdownTicks, type Dna, type Reaction } from "./params.ts";
+import { projectileEntry } from "./parry.ts";
 import { shadowStepLanding, type Landing } from "./shadow-step.ts";
 import {
   findParticipant,
@@ -53,6 +54,12 @@ export type ViewKit = {
   charging: boolean;
   /** The locked course of a straight charge running (R25), or null. */
   chargeDir: Dir | null;
+  /**
+   * The threats its Parry has attempted, live or burned (B-13): their ids,
+   * comma separated, in order. A string, so the kit still compares by value
+   * in the network's delta (an array would differ every tick).
+   */
+  attempts: string;
   /** The melee blow winding up, or null (arcane duelist spec B-7). */
   windup: ViewWindup | null;
   /**
@@ -99,6 +106,18 @@ export type ViewProjectile = {
   cell: number;
   dir: Dir;
   cellsLeft: number;
+  /**
+   * What a Parry's timing needs of the shot (B-12): its speed, the tick it
+   * enters its next cell and the movement points it keeps after that. Both
+   * change only when it enters a cell, so a shot costs no frame bytes in
+   * between.
+   */
+  cellsPerSecond: number;
+  entryTick: number;
+  entryPoints: number;
+  /** One of a fan's lanes, or a shot a Riposte sent back: no Parry takes it. */
+  fan: boolean;
+  riposted: boolean;
 };
 
 export type BattleView = {
@@ -202,6 +221,7 @@ export function battleView(state: BattleState): BattleView {
             p.kit.charged > 0 &&
             p.kit.charged < chargeMaxTicks(state.params),
         chargeDir: p.kit.chargeDir,
+        attempts: p.kit.attempts.map((a) => a.threat).join(","),
         windup: viewWindup(state, p),
         opportunity: viewOpportunity(state, p),
       },
@@ -213,6 +233,10 @@ export function battleView(state: BattleState): BattleView {
       cell: p.cell,
       dir: p.dir,
       cellsLeft: p.cellsLeft,
+      cellsPerSecond: p.cellsPerSecond,
+      ...projectileEntry(state, p),
+      fan: p.fan,
+      riposted: p.riposted,
     })),
     piles: state.piles.map((p) => ({ ...p })),
     ended: state.ended === null ? null : { ...state.ended },

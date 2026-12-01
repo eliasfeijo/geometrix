@@ -32,6 +32,7 @@ const participant = (id: number, cell: number): ViewParticipant => ({
     skillCooldownTicks: 0,
     charging: false,
     chargeDir: null,
+    attempts: "",
     windup: null,
     opportunity: null,
   },
@@ -70,7 +71,19 @@ describe("battle view deltas (junction F4)", () => {
         { ...participant(1, 101), carry: { materia: 3, cristal: 0 } },
       ],
       projectiles: [
-        { id: 5, owner: 1, side: 0, cell: 102, dir: "right", cellsLeft: 6 },
+        {
+          id: 5,
+          owner: 1,
+          side: 0,
+          cell: 102,
+          dir: "right",
+          cellsLeft: 6,
+          cellsPerSecond: 10,
+          entryTick: 1,
+          entryPoints: 0,
+          fan: false,
+          riposted: false,
+        },
       ],
       piles: [{ id: 6, cell: 140, materia: 4, cristal: 1 }],
       ended: { tick: 61, winnerSide: 0 },
@@ -114,6 +127,7 @@ describe("battle view deltas (junction F4)", () => {
       skillCooldownTicks: 5,
       charging: true,
       chargeDir: null,
+      attempts: "",
     };
     const next: BattleView = {
       ...start,

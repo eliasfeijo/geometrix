@@ -21,6 +21,12 @@
 //                 release
 //   guard         (the guard's) face a coming projectile and hold while one
 //                 comes at the face
+//   parry         (the guard's, with the Parry on) face the threat with the
+//                 earliest impact and tap once its window is open; against
+//                 a wind-up wait for it, facing it, never tapping early
+//   riposte       press when the slot holds a Riposte or the blow after a
+//                 Shadow Step that has a target in front
+//   shadowStep    the double tap towards the target of an open Shadow Step
 //   fan           (the fan's) go where the target is in one of the three
 //                 lanes, holding, and release once the bar's range reaches it
 //
@@ -48,6 +54,13 @@ import {
 import { BESIDE } from "./combat.ts";
 import { dodgeIssue, type BattleCommand } from "./commands.ts";
 import type { Action, Condition, Target } from "./gambits.ts";
+import {
+  isStraight,
+  parry,
+  riposte,
+  shadowStep,
+  runStraightCharge,
+} from "./duelist-actions.ts";
 import { barTicks, byBar, skillEnabled } from "./kits.ts";
 import {
   alignedCells,
@@ -209,6 +222,7 @@ function keepDistance(mind: Mind, by: Target): Commands {
  */
 function charge(mind: Mind, by: Target): Commands {
   if (!has(mind, "strike")) return null;
+  if (isStraight(mind)) return runStraightCharge(mind, by);
   const { arena, params } = mind.state;
   const { kit } = mind.participant;
   const holding = kit.pressed > 0 && !kit.spent;
@@ -467,6 +481,12 @@ export function actionCommands(
       return charge(mind, action.target);
     case "guard":
       return guard(mind);
+    case "parry":
+      return parry(mind);
+    case "riposte":
+      return riposte(mind);
+    case "shadowStep":
+      return shadowStep(mind);
     case "fan":
       return fan(mind, action.target);
     case "protect":

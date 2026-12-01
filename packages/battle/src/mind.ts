@@ -151,8 +151,9 @@ export function pickTarget(mind: Mind, target: Target): ViewParticipant | null {
 }
 
 /**
- * The cells ahead of each enemy projectile, as far as it can still go: where
- * standing gets hit (the projectile's own cell is checked again in stage 5).
+ * The cells ahead of each enemy projectile, as far as it can still go, and
+ * those an enemy's wind-up threatens: where standing gets hit (the
+ * projectile's own cell is checked again in stage 5).
  */
 export function dangerCells(mind: Mind): Set<number> {
   const cells = new Set<number>();
@@ -160,6 +161,8 @@ export function dangerCells(mind: Mind): Set<number> {
     if (projectile.side === mind.self.side) continue;
     for (const cell of lineOf(mind, projectile)) cells.add(cell);
   }
+  // A wind-up threatens its line as a shot does (B-54).
+  for (const cell of windupCells(mind)) cells.add(cell);
   return cells;
 }
 
@@ -167,6 +170,14 @@ export function dangerCells(mind: Mind): Set<number> {
 function lineOf(mind: Mind, projectile: ViewProjectile): number[] {
   const { cell, dir, cellsLeft } = projectile;
   return [cell, ...clearLine(mind.state.arena, cell, dir, cellsLeft)];
+}
+
+/**
+ * The cells an enemy's wind-up threatens (arcane duelist B-54): the clear
+ * line within the blow's reach, as the view gives it.
+ */
+function windupCells(mind: Mind): number[] {
+  return mind.enemies.flatMap((e) => e.kit.windup?.cells ?? []);
 }
 
 /** The enemy projectiles whose line passes through self. */

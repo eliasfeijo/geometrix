@@ -31,6 +31,10 @@ export type Action =
   /** The kits' own (kits spec D15): possible only when their kit is ready. */
   | { type: "charge"; target: Target }
   | { type: "guard" }
+  /** The triangle's duelist moves (arcane duelist spec 5.9, B-51). */
+  | { type: "parry" }
+  | { type: "riposte" }
+  | { type: "shadowStep" }
   | { type: "fan"; target: Target }
   | { type: "protect" }
   | { type: "flee" }
@@ -108,6 +112,9 @@ function copyAction(a: unknown): Action | null {
       }
       return a.dashOnly === true ? { type: a.type, dashOnly: true } : null;
     case "guard":
+    case "parry":
+    case "riposte":
+    case "shadowStep":
     case "protect":
     case "flee":
     case "drop":

@@ -65,14 +65,20 @@ const PRESETS: Record<PresetId, readonly Gambit[]> = {
     },
   ],
   /**
-   * Escaramuçador (triangle): flee when low, guard, dodge, kite the melee square
-   * that comes close (checkpoint C12: it stood and took the square's blows),
-   * shoot the nearest.
+   * Escaramuçador (triangle): flee when low, riposte and parry (above every
+   * rule that taps, so its own taps do not burn its one attempt, B-51), guard,
+   * dodge, step behind a target it struck (after the dodge: a dodge it needs
+   * is not spent there), kite the melee square that comes close (checkpoint
+   * C12: it stood and took the square's blows), shoot the nearest. With the
+   * Parry and the Shadow Step off the first three of these are passed over.
    */
   skirmisher: [
     fleeWhenLow,
+    { when: { type: "always" }, then: { type: "riposte" } },
+    { when: { type: "always" }, then: { type: "parry" } },
     { when: { type: "projectileIncoming" }, then: { type: "guard" } },
     dodge,
+    { when: { type: "always" }, then: { type: "shadowStep" } },
     {
       when: { type: "enemyWithin", cells: 3, dna: "square" },
       then: { type: "keepDistance", target: { by: "dna", dna: "square" } },
