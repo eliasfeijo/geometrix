@@ -51,6 +51,14 @@ export type Windup = {
   breakGuard: boolean;
 };
 
+/**
+ * One Parry attempt against one threat (arcane duelist spec B-13, R6, R7):
+ * `threat` is the wind-up's or the projectile's id. A live attempt parries
+ * the threat when it reaches the triangle frontally; a burned one never
+ * does. Either way the threat is never selected again by this triangle.
+ */
+export type ParryAttempt = { threat: number; live: boolean; perfect: boolean };
+
 /** A creep's kit in this battle (kits plan section 4). */
 export type Kit = {
   /**
@@ -81,6 +89,19 @@ export type Kit = {
   released: number | null;
   /** The melee blow winding up, or null (arcane duelist spec B-6). */
   windup: Windup | null;
+  /**
+   * Space went down this tick with an `attackOnce` while it was up (arcane
+   * duelist spec B-11): a press shorter than a tick, or the AI's tap. Read
+   * and cleared by stage 3a; false between ticks.
+   */
+  press: boolean;
+  /**
+   * This hold's press made a live Parry attempt (B-16): released as a tap, it
+   * fires nothing. Cleared with the hold.
+   */
+  parryPress: boolean;
+  /** The Parry attempts, by threat id, while their threats last (B-13). */
+  attempts: ParryAttempt[];
 };
 
 export type Participant = {

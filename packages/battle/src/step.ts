@@ -39,10 +39,11 @@ import type { BattleState } from "./state.ts";
 
 /** End of a countdown tick: the taps asked during it are gone (spec S-4). */
 function discardTaps(state: BattleState): void {
-  for (const { intent } of state.participants) {
+  for (const { intent, kit } of state.participants) {
     intent.attackLatch = false;
     intent.drop = false;
     intent.pickup = false;
+    kit.press = false;
   }
 }
 

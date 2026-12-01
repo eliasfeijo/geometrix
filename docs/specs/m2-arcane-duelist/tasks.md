@@ -92,31 +92,31 @@ Interpretations, to validate in the playtest:
 
 - [x] Guard against frontal melee (B-17d, B-17e): wind-up impacts, instant blows, the lance and `chargeStrike`;
       blocked below the break threshold, broken at or above it (`held × 1000 ≥ breakGuardPermille × bar`).
-- [ ] The press edge (B-11): the 0 → 1 step of `pressed`, and `attackOnce` with Space up; none while held.
-- [ ] Threat selection (B-12, B-13): frontal wind-ups reaching the triangle and predicted frontal basic projectiles
+- [x] The press edge (B-11): the 0 → 1 step of `pressed`, and `attackOnce` with Space up; none while held.
+- [x] Threat selection (B-12, B-13): frontal wind-ups reaching the triangle and predicted frontal basic projectiles
       within `projectileThreatMs` and their range; earliest impact, then lowest id; live, Perfect or burned; one attempt
       per threat.
-- [ ] Resolution (B-15): at the impact, a live attempt and a frontal hit → parried; order Parry → guard → hit.
-- [ ] Release (B-16): a live attempt spends the tap; a hold still raises the guard; a burned press is a normal press.
-- [ ] A Parry cancels the triangle's own wind-up (B-17); it ignores the guard's cooldown (B-17a).
+- [x] Resolution (B-15): at the impact, a live attempt and a frontal hit → parried; order Parry → guard → hit.
+- [x] Release (B-16): a live attempt spends the tap; a hold still raises the guard; a burned press is a normal press.
+- [x] A Parry cancels the triangle's own wind-up (B-17); it ignores the guard's cooldown (B-17a).
 - [ ] Events `blocked` (melee), `parried`, `perfectParry`; the lab draws them (Perfect not by colour alone).
 - [ ] The lab can set `dna.square.windupMs` (the experiment) and the triangle's.
 - [ ] Tests:
-  - [ ] Window boundaries with `W` 4 and Perfect 2: presses at `T − 4` (burned), `T − 3` and `T − 2` (ordinary),
+  - [x] Window boundaries with `W` 4 and Perfect 2: presses at `T − 4` (burned), `T − 3` and `T − 2` (ordinary),
         `T − 1` and `T` (Perfect), `T + 1` (no threat left).
-  - [ ] Tap vs hold at `tapMs` and `tapMs` + 1 tick; a sub-tick tap (`attackOnce` with Space up); the AI's tap.
-  - [ ] A hold started inside the window parries and then guards; one started before the window burns and guards.
-  - [ ] Front, side and rear: only front is a threat; the triangle turning between the press and `T`.
-  - [ ] Anti-spam: a second press against the same threat does nothing; a held Space makes no attempt; a new attack
+  - [x] Tap vs hold at `tapMs` and `tapMs` + 1 tick; a sub-tick tap (`attackOnce` with Space up); the AI's tap.
+  - [x] A hold started inside the window parries and then guards; one started before the window burns and guards.
+  - [x] Front, side and rear: only front is a threat; the triangle turning between the press and `T`.
+  - [x] Anti-spam: a second press against the same threat does nothing; a held Space makes no attempt; a new attack
         after a burned one can be parried.
-  - [ ] Overlaps: two wind-ups, the earliest impact is selected; equal impacts, the lowest id; the selected one
+  - [x] Overlaps: two wind-ups, the earliest impact is selected; equal impacts, the lowest id; the selected one
         cancelled, the other not parried by that press.
-  - [ ] Projectiles: a predicted frontal shot is a threat; a fan lane and a shot beyond the horizon or behind a rock
+  - [x] Projectiles: a predicted frontal shot is a threat; a fan lane and a shot beyond the horizon or behind a rock
         are not; a burned prediction stays burned after the triangle moves.
   - [x] The guard blocks a frontal tap strike, the lance and a collision below the threshold (no damage, no stun, the
         idle clock not reset); a strike exactly at the threshold breaks it; side and rear blows land.
-  - [ ] A released strike above the threshold is parried.
-  - [ ] A Parry during the triangle's own wind-up cancels it; after a guard released, a new press parries during the
+  - [x] A released strike above the threshold is parried.
+  - [x] A Parry during the triangle's own wind-up cancels it; after a guard released, a new press parries during the
         guard's cooldown.
 
 **AD1** (owner, lab): the wind-up and the Parry readable at 0, 100 and 200 ms RTT with jitter (spec §7.10); the

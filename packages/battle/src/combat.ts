@@ -24,6 +24,7 @@ import {
   dropGuard,
   skillEnabled,
 } from "./kits.ts";
+import { parries } from "./parry.ts";
 import {
   CELL_COST,
   msToTicks,
@@ -168,8 +169,9 @@ function blockMelee(
 /**
  * A melee blow from `participant`'s cell towards `dir`: it hits the first
  * enemy on the clear line within `reach`, or misses (spec A-2; arcane
- * duelist B-9). A dashing creep lets it pass (DG-2); a guard facing it
- * blocks it, unless the blow breaks it (B-17d, B-17e).
+ * duelist B-9). A dashing creep lets it pass (DG-2). On the target, in order
+ * (B-17f): a wind-up's blow (`threat`, its id) may be parried, then a guard
+ * facing it blocks it unless the blow breaks it (B-17d, B-17e), else it hits.
  */
 function strikeLine(
   state: BattleState,
@@ -179,11 +181,18 @@ function strikeLine(
   dir: Dir,
   reach: number,
   struck: { damage: number; stunTicks: number; breakGuard?: boolean },
+  threat?: number,
 ): void {
   const line = clearLine(state.arena, participant.cell, dir, reach);
   for (const cell of line) {
     const target = enemyAt(state, cell, participant.side);
     if (target === undefined) continue;
+    if (
+      threat !== undefined &&
+      parries(state, log, participant.id, target, threat, dir, "melee")
+    ) {
+      return;
+    }
     if (guardBlocks(state.params, target, dir, struck)) {
       blockMelee(state, log, participant, target);
       return;
@@ -220,7 +229,16 @@ function landWindup(
   });
   const reach = blowReach(state.params, participant);
   if (reach === null) return;
-  strikeLine(state, log, hits, participant, windup.dir, reach, windup);
+  strikeLine(
+    state,
+    log,
+    hits,
+    participant,
+    windup.dir,
+    reach,
+    windup,
+    windup.id,
+  );
 }
 
 /**
@@ -455,6 +473,11 @@ export function moveProjectiles(
     const hit = (): boolean => {
       const target = enemyAt(state, projectile.cell, projectile.side);
       if (target === undefined) return false;
+      // A live Parry first (arcane duelist spec B-15, B-17f): the shot ends.
+      const { owner, id, dir } = projectile;
+      if (parries(state, log, owner, target, id, dir, "projectile")) {
+        return true;
+      }
       if (target.kit.guard && target.facing === opposite(projectile.dir)) {
         const { reflectPermille } = state.params.kits.guard;
         const from = refById(state, projectile.owner);

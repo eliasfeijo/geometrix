@@ -263,6 +263,9 @@ export function placeParticipant(
       skillCooldownTicks: 0,
       released: null,
       windup: null,
+      press: false,
+      parryPress: false,
+      attempts: [],
     },
     // Whoever is born or joins has stood still: its first step is ready (D22).
     movePoints: CELL_COST,
