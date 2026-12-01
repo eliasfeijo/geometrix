@@ -154,24 +154,46 @@
   - **the square shall catch the circle** with a dash into a charge, its everyday play against whoever flees;
   - **the triangle's role gets its own design round** before the friends' playtest;
   - the `frontline` preset gets a dodge rule; the guard's low use by the AI is accepted until that round.
-- **The triangle as an arcane duelist** (owner, design round 2026-11-28; recommendations accepted 2026-11-29; [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) §2.1 and §8.1; numbers provisional, in the params):
+  - **Where they go** (owner, 2026-12-01): the guard against melee in slice K+'s F2 (below); the attacking dodge, the
+    square catching the circle and the `frontline` dodge rule in slice R's F8a.
+- **The triangle as an arcane duelist** (owner, design round 2026-11-28; recommendations accepted 2026-11-29; design
+  review 2026-12-01; slice **K+**, [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) §2; numbers provisional,
+  in the params):
   - the triangle is a demanding, high-skill DNA: a defensive fighter who turns precise defense into a powerful offense;
-  - **the telegraph:** an eligible melee attack shows its wind-up before it resolves, with its direction and its impact,
-    so the parry is readable (for now, the triangle's own basic melee attack);
-  - **the parry:** a quick Space tap in a short window before a frontal attack (the triangle faces it) prevents the hit;
-    holding Space is still the guard. A **perfect parry**, inside a narrower window, has its own immediate visual cue
-    and no extra reward for now;
-  - **the riposte** is manual: a successful parry opens a short window for a second tap. The melee riposte is a
-    high-damage counterattack; the projectile riposte captures the original shot and sends it back toward its source,
-    with the shot's properties and its own multipliers;
-  - **the shadow step:** a successful basic hit or riposte opens a short window in which the dodge toward the target
-    places the triangle behind it, facing it. It is not a free move: if the rear cell is blocked, the dodge is a normal
-    one, and it gives no invulnerability;
-  - **▲ the global backstab:** an attack from behind (the target's rear, relative to its facing) deals **2× damage**,
-    for every DNA, not only the triangle. The facing that counts is the one at the hit. It is positional and
-    deterministic, not the random critical of the open questions below;
+    its basic attack becomes a **melee blow** (its DNA's attack data; the lance stays a separate switch, off);
+  - **the wind-up:** a melee blow can show a wind-up before it lands, with its direction and its impact, **per DNA**
+    (0 keeps today's instant blow): short on the triangle; on the square's tap and released strike as a **controlled
+    experiment**, decided before P. The charge's collision strike stays instant. While winding up the attacker is
+    **rooted, not frozen**: its direction is locked, it neither walks nor turns, a held walking key acts again after
+    the impact; the dodge, a stun or death cancels the blow. The target is free to walk or dodge away;
+  - **▲ the guard against melee** (K1's change, resolving its open question): a raised guard blocks a frontal melee
+    blow (the lance and the collision included) unless it breaks the guard; a blocked blow deals no damage, no
+    micro-stun and does not reset the idle clock. A strike charged to at least `breakGuardPermille` of the bar breaks
+    the guard as before: it lands whole and the guard drops;
+  - **the parry:** a quick Space press in a short window before a **frontal** attack prevents the hit; holding Space
+    is still the guard. The parry is decided by the press and confirmed at the impact, never at the release. **One
+    attempt per incoming attack:** the first press while an attack is telegraphed at the triangle counts, and a press
+    before the window wastes it; a press counts against one threat only, the one that lands first (ties by the lowest
+    id). A projectile in flight on a frontal collision course is a telegraphed threat. The square's released strike is
+    parryable at any charge; its collision strike is not. A successful parry cancels the triangle's own pending blow
+    and does not depend on the guard's cooldown. A **perfect parry**, inside a narrower window, has its own immediate
+    visual cue and no extra reward for now;
+  - **the riposte** is manual: a successful parry opens a short window for a second press. The melee riposte is a
+    high-damage counterattack that lands **on that press**, with no wind-up; the projectile riposte captures the
+    original shot and returns it along the reverse of its incoming trajectory, from where the triangle stands, with
+    the shot's properties and its own multipliers. No homing: it may miss, and a returned shot cannot be captured
+    again;
+  - **the shadow step:** a successful basic melee hit or riposte opens a short window, **only if the dodge is ready**,
+    in which the dodge toward the target places the triangle behind it, facing it. It spends the dodge's cooldown and
+    gives no invulnerability; if the rear cell or the way is blocked, the dodge is a normal one;
+  - **▲ the global backstab:** an attack from behind (its direction is the target's facing) deals **2× damage**, for
+    every DNA, not only the triangle. The facing that counts is the one at the hit. It multiplies once per hit, after
+    every other modifier (the strike's bar, the riposte). It is positional and deterministic, not the random critical
+    of the open questions below;
   - the sequence parry → riposte → shadow step → backstab is an intended high-skill combo that may be lethal in a 1v1.
-    It is not guaranteed: its numbers are validated in the lab.
+    It is not guaranteed: its numbers are validated in the lab;
+  - **in P whole** (owner, 2026-12-01): the riposte, the shadow step and the backstab are not optional experiments;
+    latency is measured in the lab, with no client prediction and no retroactive resolution.
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).
@@ -249,8 +271,6 @@ sequenceDiagram
   None before the junction (C9).
 
 ## Open questions
-- **The guard against melee** (from K1): is a square's strike held past a tap but under half the bar blocked or does it
-  hit? Does a blocked melee blow still stun?
 - **Battles without a human at ×N, and what the opening hold is for** (owner, R F4 playtest, 2026-11-27): on the world
   clock a battle runs ×N faster than real time (junction T-1), so the automatic battles end in a few real seconds,
   even with R's 5 s hold (D6). The owner sees the hold as time for humans to react to a battle that opens, also one

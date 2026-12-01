@@ -1,171 +1,150 @@
-
 # M2 tasks — The Arcane Duelist
 
-**Status:** Draft, revised 2026-11-29 (open questions resolved, spec §8.1) · **Date:** 2026-11-29
+**Status:** F0 reconciled 2026-12-01 (the owner's decisions in spec §2.2); waiting for the owner's approval of the
+documents. No implementation phase has started · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
-Each phase's exit condition is in [plan](plan.md) §9. Numbers are configurable hypotheses; behavior and boundaries are in the spec's §5.
+Each phase's checkpoint is in [plan](plan.md) §9. Numbers are hypotheses; behavior and IDs are in the spec's §5. Every
+phase ends with `npm run check` green, `geo battle verify` deterministic and the kits-off fixture unchanged.
 
 ## F0 — Spec and plan
 
-- [x] Record the Triangle design decisions in GDD 06 (spec §2.1; GDD 06 "Decided"):
-  - Arcane duelist identity.
-  - Frontal Parry and manual Riposte.
-  - Projectile capture and return.
-  - Shadow Step after a successful basic hit or Riposte.
-  - Global 2× backstab damage.
-- [x] Update the spec with the approved Space behavior (spec B-44 to B-49):
-  - Quick tap during an eligible reaction window attempts Parry (press-time, B-49).
-  - Quick tap outside that window performs the basic attack.
-  - Holding Space activates Guard.
-  - Perfect Parry has distinct immediate visual feedback.
-- [x] Ensure the spec distinguishes owner decisions (§2.1), accepted recommendations (§8.1) and initial hypotheses (§3, §6).
-- [x] Resolve the spec's open questions OQ1 to OQ15 (§8.1); list the repository conflicts (§8.2) and the unresolved details (§8.3).
-- [ ] Confirm links and paths against the current repository. (Relative links to `../m2-kits/`, `../../gdd/`, `../../adr/` and `../../ROADMAP.md` are checked; the ROADMAP is not edited.)
-- [ ] **Checkpoint:** owner approves spec, plan and tasks before implementation. The owner also decides C1 (where the slice sits in the ROADMAP) and U1 (whether other DNAs' melee telegraphs and can be parried) before F2.
+- [x] Record the design intent in GDD 06 (spec §2.1).
+- [x] Resolve OQ1–OQ15 (spec §8.1).
+- [x] Design review (2026-12-01): the owner's decisions R1–R16 (spec §2.2), the conflicts with the code (spec §8.2),
+      the documents reconciled (spec, plan, tasks, GDD 06 and 07, ROADMAP, dashboard, CLAUDE.md, R's tasks, G's plan,
+      K's tasks).
+- [ ] **Checkpoint:** the owner approves spec, plan and tasks. This approves the documents, not any gameplay value.
 
-## F1 — Basic melee attack and telegraph
+## F1 — The wind-up and the triangle's melee basic
 
-- [ ] Record a kits-off fixture before changing combat behavior, using the established verification seeds and representative sweep scenarios.
-- [ ] Add the Triangle's basic melee attack parameters and schema validation.
-- [ ] Implement the basic melee attack with its agreed reach, direction and cooldown semantics.
-- [ ] Replace the Triangle's current basic projectile only when the melee path is complete and independently tested.
-- [ ] Decide U4 (§8.3): whether the melee basic shares the `kits.lance` path with its own reach (C2). Confirm the param names (C3).
-- [ ] Add an authoritative telegraph for the Triangle's melee basic (B-6, only the Triangle in F1; U1 is the owner's).
-- [ ] Define deterministic telegraph start, countdown and resolution behavior: 450 ms = 9 ticks, impact tick `T = S + 9`, the direction and the cell fixed at `S`.
-- [ ] Freeze the attacker during the wind-up; a micro-stun or its death cancels it; the target may dodge out (B-8, U7).
-- [ ] Resolve against the aimed cell at `T`: an enemy takes the hit, an empty cell or rock is a miss (B-9).
-- [ ] Add combat events and view fields required to render the telegraph.
-- [ ] Draw the telegraph in the lab and battle screen.
-- [ ] Add unit tests for attack range, facing, collision, telegraph duration and invalidation.
-- [ ] Verify that other DNAs and kits-off behavior remain unchanged.
-- [ ] Run `geo battle verify` and the kits-off fixture.
+- [ ] Record the "K+ off" fixture first: today's results on the `battle verify` seeds and a slice of the sweep.
+- [ ] Params (spec §6): `dna.<d>.windupMs`, `kits.parry`, `kits.riposte`, `kits.shadowStep`, `backstab`, in the
+      schema, both params files (everything off, `windupMs` 0) and `checkConsistency` (tick multiples,
+      `perfectWindowMs ≤ windowMs`, `riposte` requires `parry`, `shadowStep` requires `dodge`, `enabled` 0 or 1).
+- [ ] `Kit.windup` and its start in `attack()` (B-6, B-7): direction, `impactTick`, damage, the strike's stun and break
+      from the bar released that tick; the cooldown starts at the wind-up.
+- [ ] Rooted (B-8): `turnToIntent` and the walk skip it, points fill as standing, `face` refused, the intent untouched;
+      the dodge, a stun and death cancel it (`windupCancelled`).
+- [ ] The impact at `T` (B-9) against the first enemy on the locked line within reach; a dashing creep is missed.
+- [ ] The triangle's melee basic by `dna.triangle` values (B-1, B-5a); the lance's override unchanged.
+- [ ] Events and view for the wind-up; the lab draws its direction, cells and countdown.
+- [ ] Tests:
+  - [ ] `windupMs` 0 gives today's results (the "K+ off" fixture).
+  - [ ] Impact exactly at `S + windupTicks`; the cooldown counted from `S`.
+  - [ ] A held direction during the wind-up: no turn, no step; after `T` it walks on (no step queued while rooted, no
+        step after a released key).
+  - [ ] Cancel by dodge (the cooldown stays spent, the dash moves), by a stun applied before `T`, by death; nothing
+        lands afterwards.
+  - [ ] A target that walks or dodges out before `T` is missed; one that walks in is hit.
+  - [ ] The square's tap and released strike wind up with their bar's damage, stun and break; the collision strike
+        stays instant.
+  - [ ] The triangle's basic at reach 1; with the lance on, reach 2 as today.
+  - [ ] Serialize, restore and replay mid-wind-up give the same hash.
 
-**F1 checkpoint**
-- [ ] Basic attack works in the lab.
-- [ ] Telegraph is visible and readable.
-- [ ] Tests and deterministic verification pass.
-- [ ] Owner validates the basic attack and telegraph feel before F2.
+## F2 — The guard against melee, Parry and Perfect Parry
 
-## F2 — Guard, Parry and perfect feedback
+- [ ] Guard against frontal melee (B-17d, B-17e): wind-up impacts, instant blows, the lance and `chargeStrike`;
+      blocked below the break threshold, broken at or above it (`held × 1000 ≥ breakGuardPermille × bar`).
+- [ ] The press edge (B-11): the 0 → 1 step of `pressed`, and `attackOnce` with Space up; none while held.
+- [ ] Threat selection (B-12, B-13): frontal wind-ups reaching the triangle and predicted frontal basic projectiles
+      within `projectileThreatMs` and their range; earliest impact, then lowest id; live, Perfect or burned; one attempt
+      per threat.
+- [ ] Resolution (B-15): at the impact, a live attempt and a frontal hit → parried; order Parry → guard → hit.
+- [ ] Release (B-16): a live attempt spends the tap; a hold still raises the guard; a burned press is a normal press.
+- [ ] A Parry cancels the triangle's own wind-up (B-17); it ignores the guard's cooldown (B-17a).
+- [ ] Events `blocked` (melee), `parried`, `perfectParry`; the lab draws them (Perfect not by colour alone).
+- [ ] The lab can set `dna.square.windupMs` (the experiment) and the triangle's.
+- [ ] Tests:
+  - [ ] Window boundaries with `W` 4 and Perfect 2: presses at `T − 4` (burned), `T − 3` and `T − 2` (ordinary),
+        `T − 1` and `T` (Perfect), `T + 1` (no threat left).
+  - [ ] Tap vs hold at `tapMs` and `tapMs` + 1 tick; a sub-tick tap (`attackOnce` with Space up); the AI's tap.
+  - [ ] A hold started inside the window parries and then guards; one started before the window burns and guards.
+  - [ ] Front, side and rear: only front is a threat; the triangle turning between the press and `T`.
+  - [ ] Anti-spam: a second press against the same threat does nothing; a held Space makes no attempt; a new attack
+        after a burned one can be parried.
+  - [ ] Overlaps: two wind-ups, the earliest impact is selected; equal impacts, the lowest id; the selected one
+        cancelled, the other not parried by that press.
+  - [ ] Projectiles: a predicted frontal shot is a threat; a fan lane and a shot beyond the horizon or behind a rock
+        are not; a burned prediction stays burned after the triangle moves.
+  - [ ] The guard blocks a frontal tap strike, the lance and a collision below the threshold (no damage, no stun, the
+        idle clock not reset); a strike exactly at the threshold breaks it; side and rear blows land.
+  - [ ] A released strike above the threshold is parried.
+  - [ ] A Parry during the triangle's own wind-up cancels it; after a guard released, a new press parries during the
+        guard's cooldown.
 
-- [ ] Implement the Space tap/hold resolution for Triangle without changing other DNAs. A press inside an eligible window is a Parry attempt, decided by the press tick (B-49, U5); outside it the existing tap/hold rule applies.
-- [ ] Preserve Guard as the sustained hold behavior.
-- [ ] Implement Parry as a quick tap during an eligible reaction window.
-- [ ] Restrict Parry to attacks arriving from the Triangle's front (`dot < 0`, and the Triangle faces the attacker at the press tick).
-- [ ] Define and implement the ordinary Parry window `[T−4, T)` and the perfect window `[T−2, T)` (boundaries in spec §5.0; the impact tick itself is too late).
-- [ ] Parry is available only against basic projectiles, the class the guard reflects; fan lanes are not captured (B-13).
-- [ ] Ensure successful Parry prevents the incoming attack.
-- [ ] Emit distinct events for successful Parry and perfect Parry.
-- [ ] Draw immediate, distinguishable feedback for perfect Parry.
-- [ ] Ensure feedback does not rely on color alone.
-- [ ] Add tests for:
-  - [ ] Tap versus hold boundaries.
-  - [ ] Parry in front, side and rear.
-  - [ ] Successful Parry timing boundaries.
-  - [ ] Perfect Parry timing boundaries.
-  - [ ] Guard behavior while Space is held.
-  - [ ] Parry outside the reaction window falling back to the basic attack.
-  - [ ] Simultaneous or overlapping incoming attacks.
-- [ ] Verify the existing projectile reflection and melee blocking behavior.
-
-**F2 checkpoint**
-- [ ] Guard and Parry are distinguishable in input and behavior.
-- [ ] Perfect Parry feedback is immediate and clear.
-- [ ] Owner validates the reaction window and visual feedback.
+**AD1** (owner, lab): the wind-up and the Parry readable at 0, 100 and 200 ms RTT with jitter (spec §7.10); the
+triangle's wind-up value; the square's wind-up played both ways (decided at AD3).
 
 ## F3 — Riposte
 
-- [ ] Add serializable Riposte opportunity state and expiry (live `[P, P+20)`, B-18 and B-24).
-- [ ] One opportunity slot per participant: a newer valid opportunity replaces an older one; expired ones are discarded (B-50).
-- [ ] A successful melee Parry opens a melee Riposte opportunity.
-- [ ] A successful projectile Parry captures the original projectile context.
-- [ ] A second quick Space tap executes the available Riposte, and the target is revalidated at execution: in melee reach and an enemy (B-22).
-- [ ] Implement the high-damage melee counterattack (2.5× the basic melee damage).
-- [ ] Implement projectile return in the reversed incoming direction (B-29, U6).
-- [ ] Preserve the captured projectile's relevant properties.
-- [ ] Apply configurable damage, speed and range multipliers.
-- [ ] Define source/target invalidation and expiry behavior.
-- [ ] Ensure an opportunity can only be consumed once.
-- [ ] Emit Riposte availability and execution events.
-- [ ] Draw Riposte feedback in the battle screen.
-- [ ] Add tests for both Riposte paths, expiry, invalid targets, projectile properties and double consumption.
-- [ ] Add ability usage counters to the relevant CLI reports.
+- [ ] `Kit.opportunity` (the slot, B-50) and its expiry at `o + 20`.
+- [ ] Melee Riposte (B-18–B-22): on the press tick, damage `floor(basic × meleeDamagePermille / 1000)`, ignoring and
+      restarting the attack's cooldown; the target revalidated (enemy, in reach in front).
+- [ ] Projectile capture (B-23) and return (B-24–B-29a): from the triangle's current cell, `opposite(incoming)`, new
+      id, the multipliers floored, `riposted` set, the triangle turned to it.
+- [ ] Events (`captured`, `riposte`) and drawing (the held shot, the window).
+- [ ] Riposte uses in the CLI counters.
+- [ ] Tests:
+  - [ ] Expiry: a press at `o + 19` ripostes, at `o + 20` is a normal press.
+  - [ ] Consumed once, hit or not; a newer opportunity replaces the older (the held shot discarded).
+  - [ ] Invalid target (moved away, dead, gone): discarded, and the press goes on as a Parry attempt or a normal press.
+  - [ ] The returned shot keeps the captured source data with the multipliers; it hits nobody while held; it misses a
+        source that left the line; another triangle cannot capture it; a guard reflects or blocks it.
+  - [ ] Riposte priority over a Parry threat in the same press.
 
-**F3 checkpoint**
-- [ ] Both Riposte paths work deterministically.
-- [ ] Manual execution is reliable and does not conflict with Guard.
-- [ ] Owner validates damage and opportunity duration in the lab.
+## F4 — Shadow Step and backstab
 
-## F4 — Shadow Step
+- [ ] Shadow Step opportunity in stage 6 (B-30, B-31): a basic melee or Riposte hit that dealt damage on a survivor,
+      with the dodge on and `dodgeCooldownTicks` 0.
+- [ ] Resolution in the `dodge` command (B-33–B-38a): direction and range, `D` and path validity, placement and facing,
+      intent cleared, the dodge's cooldown (with the load stretch), guard dropped and hold reset, **no `kit.dash`**;
+      the fallback normal dodge; any dodge ends the opportunity.
+- [ ] `Hit.dir`; backstab in `applyHits` (B-39–B-43) behind `backstab.enabled`; the `hit` event marks it.
+- [ ] Drawing: the Shadow Step and the backstab mark.
+- [ ] Tests:
+  - [ ] No opportunity when the dodge is cooling down at the hit; one when it is ready; a dodge used in the window
+        ends it.
+  - [ ] `D` behind a target facing the triangle (over its cell), facing sideways, and away; `D` on rock, off the
+        arena, occupied; a creature on the path: fallback dodge.
+  - [ ] Wrong direction or out of range: a normal dodge.
+  - [ ] A blow arriving on the Shadow Step's tick lands (no invulnerability); a normal dodge still escapes it.
+  - [ ] After the step the held key does not turn the triangle away.
+  - [ ] Backstab front, side and rear for each DNA and kind: melee, wind-up blow, collision, projectile, fan lane,
+        both Ripostes; the facing at stage 6.
+  - [ ] Combined damage, exact: a full collision strike from behind (×2 bar × ×2), a melee Riposte from behind
+        (×2.5 × ×2), a returned shot into a back (×2 × ×2), a reflected shot into a back; backstab applied once.
 
-- [ ] Add serializable Shadow Step opportunity state and expiry (20 ticks).
-- [ ] A successful basic melee hit can open a Shadow Step opportunity.
-- [ ] A successful Riposte that hits can open a Shadow Step opportunity.
-- [ ] Reuse the existing directional double-tap dodge to request Shadow Step when the dash points at the target (B-33).
-- [ ] Validate target identity, range (`rangeCells`) and availability.
-- [ ] Resolve the destination `D = target cell − target facing` (B-34); the Triangle ends on `D` facing the target's facing. If it already stands on `D`, it only turns.
-- [ ] Set Triangle's facing to the target's facing after a successful move.
-- [ ] Validate destination against rocks, occupied cells and grid boundaries; the path is free of rocks and boundaries, and the target's cell is passed through (B-35).
-- [ ] Implement the invalid-destination fallback: a normal dodge, the opportunity not consumed (B-36, B-37). Decide U3 (dodge cooldown, default yes).
-- [ ] Ensure Shadow Step does not accidentally inherit dodge invulnerability.
-- [ ] Define how Shadow Step interacts with a normal dodge and other movement commands.
-- [ ] Emit activation, success and failure events as needed.
-- [ ] Draw Shadow Step feedback.
-- [ ] Add tests for valid/invalid destinations, target movement/death, expiry, facing and input conflicts.
+**AD2** (owner, lab): the full Parry → Riposte → Shadow Step → Backstab against a square and a triangle.
 
-**F4 checkpoint**
-- [ ] Shadow Step works after both basic hit and Riposte.
-- [ ] No invalid placement or unintended invulnerability.
-- [ ] Owner validates the movement feel and the combo sequence.
+## F5 — AI and measurements
 
-## F5 — Global backstab, AI and balance
+- [ ] Gambits and presets (plan §6, spec §5.9): `parry` above attacking, `riposte`, `shadowStep`; wind-up cells in
+      `dangerCells` for every DNA.
+- [ ] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).
+- [ ] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
+- [ ] Sweeps and matrix: the triangle melee vs the shot; `--set dna.square.windupMs=0,450`; backstab alone and
+      combined; fleeing battles; against K's F4 record and K1's measures.
+- [ ] Tick cost and the frame's size against the existing targets.
+- [ ] Tests: the AI never presses before a threat's window; it ripostes and steps when valid; its decisions read only
+      the view.
 
-- [ ] Add the global backstab damage parameter (`backstab.damagePermille`, 2000) and schema validation, behind its own switch (OQ15).
-- [ ] Implement the 2× damage rule for attacks from behind across all DNAs, once per hit as the last step (B-39, B-42). Decide U2 (stacking with riposte and charge, default multiplicative).
-- [ ] Implement the rear geometry from spec §5.0: `dot = d · f` with the travel direction `d` and the target's facing `f`; `dot > 0` is from behind, `dot = 0` is a side attack and is excluded.
-- [ ] Evaluate the target's facing at hit resolution (B-41).
-- [ ] Mark the backstab in the damage event for the lab view (B-43).
-- [ ] Add tests for front, side and rear attacks for every DNA and attack type (melee, projectile, fan lane, riposte).
-- [ ] Update Triangle gambits to recognize telegraphs and attempt Parry at `telegraph start + reaction` (B-52); the attempt succeeds only inside the window, so no AI is guaranteed perfect.
-- [ ] Add difficulty-dependent reaction timing from the existing `ai.*` decision times; do not give AI perfect timing by default.
-- [ ] Add Riposte and Shadow Step decisions to the Triangle AI, with the AI seeing only what a human sees (B-53).
-- [ ] Update Triangle presets only as required by the new mechanics.
-- [ ] Add ability usage and outcome reporting to battle sweep and junction matrix.
-- [ ] Run matchup sweeps with the new mechanics on/off where possible.
-- [ ] Compare Triangle matchups against the K1 baseline.
-- [ ] Measure the impact of global backstab on Square and Circle matchups.
-- [ ] Validate simulation runtime and network frame cost.
-- [ ] Run `geo battle verify` on established seeds.
-- [ ] Verify kits-off fixture and existing deterministic tests.
-- [ ] Update GDD 06 and GDD 07 with final behavior and any playtest findings.
-- [ ] Add the human lab script to `docs/PLAYTEST.md`.
+**AD3** (owner): the AI's use; **the square's wind-up on or off** (R2); the numbers that go to F6.
 
-**F5 checkpoint**
-- [ ] Global backstab works consistently for all DNAs.
-- [ ] AI uses the new mechanics without unfair reaction timing.
-- [ ] Matchup and performance reports are recorded.
-- [ ] Owner validates the complete Parry → Riposte → Shadow Step → Backstab sequence.
+## F6 — The world
 
-## F6 — Integration and closure
+- [ ] Protocol: the frame's new fields, `PROTOCOL_VERSION` (the next free).
+- [ ] The world's battle screen: drawing and feedback (plan §7).
+- [ ] `params/battle.json`: the mechanics that passed, on; the triangle's melee basic; the square's wind-up as AD3
+      decided.
+- [ ] `geo net` with a watcher, `geo verify --seed 42`, `npm run soak`, `geo battle verify`.
+- [ ] GDD 06 and 07 with the final behavior; the PLAYTEST script.
+- [ ] Dashboard and ROADMAP.
 
-- [ ] Confirm all relevant ability switches in `params/battle.json` remain off until the owner accepts the lab results.
-- [ ] Enable only the mechanics that pass validation.
-- [ ] Confirm battle and protocol version bumps follow the repository's versioning policy and account for intervening merges.
-- [ ] Confirm saved-world recovery behavior for any incompatible battle state.
-- [ ] Run `npm run check`.
-- [ ] Run `geo battle verify` and the relevant `geo verify` seed.
-- [ ] Run the final battle sweep and junction matrix.
-- [ ] Record final measurements and unresolved balance findings.
-- [ ] Update `docs/dashboard/current-status.md`.
-- [ ] Update `docs/ROADMAP.md` to show the slice's status and dependencies.
-- [ ] **Checkpoint:** owner accepts the final lab results and the slice is ready for the next dependent work.
+**AD4** (owner, a world battle); K+ closes, R F8a next.
 
-## Notes for execution
+## Notes
 
-- Do not implement multiple phases in one work unit.
-- Keep the worktree clean between phases and use the repository's `commit` skill.
-- Do not merge or push without the owner's instruction.
-- If implementation reveals a contradiction with the spec, stop at the phase boundary and report the evidence before changing the design.
-- Numerical values are hypotheses until validated; do not silently hard-code them.
+- One phase per work unit; the `commit` skill; no merge or push without the owner.
+- A contradiction found in a phase stops it at its boundary, with the evidence for the owner.
