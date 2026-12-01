@@ -226,10 +226,15 @@
     owner left the value to the agent, to be judged again at AD2 with the combo. The square's wind-up experiment: first
     impression **on** (still decided at AD3). The parry's cues are strengthened in K+'s F3: the ordinary parry drawn
     more visibly, and a sign for a press that came too early and wasted its attempt.
-- **The square's charge holds its course** (owner, K+ checkpoints AD1 and AD2, 2026-12-01; slice K+'s F5, judged at
-  AD3): during the charge its direction is locked; when the square stops or turns, the charge ends and the charged
-  strike is reset. At AD2 the AI square charged whenever the triangle stepped away, and the collision cannot be
-  parried.
+- **The square's straight charge** (owner, K+ checkpoints AD1 and AD2, 2026-12-01, then the opening of K+'s F5 the
+  same day; replaces K's charge once it passes AD3; [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) R25,
+  §5.11). At AD2 the AI square charged whenever the triangle stepped away, and the collision cannot be parried. So
+  the charge becomes a **straight run**: Space held with a direction locks the course; other directions are ignored;
+  it **accelerates with no time limit**, from 3 to 6 cells/s in 1 s (provisional), faster than the circle. A frontal
+  collision with an enemy strikes (from behind, a backstab). Releasing Space or the direction, or bumping into rock,
+  an ally or the edge, ends it with **no blow** and pays the attack's cooldown. No normal attack during the run.
+  Holding Space standing still and releasing is still the charged strike. Built in F5 behind a switch; in the world
+  in F6 with the slice's other mechanics.
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).

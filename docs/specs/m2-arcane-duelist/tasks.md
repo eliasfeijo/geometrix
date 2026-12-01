@@ -510,10 +510,9 @@ the lance off), ▲ dominated × the AI ■ "linha de frente", normal.
 
 - [ ] Gambits and presets (plan §6, spec §5.9): `parry` above attacking, `riposte`, `shadowStep`; wind-up cells in
       `dangerCells` for every DNA.
-- [ ] The square's opening charge (owner, 2026-12-01; AD1, GDD 07): the AI's square no longer always charges at the
-      start of a fight; it uses the charge "de forma mais inteligente".
-- [ ] The square's charge holds its course (owner, AD1 and AD2, spec R18, GDD 06): its direction locked during the
-      charge; stopping or turning ends it and resets the charged strike.
+- [ ] The square's straight charge (owner, AD1, AD2 and F5's opening; spec R25, §5.11), behind
+      `kits.strike.straight`: course locked, accelerating with no limit, ending with no blow and the cooldown.
+- [ ] The AI's straight charge (spec R26, B-59, B-60): only at a target hard to escape; cancelled by difficulty.
 - [ ] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).
 - [ ] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
 - [ ] Sweeps and matrix: the triangle melee vs the shot; `--set dna.square.windupMs=0,450`; backstab alone and

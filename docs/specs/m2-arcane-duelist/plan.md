@@ -53,6 +53,9 @@ The spec's §6 table is the list. Notes for the implementation:
   `shadowStep` requires `dodge`; `perfectWindowMs ≤ windowMs`.
 - `backstab` is a top-level block (a global rule, not a kit).
 - No parameter for the AI cap until F5 measures the need (spec B-52).
+- F5's straight charge (spec R25, §5.11) adds `kits.strike.straight`, `straightSpeedPermille`, `straightRampMs` and
+  `gambits.chargeMinCells`, and a locked direction on the kit (`Kit.chargeDir`), read by stage 3's turn and stage 4's
+  walk; the AI's rules are in `actions.ts`.
 
 ## 4. State
 
