@@ -16,7 +16,7 @@ import {
   refById,
   type BattleEventLog,
 } from "./events.ts";
-import { cancelWindup, skillEnabled } from "./kits.ts";
+import { cancelPendingWindup, skillEnabled } from "./kits.ts";
 import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
 import type { BattleState, Participant, Projectile } from "./state.ts";
 
@@ -157,7 +157,8 @@ export function pruneAttempts(state: BattleState): void {
 /**
  * Whether `target` parries `threat`, a blow or shot of `by` travelling `dir`
  * that reaches it now (B-15, B-17): a live attempt and the threat frontal at
- * this moment. A Parry cancels the target's own pending wind-up and says so.
+ * this moment. A Parry cancels the target's own pending wind-up and says so,
+ * unless that blow lands this tick too (R24).
  */
 export function parries(
   state: BattleState,
@@ -175,7 +176,7 @@ export function parries(
   if (!attempt.live || target.facing !== opposite(dir)) return false;
   if (!parryOn(state, target)) return false;
   attempts.splice(index, 1);
-  cancelWindup(log, target, "parry");
+  cancelPendingWindup(state, log, target, "parry");
   emit(log, {
     type: attempt.perfect ? "perfectParry" : "parried",
     participant: participantRef(target),

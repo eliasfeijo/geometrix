@@ -54,6 +54,8 @@ export function eventText(
       return `${who(event.participant)} dispara o leque`;
     case "dodge":
       return `${who(event.participant)} esquiva`;
+    case "shadowStep":
+      return `${who(event.participant)} passa às costas de ${who(event.target)}`;
     case "windupCancelled":
       if (event.reason === "death") return null;
       return event.reason === "stun"
@@ -62,7 +64,7 @@ export function eventText(
     case "stunned":
       return `${who(event.target)} fica atordoado`;
     case "hit":
-      return `${who(event.by)} acerta ${who(event.target)}: −${event.damage} (${event.hp})`;
+      return `${who(event.by)} acerta ${who(event.target)}${event.backstab === true ? " pelas costas" : ""}: −${event.damage} (${event.hp})`;
     case "died":
       return event.by === null
         ? `${who(event.participant)} morre`

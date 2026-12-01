@@ -146,7 +146,8 @@
 - **The kits at checkpoint K1** (owner, 2026-11-28; [K1 record](../specs/m2-kits/tasks.md#k1-record-2026-11-28);
   numbers provisional):
   - the charged strike and charge, the guard, the reflection, the fan and the dodge **pass**; the **lance stays off**,
-    behind its switch, so the triangle fires its projectile;
+    behind its switch, so the triangle fires its projectile (**deprecated** at K+'s AD2, 2026-12-01: new mechanics
+    are not adapted to it);
   - **the dodge is also an attacking move** (dash into a charge, a lance or a fan; closing or opening space), the
     gambits use it so, and every DNA should dodge in at least half the battles;
   - **▲ the guard blocks frontal melee too** (the lance included), **except the square's charged strike** (revises
@@ -185,13 +186,39 @@
     again;
   - **the shadow step:** a successful basic melee hit or riposte opens a short window, **only if the dodge is ready**,
     in which the dodge toward the target places the triangle behind it, facing it. It spends the dodge's cooldown and
-    gives no invulnerability; if the rear cell or the way is blocked, the dodge is a normal one;
+    gives no invulnerability; if the rear cell or the way is blocked, the dodge is a normal one. **Revised at AD2**
+    (owner, 2026-12-01): the shadow step is a **contextual teleport**, not a dash: no distance limit and no check of
+    what lies between; any qualifying damage that takes HP off a surviving target opens it (the basic blow, the melee
+    riposte, the guard's reflection: any damage the triangle deals); the double tap points roughly towards the target;
+    at execution the target's current cell and facing count; the cell right behind it first, else one of its sides,
+    the triangle facing the target; never off the arena, onto rock or onto a creep, never a far-away cell; with no
+    valid cell, a normal dodge. Still the dodge's cooldown, no invulnerability.
+    **An experiment** (owner, AD2): a brief root on the target after the teleport (2–3 ticks to start), so the
+    backstab window holds; the target cannot change cell but can turn at once with the direction keys, and its
+    attacks, guard and dodge are not blocked (it may dodge out, to confirm in play); not a stun; turning to face the triangle stays its defense. Validated
+    against humans and with latency before its value closes. **AD2b** (owner, 2026-12-01): the root stays 150 ms,
+    provisional until AD3, and the landing at the target's side stays. **Right after the
+    step** (owner, checkpoint AD2, 2026-12-01: the target always turned during the blow's wind-up), a press within a
+    short window (1 s, provisional) is the basic blow **at once**: no wind-up, ignoring the attack's cooldown and
+    restarting it, as the melee riposte does; behind the target, the backstab doubles it;
   - **▲ the global backstab:** an attack from behind (its direction is the target's facing) deals **2× damage**, for
     every DNA, not only the triangle. The facing that counts is the one at the hit. It multiplies once per hit, after
     every other modifier (the strike's bar, the riposte). It is positional and deterministic, not the random critical
     of the open questions below;
   - the sequence parry → riposte → shadow step → backstab is an intended high-skill combo that may be lethal in a 1v1.
     It is not guaranteed: its numbers are validated in the lab;
+  - **checkpoint AD2** (owner, lab, 2026-12-01): the combo landed against the square and the triangle once the blow
+    after the step became instant, "mais forte, mas ainda justo"; the triangle's wind-up stays **250 ms**, provisional
+    (practice, not the value, moved the results). **Input:** a press and a release of Space stay separate events even
+    inside one 50 ms tick, which restores lost inputs without loosening the one-attempt-per-attack rule. **A valid
+    riposte has priority** over a blow of the triangle's own started after the parry: it cancels that pending blow,
+    but never one whose impact is already determined. **The lance is deprecated:**
+    off, and the new mechanics are not adapted to it;
+  - **simultaneous impacts** (owner, AD2, 2026-12-01): blows that land in the same tick are simultaneous, never
+    ordered by the creeps' ids: all of the tick's impacts are determined first, then applied, and one impact's death
+    or change never stops another already determined (two creeps that deal each other their last HP both die; an
+    attacker that dies in that tick still lands its blow). Effects that are not naturally simultaneous (stun,
+    incompatible states) keep explicit deterministic rules; network arrival order never decides;
   - **in P whole** (owner, 2026-12-01): the riposte, the shadow step and the backstab are not optional experiments;
     latency is measured in the lab, with no client prediction and no retroactive resolution;
   - **checkpoint AD1** (owner, lab, 2026-12-01): the wind-up and the parry are readable and playable at 0, 100 and
@@ -199,6 +226,10 @@
     owner left the value to the agent, to be judged again at AD2 with the combo. The square's wind-up experiment: first
     impression **on** (still decided at AD3). The parry's cues are strengthened in K+'s F3: the ordinary parry drawn
     more visibly, and a sign for a press that came too early and wasted its attempt.
+- **The square's charge holds its course** (owner, K+ checkpoints AD1 and AD2, 2026-12-01; slice K+'s F5, judged at
+  AD3): during the charge its direction is locked; when the square stops or turns, the charge ends and the charged
+  strike is reset. At AD2 the AI square charged whenever the triangle stepped away, and the collision cannot be
+  parried.
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).
@@ -263,11 +294,12 @@ sequenceDiagram
 ```
 
 ## Parked (the owner's ideas, no milestone)
-- **The charge holds its course** (K+ checkpoint AD1, 2026-12-01): once the square's charge starts, it should keep
-  going the way it was going; today the square can change direction mid-charge, "o que é um pouco estranho".
 - **A round of visual and sound feedback** (K+ checkpoint AD1, 2026-12-01): cues for the square's charge about to
   happen and for a successful parry, possibly with sound effects, together with the choice of the libraries or
-  framework that make such effects easier. A separate round, later (see the battle sound below).
+  framework that make such effects easier. A separate round, later (see the battle sound below). At AD2
+  (2026-12-01) the owner added: in ▲ × ▲ the many simultaneous effects (wind-up, riposte window, hit…) make the
+  fight hard to read; keep the effects, but "uma rodada de experimentos só de efeitos visuais, para ver se conseguimos
+  melhorar a clareza da luta sem perder a essência do gameplay".
 - **Battle sound and kill announcements** (2026-11-18 and 19): a sound for the shot and the hit; "double kill" style
   announcements for spectators. No priority.
 - **The commander** (2026-11-20): in group battles, a player who sets the team's tactics in the arena, and whoever

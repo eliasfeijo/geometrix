@@ -69,8 +69,11 @@ export type BattleEventBody =
       type: "windupCancelled";
       participant: ParticipantRef;
       id: number;
-      /** `parry`: its owner parried a blow first (arcane duelist B-17). */
-      reason: "dodge" | "stun" | "death" | "parry";
+      /**
+       * `parry`: its owner parried a blow first (arcane duelist B-17);
+       * `riposte`: its owner's Riposte went out first (R21).
+       */
+      reason: "dodge" | "stun" | "death" | "parry" | "riposte";
     }
   | {
       /**
@@ -93,6 +96,19 @@ export type BattleEventBody =
       type: "riposte";
       participant: ParticipantRef;
       kind: "melee" | "projectile";
+      dir: Dir;
+    }
+  | {
+      /**
+       * A Shadow Step of `participant` (arcane duelist spec B-34): from
+       * `from` to `cell`, right behind `target`, facing `dir` (the target's
+       * facing). No dash goes with it.
+       */
+      type: "shadowStep";
+      participant: ParticipantRef;
+      target: ParticipantRef;
+      from: number;
+      cell: number;
       dir: Dir;
     }
   | {
@@ -199,6 +215,11 @@ export type BattleEventBody =
       hp: number;
       /** Where the target stands when the blow lands. */
       cell: number;
+      /**
+       * From behind: the damage is the backstab's multiple (arcane duelist
+       * spec B-43). Absent otherwise.
+       */
+      backstab?: true;
     }
   | {
       /**

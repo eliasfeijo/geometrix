@@ -20,12 +20,14 @@ import {
   barTicks,
   blow,
   byBar,
+  cancelPendingWindup,
   cancelWindup,
   dropGuard,
   skillEnabled,
 } from "./kits.ts";
 import { parries } from "./parry.ts";
 import { captureShot, openMeleeRiposte, riposteTarget } from "./riposte.ts";
+import { openShadowStep } from "./shadow-step.ts";
 import {
   CELL_COST,
   msToTicks,
@@ -49,6 +51,11 @@ export type Hit = {
   by: number;
   target: number;
   damage: number;
+  /**
+   * The way the blow or the shot travels (arcane duelist spec section 5.0):
+   * the same as the target's facing in stage 6 is a backstab (B-39).
+   */
+  dir: Dir;
   stunTicks?: number;
   /** A charged enough strike: a raised guard comes down (SQ-6). */
   breakGuard?: boolean;
@@ -111,7 +118,9 @@ function announceAttack(
 /**
  * The reach of a participant's melee blow, or null when its basic attack is
  * a shot: the DNA's range with a projectile speed of 0 (the triangle's melee
- * basic, arcane duelist spec B-1), the lance's with the lance on (B-5a).
+ * basic, arcane duelist spec B-1), the lance's with the lance on (B-5a). The
+ * lance is deprecated (R20): Parry, Riposte and the Shadow Step are not
+ * adapted to its reach 2, and K+ F6 removes it.
  */
 export function blowReach(
   params: BattleParams,
@@ -203,6 +212,7 @@ function strikeLine(
       by: participant.id,
       target: target.id,
       damage: struck.damage,
+      dir,
       ...(struck.stunTicks > 0 && { stunTicks: struck.stunTicks }),
       ...(struck.breakGuard === true && { breakGuard: true }),
     });
@@ -248,7 +258,9 @@ function landWindup(
  * The melee one is a blow on its target at once, whatever the attack's
  * cooldown, which it restarts; a guard facing it blocks it, and a dashing
  * creep lets it pass. The captured shot leaves the triangle's cell back the
- * way it came, as the triangle's own, and the triangle turns that way.
+ * way it came, as the triangle's own, and the triangle turns that way. It
+ * comes before the triangle's own pending wind-up, which it cancels, unless
+ * that blow lands this tick too (R21, R24).
  */
 function riposte(
   state: BattleState,
@@ -259,6 +271,11 @@ function riposte(
   const { kit } = participant;
   const taken = kit.riposting!;
   kit.riposting = null;
+  cancelPendingWindup(state, log, participant, "riposte");
+  if (taken.kind === "shadowStrike") {
+    shadowStrike(state, log, hits, participant);
+    return;
+  }
   const { riposte: params } = state.params.kits;
   const scaled = (value: number, permille: number) =>
     Math.floor((value * permille) / 1000);
@@ -305,7 +322,30 @@ function riposte(
     by: participant.id,
     target: target.id,
     damage: scaled(participant.damage ?? damage, params.meleeDamagePermille),
+    dir,
   });
+}
+
+/**
+ * Stage 3b, the blow a press makes right after a Shadow Step (owner, AD2): the
+ * basic melee blow, at once, with no wind-up, whatever the attack's cooldown,
+ * which it restarts, as a melee Riposte does (B-19). It strikes in front, on
+ * the clear line within the basic reach, with the guard's rules (B-17d), and
+ * with the target's back to it, the backstab doubles it in stage 6.
+ */
+function shadowStrike(
+  state: BattleState,
+  log: BattleEventLog,
+  hits: Hit[],
+  participant: Participant,
+): void {
+  const { cooldownMs, damage } = state.params.dna[participant.dna];
+  participant.cooldownTicks = msToTicks(state.params, cooldownMs);
+  announceAttack(state, log, participant);
+  const reach = blowReach(state.params, participant);
+  if (reach === null) return;
+  const struck = { damage: participant.damage ?? damage, stunTicks: 0 };
+  strikeLine(state, log, hits, participant, participant.facing, reach, struck);
 }
 
 /**
@@ -344,7 +384,7 @@ export function chargeStrike(
     if (guardBlocks(state.params, target, dir, struck)) {
       blockMelee(state, log, participant, target);
     } else {
-      hits.push({ by: participant.id, target: target.id, ...struck });
+      hits.push({ by: participant.id, target: target.id, dir, ...struck });
     }
   }
   kit.held = 0;
@@ -593,6 +633,7 @@ export function moveProjectiles(
         by: projectile.owner,
         target: target.id,
         damage: projectile.damage,
+        dir: projectile.dir,
       });
       return true;
     };
@@ -628,13 +669,27 @@ export function moveProjectiles(
 }
 
 /**
+ * Whether `hit` comes from behind its target (arcane duelist spec B-39,
+ * B-41): it travels the way the target faces in stage 6.
+ */
+function fromBehind(
+  state: BattleState,
+  hit: Hit,
+  target: Participant,
+): boolean {
+  return state.params.backstab.enabled === 1 && hit.dir === target.facing;
+}
+
+/**
  * Stage 6, damage and death (spec A-4, A-5). The hits apply in the order they
  * were recorded (melee by attacker id, then projectiles by id), which only
- * decides who is credited with a kill. A blow takes the damage off the
- * target's HP, down to 0; it resets the battle's idle clock (D9, A-4) and the
- * exit count of the target (F-1). A blow on someone already at 0 is lost. Then
- * whoever is at 0 leaves the arena, in id order, leaving its carry in a pile
- * where it stands.
+ * decides who is credited with a kill. A blow from behind deals the backstab's
+ * multiple, the last one, once (arcane duelist spec B-39..B-43). A blow takes
+ * the damage off the target's HP, down to 0; it resets the battle's idle clock
+ * (D9, A-4) and the exit count of the target (F-1). A blow on someone already
+ * at 0 is lost. Any hit of a triangle that took HP off a target still
+ * standing once every hit is in may open a Shadow Step (B-30, B-31, R22). Then whoever is at 0 leaves the arena, in id order, leaving its
+ * carry in a pile where it stands.
  */
 export function applyHits(
   state: BattleState,
@@ -642,11 +697,17 @@ export function applyHits(
   hits: readonly Hit[],
 ): void {
   const killers = new Map<number, number>();
+  const steps: Hit[] = [];
   for (const hit of hits) {
-    const { by, target: targetId, damage, stunTicks = 0 } = hit;
+    const { by, target: targetId, stunTicks = 0 } = hit;
     const target = findParticipant(state, targetId)!;
     if (target.hp === 0) continue;
+    const backstab = fromBehind(state, hit, target);
+    const damage = backstab
+      ? Math.floor((hit.damage * state.params.backstab.damagePermille) / 1000)
+      : hit.damage;
     const dealt = Math.min(damage, target.hp);
+    if (dealt > 0) steps.push(hit);
     target.hp -= dealt;
     if (dealt > 0) state.idleTicks = 0;
     target.exitTicks = 0;
@@ -659,6 +720,7 @@ export function applyHits(
       damage: dealt,
       hp: target.hp,
       cell: target.cell,
+      ...(backstab && { backstab: true }),
     });
     if (target.hp === 0) {
       killers.set(targetId, by);
@@ -686,6 +748,12 @@ export function applyHits(
       // A stun cancels a wind-up (arcane duelist spec B-8).
       cancelWindup(log, target, "stun");
     }
+  }
+  for (const hit of steps) {
+    const by = findParticipant(state, hit.by);
+    const target = findParticipant(state, hit.target)!;
+    if (by === undefined || by.hp === 0 || target.hp === 0) continue;
+    openShadowStep(state, by, target.id);
   }
   if (killers.size === 0) return;
   for (const participant of state.participants) {

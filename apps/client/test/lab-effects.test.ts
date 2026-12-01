@@ -75,8 +75,45 @@ describe("the signals of the attack (spec L-8, plan C6)", () => {
       id: hit.target.id,
       cell: hit.cell,
       damage: hit.damage,
+      backstab: false,
       at: 0,
     });
+  });
+
+  test("a Shadow Step and a backstab (arcane duelist B-34, B-43)", () => {
+    const a = { id: 1, side: 0, dna: "triangle" as const, name: "Ária" };
+    const b = { id: 2, side: 1, dna: "square" as const, name: "Brasa" };
+    const effects = effectsOf(
+      [
+        {
+          type: "shadowStep",
+          participant: a,
+          target: b,
+          from: 31,
+          cell: 29,
+          dir: "right",
+          tick: 9,
+          index: 0,
+        },
+        {
+          type: "hit",
+          by: a,
+          target: b,
+          damage: 40,
+          hp: 260,
+          cell: 30,
+          backstab: true,
+          tick: 9,
+          index: 1,
+        },
+      ],
+      5,
+      params,
+    );
+    expect(effects).toEqual([
+      { kind: "shadowStep", id: 1, from: 31, cell: 29, dir: "right", at: 5 },
+      { kind: "hit", id: 2, cell: 30, damage: 40, backstab: true, at: 5 },
+    ]);
   });
 
   test("a guard's block, a Parry and a Perfect one (arcane duelist B-17)", () => {

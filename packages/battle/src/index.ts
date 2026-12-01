@@ -21,6 +21,7 @@ export * from "./riposte.ts";
 export * from "./rng.ts";
 export * from "./serialize.ts";
 export * from "./setup.ts";
+export * from "./shadow-step.ts";
 export * from "./state.ts";
 export * from "./step.ts";
 export * from "./view.ts";

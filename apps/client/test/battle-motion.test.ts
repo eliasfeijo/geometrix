@@ -48,6 +48,7 @@ function creep(id: number, cell: number, dna: Dna = "triangle") {
       held: 0,
       guard: false,
       stunTicks: 0,
+      rootTicks: 0,
       dashing: false,
       dodgeCooldownTicks: 0,
       skillCooldownTicks: 0,

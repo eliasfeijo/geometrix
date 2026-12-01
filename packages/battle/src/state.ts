@@ -10,7 +10,7 @@ import type { RngState } from "./rng.ts";
  * Bumped when the same log starts giving another result (plan section 11).
  * Snapshots and logs of another version are refused.
  */
-export const BATTLE_VERSION = 10;
+export const BATTLE_VERSION = 11;
 
 export type Carry = { materia: number; cristal: number };
 
@@ -74,13 +74,22 @@ export type CapturedShot = {
 
 /**
  * The one follow-up a participant holds (arcane duelist spec B-50, plan
- * section 4): a melee Riposte against `target`, or a captured shot to send
- * back. Live while the state's tick is below `expiresTick`; the newest
- * replaces the older.
+ * section 4): a melee Riposte against `target`, a captured shot to send
+ * back, a Shadow Step behind `target` (B-30), or, right after a step, the
+ * instant blow a press makes (owner, AD2). Live while the state's tick
+ * is below `expiresTick`; the newest replaces the older.
  */
 export type Opportunity =
   | { kind: "melee"; target: number; expiresTick: number }
-  | { kind: "projectile"; shot: CapturedShot; expiresTick: number };
+  | { kind: "projectile"; shot: CapturedShot; expiresTick: number }
+  | { kind: "shadowStep"; target: number; expiresTick: number }
+  | { kind: "shadowStrike"; expiresTick: number };
+
+/**
+ * The follow-ups a press takes (B-45): the two Ripostes and the blow after a
+ * Shadow Step.
+ */
+export type Riposte = Exclude<Opportunity, { kind: "shadowStep" }>;
 
 /** A creep's kit in this battle (kits plan section 4). */
 export type Kit = {
@@ -102,6 +111,11 @@ export type Kit = {
   spent: boolean;
   /** Ticks of walking the stun still stops. */
   stunTicks: number;
+  /**
+   * Ticks of walking a Shadow Step's root still stops (arcane duelist spec
+   * R23): no step, but the turn, the attack, the guard and the dodge stay.
+   */
+  rootTicks: number;
   /** The dash in flight: direction and cells left, or null. */
   dash: { dir: Dir; cellsLeft: number } | null;
   guard: boolean;
@@ -119,6 +133,13 @@ export type Kit = {
    */
   press: boolean;
   /**
+   * Space came up this tick on a hold stage 3a had counted (arcane duelist
+   * spec R19): stage 3a lets go of that hold before any new press of the
+   * same tick, so a release and a press inside one tick both count. Read
+   * and cleared by stage 3a; false between ticks.
+   */
+  letGo: boolean;
+  /**
    * This hold's press made a live Parry attempt (B-16) or a Riposte (B-45):
    * released as a tap, it fires nothing. Cleared with the hold.
    */
@@ -128,10 +149,10 @@ export type Kit = {
   /** The follow-up open to a press, or null (B-18, B-23, B-50). */
   opportunity: Opportunity | null;
   /**
-   * The follow-up this tick's press took (B-45): set by stage 3a, carried out
+   * The Riposte this tick's press took (B-45): set by stage 3a, carried out
    * and cleared by stage 3b; null between ticks.
    */
-  riposting: Opportunity | null;
+  riposting: Riposte | null;
 };
 
 export type Participant = {

@@ -9,6 +9,7 @@ import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { copyGambits, type Gambit } from "./gambits.ts";
 import { resetHold, startDash } from "./kits.ts";
 import { countdownTicks } from "./params.ts";
+import { shadowStep } from "./shadow-step.ts";
 import {
   freeEntryCells,
   freeStretch,
@@ -245,20 +246,35 @@ export function applyCommand(
   const participant = findParticipant(state, command.id)!;
   switch (command.type) {
     case "intent":
+      // Space up on a counted hold: stage 3a lets go of it before a press
+      // that may follow in this tick (arcane duelist spec R19).
+      if (
+        participant.intent.attack &&
+        !command.attack &&
+        participant.kit.pressed > 0
+      ) {
+        participant.kit.letGo = true;
+      }
       participant.intent.move = command.move;
       participant.intent.attack = command.attack;
       participant.intent.bag = command.bag ?? null;
       return;
     case "attackOnce":
       participant.intent.attackLatch = true;
-      // With Space up, this is the press itself (arcane duelist spec B-11).
-      if (participant.kit.pressed === 0) participant.kit.press = true;
+      // With Space up, this is the press itself (arcane duelist spec B-11),
+      // also right after a release in this tick (R19).
+      if (participant.kit.pressed === 0 || participant.kit.letGo) {
+        participant.kit.press = true;
+      }
       return;
     case "face":
       participant.facing = command.dir;
       return;
     case "dodge":
-      startDash(state, log, participant, command.dir);
+      // A live Shadow Step towards its target, else the dash (B-33, B-36).
+      if (!shadowStep(state, log, participant, command.dir)) {
+        startDash(state, log, participant, command.dir);
+      }
       return;
     // The bag acts once, on stage 7; the last of the two in a tick wins.
     case "drop":

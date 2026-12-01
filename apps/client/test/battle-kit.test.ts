@@ -57,7 +57,13 @@ describe("the kit's signs (kits spec D17)", () => {
 describe("the lab's kit switches (kits spec U-3, D24)", () => {
   test("each switch goes to its params; no reflection is 0 per mille", () => {
     const on = switchedParams(LAB_PARAMS, allKits(true));
-    expect(on.kits.lance.enabled).toBe(1);
+    // The lance is deprecated (R20): "all on" leaves it off.
+    expect(on.kits.lance.enabled).toBe(0);
+    const lance = { ...allKits(true), lance: true };
+    expect(switchedParams(LAB_PARAMS, lance).kits.lance.enabled).toBe(1);
+    expect(matchupOf(setup, "pedras", lance)).toMatch(
+      / · kits \+ lança ▲ \(obsoleta\)$/,
+    );
     expect(on.kits.guard.reflectPermille).toBe(
       LAB_PARAMS.kits.guard.reflectPermille,
     );
@@ -87,12 +93,33 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
     });
     expect(on.dna.square.windupMs).toBe(450);
     expect(parseBattleParams(on)).toEqual(on);
+    // The Shadow Step's root (R23): the params' own unless the lab sets it.
+    expect(on.kits.shadowStep.rootMs).toBe(LAB_PARAMS.kits.shadowStep.rootMs);
+    const root = switchedParams(LAB_PARAMS, { ...allKits(true), rootMs: 100 });
+    expect(root.kits.shadowStep.rootMs).toBe(100);
+    expect(parseBattleParams(root)).toEqual(root);
     const off = switchedParams(LAB_PARAMS, allKits(false));
     expect(off.kits.parry.enabled).toBe(0);
     expect(off.kits.riposte.enabled).toBe(0);
     expect(off.kits.guard.blocksMelee).toBe(0);
     expect(off.dna.triangle).toEqual(LAB_PARAMS.dna.triangle);
     expect(off.dna.square).toEqual(LAB_PARAMS.dna.square);
+  });
+
+  test("the Shadow Step needs the dodge; the backstab has its own box (F4)", () => {
+    const on = switchedParams(LAB_PARAMS, allKits(true));
+    expect(on.kits.shadowStep.enabled).toBe(1);
+    expect(on.backstab.enabled).toBe(1);
+    expect(parseBattleParams(on)).toEqual(on);
+    const noDodge = switchedParams(LAB_PARAMS, {
+      ...allKits(true),
+      dodge: false,
+    });
+    expect(noDodge.kits.shadowStep.enabled).toBe(0);
+    expect(parseBattleParams(noDodge)).toEqual(noDodge);
+    const off = switchedParams(LAB_PARAMS, allKits(false));
+    expect(off.kits.shadowStep.enabled).toBe(0);
+    expect(off.backstab.enabled).toBe(0);
   });
 
   test("the Riposte needs the Parry (F3)", () => {
@@ -202,6 +229,29 @@ describe("the Riposte opportunity window (arcane duelist spec B-50)", () => {
     expect(
       opportunityLeft(withOpportunity(29, "projectile"), 28, riposteParams),
     ).toBe(1 / 20);
+  });
+
+  test("a Shadow Step counts over its own window", () => {
+    const stepParams = {
+      ...riposteParams,
+      kits: {
+        ...riposteParams.kits,
+        shadowStep: { ...params.kits.shadowStep, windowMs: 500 },
+      },
+    };
+    const step = {
+      ...square!,
+      kit: {
+        ...square!.kit,
+        opportunity: {
+          kind: "shadowStep" as const,
+          target: 2,
+          expiresTick: 20,
+          landing: null,
+        },
+      },
+    };
+    expect(opportunityLeft(step, 11, stepParams)).toBe(9 / 10);
   });
 
   test("nothing to draw with no opportunity", () => {

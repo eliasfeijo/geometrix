@@ -174,6 +174,7 @@ export function resetHold(
   participant.kit.charged = 0;
   participant.kit.spent = false;
   participant.kit.parryPress = false;
+  participant.kit.letGo = false;
 }
 
 /**
@@ -183,7 +184,7 @@ export function resetHold(
 export function cancelWindup(
   log: BattleEventLog,
   participant: Participant,
-  reason: "dodge" | "stun" | "death" | "parry",
+  reason: "dodge" | "stun" | "death" | "parry" | "riposte",
 ): void {
   const { windup } = participant.kit;
   if (windup === null) return;
@@ -194,6 +195,22 @@ export function cancelWindup(
     id: windup.id,
     reason,
   });
+}
+
+/**
+ * A Parry or a Riposte of `participant` stops its own pending wind-up (arcane
+ * duelist spec R9, R21), but never a blow landing this tick: impacts in one
+ * tick are simultaneous, whatever the participants' ids (R24).
+ */
+export function cancelPendingWindup(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  reason: "parry" | "riposte",
+): void {
+  const { windup } = participant.kit;
+  if (windup === null || windup.impactTick <= state.tick) return;
+  cancelWindup(log, participant, reason);
 }
 
 /**
@@ -209,11 +226,27 @@ export function startDash(
   participant: Participant,
   dir: Dir,
 ): void {
-  const { cells, cooldownMs } = state.params.kits.dodge;
   const { kit } = participant;
   cancelWindup(log, participant, "dodge");
-  kit.dash = { dir, cellsLeft: cells };
-  const { fullLoadCooldownPermille } = state.params.kits.dodge;
+  kit.dash = { dir, cellsLeft: state.params.kits.dodge.cells };
+  // Its cooldown outlasts a Shadow Step's window (arcane duelist B-37).
+  if (kit.opportunity?.kind === "shadowStep") kit.opportunity = null;
+  startDodgeCooldown(state, log, participant);
+  emit(log, { type: "dodge", participant: participantRef(participant), dir });
+}
+
+/**
+ * What every dodge does to the kit, the dash's and the Shadow Step's (arcane
+ * duelist spec B-38): the cooldown, stretched by the load (DG-5); the bar and
+ * the charge back to nothing, and the guard down (DG-3).
+ */
+export function startDodgeCooldown(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+): void {
+  const { cooldownMs, fullLoadCooldownPermille } = state.params.kits.dodge;
+  const { kit } = participant;
   const stretch = byBar(
     1000,
     fullLoadCooldownPermille,
@@ -225,7 +258,6 @@ export function startDash(
   kit.held = 0;
   kit.charged = 0;
   dropGuard(state, log, participant);
-  emit(log, { type: "dodge", participant: participantRef(participant), dir });
 }
 
 /**
@@ -254,13 +286,40 @@ function pressTaken(
 }
 
 /**
+ * The end of a hold, Space up (kits spec P1): within the tap window, or with
+ * nothing built in a cooldown, a tap arms the latch, unless its press was
+ * taken (B-16); past it, the skill goes out with the bar. A hold the charge's
+ * collision spent is already over (owner, 2026-11-28). Returns whether it
+ * armed the latch.
+ */
+function letGoOf(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  tapTicks: number,
+): boolean {
+  const { kit, intent } = participant;
+  let tapped = false;
+  if (!kit.spent) {
+    if (kit.pressed <= tapTicks || kit.held === 0) {
+      tapped = !kit.parryPress;
+      if (tapped) intent.attackLatch = true;
+    } else kit.released = kit.held;
+  }
+  resetHold(state, log, participant);
+  return tapped;
+}
+
+/**
  * Stage 3a: the cooldowns, the press, the hold and the release. The press
  * (arcane duelist spec B-11) is the tick Space goes down: `pressed` leaving
  * 0, or an `attackOnce` with Space up (`kit.press`). It takes a live Riposte
  * (riposte.ts) or else, with the Parry on, makes an attempt (parry.ts); a
  * Riposte or a live attempt spends the tap (B-16, B-45): a press shorter than
  * a tick fires nothing, and a hold released as a tap neither, while a longer
- * hold still raises the guard.
+ * hold still raises the guard. A release and a press inside one tick are two
+ * events (R19): the hold Space left (`kit.letGo`) ends first, its tap or its
+ * skill going out, and then the new press counts, with its own attempt.
  */
 export function stepKits(state: BattleState, log: BattleEventLog): void {
   const { params } = state;
@@ -271,17 +330,24 @@ export function stepKits(state: BattleState, log: BattleEventLog): void {
     if (kit.skillCooldownTicks > 0) kit.skillCooldownTicks -= 1;
     if (kit.dodgeCooldownTicks > 0) kit.dodgeCooldownTicks -= 1;
     kit.released = null;
+    const letGo = kit.letGo && kit.pressed > 0;
+    kit.letGo = false;
+    if (!skillEnabled(params, kit.skill)) {
+      kit.press = false;
+      continue;
+    }
+    const tapped = letGo && letGoOf(state, log, participant, tapTicks);
     const press = kit.press || (intent.attack && kit.pressed === 0);
     kit.press = false;
-    if (!skillEnabled(params, kit.skill)) continue;
     if (press && pressTaken(state, log, participant)) {
       if (intent.attack) kit.parryPress = true;
-      else intent.attackLatch = false;
+      else if (!tapped) intent.attackLatch = false;
     }
     if (intent.attack) {
       // The press armed the latch (a tap within one tick); while Space is
-      // down it is a hold, and only the release says which.
-      intent.attackLatch = false;
+      // down it is a hold, and only the release says which. A tap the
+      // release of this tick armed still goes out (R19).
+      if (!tapped) intent.attackLatch = false;
       kit.pressed += 1;
       if (barReady(participant)) {
         kit.held = Math.min(kit.held + 1, barTicks(params, kit.skill));
@@ -293,15 +359,6 @@ export function stepKits(state: BattleState, log: BattleEventLog): void {
       continue;
     }
     if (kit.pressed === 0) continue;
-    // A hold the charge's collision spent is already over (owner, 2026-11-28).
-    // Else, one whose ticks all fell in a cooldown built nothing: a tap.
-    if (kit.spent) {
-      resetHold(state, log, participant);
-      continue;
-    }
-    if (kit.pressed <= tapTicks || kit.held === 0) {
-      if (!kit.parryPress) intent.attackLatch = true;
-    } else kit.released = kit.held;
-    resetHold(state, log, participant);
+    letGoOf(state, log, participant, tapTicks);
   }
 }

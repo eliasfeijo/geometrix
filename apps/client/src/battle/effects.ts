@@ -7,7 +7,9 @@
 // that blocks shows a square shield; a Parry a diamond with sparks, and a
 // Perfect one a star burst and its word too, never colour alone (arcane
 // duelist spec B-17). A Riposte a bright slash and its word; a captured shot
-// a small diamond on the triangle (arcane duelist spec B-18, B-23).
+// a small diamond on the triangle (arcane duelist spec B-18, B-23). A Shadow
+// Step leaves afterimages from where the triangle was (B-34); a backstab
+// puts its word over the damage (B-43).
 
 import type { BattleEvent, BattleParams, Dir, Dna } from "@geometrix/battle";
 
@@ -27,6 +29,8 @@ export type Effect =
       id: number;
       cell: number;
       damage: number;
+      /** From behind (arcane duelist spec B-43). */
+      backstab: boolean;
       at: number;
     }
   | { kind: "miss"; side: number; cell: number; dir: Dir; at: number }
@@ -58,6 +62,18 @@ export type Effect =
       id: number;
       dir: Dir;
       riposteKind: "melee" | "projectile";
+      at: number;
+    }
+  | {
+      /**
+       * `id` stepped from `from` to `cell`, behind its target, facing `dir`
+       * (arcane duelist spec B-34).
+       */
+      kind: "shadowStep";
+      id: number;
+      from: number;
+      cell: number;
+      dir: Dir;
       at: number;
     }
   | {
@@ -98,6 +114,7 @@ export const EFFECT_MS: Record<Effect["kind"], number> = {
   parry: 800,
   early: 900,
   riposte: 600,
+  shadowStep: 500,
   captured: 1000,
   death: 1400,
   escape: 1400,
@@ -160,6 +177,7 @@ export function effectsOf(
         id: event.target.id,
         cell: event.cell,
         damage: event.damage,
+        backstab: event.backstab === true,
         at,
       });
     } else if (event.type === "blocked") {
@@ -190,6 +208,15 @@ export function effectsOf(
         id: event.participant.id,
         dir: event.dir,
         riposteKind: event.kind,
+        at,
+      });
+    } else if (event.type === "shadowStep") {
+      effects.push({
+        kind: "shadowStep",
+        id: event.participant.id,
+        from: event.from,
+        cell: event.cell,
+        dir: event.dir,
         at,
       });
     } else if (event.type === "captured") {

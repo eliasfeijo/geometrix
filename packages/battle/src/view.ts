@@ -9,12 +9,14 @@ import { clearLine, opposite, type Dir } from "./arena.ts";
 import { blowReach } from "./combat.ts";
 import { chargeMaxTicks } from "./kits.ts";
 import { countdownTicks, type Dna, type Reaction } from "./params.ts";
-import type {
-  BattleState,
-  Carry,
-  Controller,
-  Participant,
-  Pile,
+import { shadowStepLanding, type Landing } from "./shadow-step.ts";
+import {
+  findParticipant,
+  type BattleState,
+  type Carry,
+  type Controller,
+  type Participant,
+  type Pile,
 } from "./state.ts";
 
 export type ViewParticipant = {
@@ -43,23 +45,38 @@ export type ViewKit = {
   held: number;
   guard: boolean;
   stunTicks: number;
+  /** Ticks a Shadow Step still roots it (arcane duelist spec R23). */
+  rootTicks: number;
   dashing: boolean;
   dodgeCooldownTicks: number;
   skillCooldownTicks: number;
   charging: boolean;
   /** The melee blow winding up, or null (arcane duelist spec B-7). */
   windup: ViewWindup | null;
-  /** The Riposte open to a press, or null (arcane duelist spec B-50). */
+  /**
+   * The follow-up open now, or null (arcane duelist spec B-50): a Riposte to
+   * a press, or a Shadow Step to a dodge.
+   */
   opportunity: ViewOpportunity | null;
 };
 
 /**
- * A Riposte as the screens draw it and the gambits read it (B-53): the melee
- * one's target, or the way and damage a captured shot would go back with.
+ * A follow-up as the screens draw it and the gambits read it (B-53): the
+ * melee Riposte's target, the way and damage a captured shot would go back
+ * with, the Shadow Step's target (B-30) and where a step would land, or the
+ * instant blow after a step (owner, AD2).
  */
 export type ViewOpportunity =
   | { kind: "melee"; target: number; expiresTick: number }
-  | { kind: "projectile"; dir: Dir; damage: number; expiresTick: number };
+  | { kind: "projectile"; dir: Dir; damage: number; expiresTick: number }
+  | {
+      kind: "shadowStep";
+      target: number;
+      expiresTick: number;
+      /** Where a step would land now, or null: a dodge then (R22). */
+      landing: Landing | null;
+    }
+  | { kind: "shadowStrike"; expiresTick: number };
 
 /**
  * A wind-up as the screens draw it and the gambits read it (arcane duelist
@@ -128,7 +145,17 @@ function viewOpportunity(
   if (opportunity === null || opportunity.expiresTick <= state.tick) {
     return null;
   }
-  if (opportunity.kind === "melee") return { ...opportunity };
+  if (opportunity.kind === "shadowStep") {
+    const target = findParticipant(state, opportunity.target);
+    return {
+      ...opportunity,
+      landing:
+        target === undefined
+          ? null
+          : shadowStepLanding(state, participant, target),
+    };
+  }
+  if (opportunity.kind !== "projectile") return { ...opportunity };
   const { shot, expiresTick } = opportunity;
   const { projectileDamagePermille } = state.params.kits.riposte;
   return {
@@ -163,6 +190,7 @@ export function battleView(state: BattleState): BattleView {
         held: p.kit.held,
         guard: p.kit.guard,
         stunTicks: p.kit.stunTicks,
+        rootTicks: p.kit.rootTicks,
         dashing: p.kit.dash !== null,
         dodgeCooldownTicks: p.kit.dodgeCooldownTicks,
         skillCooldownTicks: p.kit.skillCooldownTicks,

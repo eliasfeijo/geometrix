@@ -59,11 +59,11 @@ export function windupLeft(
 }
 
 /**
- * The share of the Riposte's window a press can still use when the view of
- * `tick` is drawn (arcane duelist spec B-50): the ticks `tick` to
- * `expiresTick − 1` over the window, so 19/20 on the first view after a
- * 20-tick window opened (its own tick is over), one tick's share on the last;
- * 0 with none.
+ * The share of the follow-up's window still usable when the view of `tick`
+ * is drawn (arcane duelist spec B-50): the ticks `tick` to `expiresTick − 1`
+ * over the window (the Riposte's, or the Shadow Step's), so 19/20 on the
+ * first view after a 20-tick window opened (its own tick is over), one
+ * tick's share on the last; 0 with none.
  */
 export function opportunityLeft(
   p: ViewParticipant,
@@ -72,7 +72,13 @@ export function opportunityLeft(
 ): number {
   const { opportunity } = p.kit;
   if (opportunity === null) return 0;
-  const total = msToTicks(params, params.kits.riposte.windowMs);
+  const { windowMs } =
+    opportunity.kind === "shadowStep"
+      ? params.kits.shadowStep
+      : opportunity.kind === "shadowStrike"
+        ? { windowMs: params.kits.shadowStep.strikeWindowMs }
+        : params.kits.riposte;
+  const total = msToTicks(params, windowMs);
   if (total === 0) return 0;
   return Math.min(1, Math.max(0, (opportunity.expiresTick - tick) / total));
 }

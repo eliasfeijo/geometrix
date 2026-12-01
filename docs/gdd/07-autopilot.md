@@ -37,7 +37,7 @@
   design review of 2026-12-01; [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) §5.9, OQ14; slice K+ F5):
   the triangle's gambits join the duelist mechanics only after the human ones pass the lab, and **before P**, so
   auto-resolve plays the new triangle. They face an attacker, parry an eligible threat and use the riposte and the
-  shadow step, all from what a human sees. The parry rule comes before attacking, since the AI's own taps would waste
+  shadow step, all from what a human sees (the shadow step as AD2 revised it, a contextual teleport: GDD 06). The parry rule comes before attacking, since the AI's own taps would waste
   its one attempt per attack. The AI parries when one of its decisions (every `decisionMs` ± jitter of its difficulty)
   falls inside the window, so no AI parries with guaranteed perfect timing; if the fastest difficulty parries nearly
   everything, a cap per difficulty is proposed to the owner with the measurement.

@@ -45,6 +45,7 @@ function discardTaps(state: BattleState): void {
     intent.drop = false;
     intent.pickup = false;
     kit.press = false;
+    kit.letGo = false;
   }
 }
 

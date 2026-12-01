@@ -8,6 +8,10 @@
 // The Riposte open to a press (arcane duelist spec B-50): a gold ring around
 // the triangle that empties as the window runs out; a captured shot held on
 // the side it will go back to; the melee Riposte's target in gold corners.
+// The Shadow Step open to a dodge (B-30), and the instant blow after it: a
+// wider ring in violet; for the step also a dashed triangle where it would
+// land now, behind its target or at its side, pointing the way it would face
+// (R22). The target a step roots (R23): violet stakes at its feet.
 
 import type { BattleParams, Dir, ViewParticipant } from "@geometrix/battle";
 import { arcDash } from "../map/shapes.ts";
@@ -116,12 +120,123 @@ export function RiposteTargets(props: {
   );
 }
 
+/**
+ * The Shadow Step's landings (B-30, R22): a dashed violet triangle where a
+ * step would land now, as the battle's view says (behind the target, or at
+ * its side), with a pointer the way it would face; drawn by the target as
+ * it glides. None when no cell is free: the dodge would be a normal one.
+ */
+export function ShadowStepTargets(props: {
+  participants: readonly ViewParticipant[];
+  drawn: ReadonlyMap<number, Point>;
+  width: number;
+}) {
+  const { width } = props;
+  const marks = props.participants.flatMap((p) => {
+    const { opportunity } = p.kit;
+    if (opportunity?.kind !== "shadowStep" || opportunity.landing === null) {
+      return [];
+    }
+    const target = props.participants.find((t) => t.id === opportunity.target);
+    const at = props.drawn.get(opportunity.target);
+    if (target === undefined || at === undefined) return [];
+    const { landing } = opportunity;
+    const from = cellPoint(width, target.cell);
+    const to = cellPoint(width, landing.cell);
+    return [
+      {
+        key: p.id,
+        x: at.x + to.x - from.x,
+        y: at.y + to.y - from.y,
+        facing: landing.facing,
+      },
+    ];
+  });
+  if (marks.length === 0) return null;
+  return (
+    <g class="battle-shadow-targets" pointer-events="none">
+      {marks.map(({ key, x, y, facing }) => {
+        const [fx, fy] = STEP[facing];
+        const cx = x + 0.5;
+        const cy = y + 0.5;
+        const r = 0.4;
+        const tip = `${cx + fx * 0.62},${cy + fy * 0.62}`;
+        return (
+          <g
+            key={key}
+            fill="none"
+            stroke={COLORS.shadow}
+            stroke-width={0.08}
+            stroke-linejoin="round"
+          >
+            <polygon
+              points={`${cx},${cy - r} ${cx + r * 0.87},${cy + r * 0.5} ${cx - r * 0.87},${cy + r * 0.5}`}
+              stroke-dasharray="0.16 0.1"
+            />
+            <polyline
+              points={`${cx + fx * 0.42 - fy * 0.16},${cy + fy * 0.42 - fx * 0.16} ${tip} ${cx + fx * 0.42 + fy * 0.16},${cy + fy * 0.42 + fx * 0.16}`}
+              stroke-width={0.1}
+              stroke-linecap="round"
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/**
+ * The follow-up's countdown ring on each creep that holds one (B-50), over
+ * every creep: a gold one for a Riposte; a wider violet one for the Shadow
+ * Step and the blow after it, outside the body, so a creep standing close
+ * does not hide it (AD2).
+ */
+export function OpportunityRings(props: {
+  participants: readonly ViewParticipant[];
+  drawn: ReadonlyMap<number, Point>;
+  params: BattleParams;
+  tick: number;
+}) {
+  const rings = props.participants.flatMap((p) => {
+    const left = opportunityLeft(p, props.tick, props.params);
+    const at = props.drawn.get(p.id);
+    return left > 0 && at !== undefined ? [{ p, left, at }] : [];
+  });
+  if (rings.length === 0) return null;
+  return (
+    <g class="battle-opportunity-rings" pointer-events="none">
+      {rings.map(({ p, left, at }) => {
+        const shadow =
+          p.kit.opportunity?.kind === "shadowStep" ||
+          p.kit.opportunity?.kind === "shadowStrike";
+        const r = shadow ? 0.84 : 0.58;
+        const cx = at.x + 0.5;
+        const cy = at.y + 0.5;
+        return (
+          <circle
+            key={p.id}
+            class="battle-kit-opportunity"
+            data-kind={p.kit.opportunity?.kind}
+            cx={cx}
+            cy={cy}
+            r={r}
+            fill="none"
+            stroke={shadow ? COLORS.shadow : COLORS.opportunity}
+            stroke-width={shadow ? 0.16 : 0.12}
+            stroke-dasharray={arcDash(r, left)}
+            transform={`rotate(-90 ${cx} ${cy})`}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
 export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
   const { bar } = kitSigns(p, params);
   const r = 0.7;
   const arc = `M ${cx - r} ${cy} A ${r} ${r} 0 0 0 ${cx + r} ${cy}`;
   const windup = windupLeft(p, tick, params);
-  const opportunity = opportunityLeft(p, tick, params);
   const held =
     p.kit.opportunity?.kind === "projectile" ? p.kit.opportunity : null;
 
@@ -137,19 +252,6 @@ export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
           stroke={COLORS.dominated}
           stroke-width={0.1}
           stroke-dasharray={arcDash(0.58, windup)}
-          transform={`rotate(-90 ${cx} ${cy})`}
-        />
-      )}
-      {opportunity > 0 && (
-        <circle
-          class="battle-kit-opportunity"
-          cx={cx}
-          cy={cy}
-          r={0.58}
-          fill="none"
-          stroke={COLORS.opportunity}
-          stroke-width={0.12}
-          stroke-dasharray={arcDash(0.58, opportunity)}
           transform={`rotate(-90 ${cx} ${cy})`}
         />
       )}
@@ -189,6 +291,25 @@ export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
           stroke-width={0.24}
           stroke-linecap="round"
         />
+      )}
+      {p.kit.rootTicks > 0 && (
+        <g
+          class="battle-kit-root"
+          stroke={COLORS.shadow}
+          stroke-width={0.1}
+          stroke-linecap="round"
+        >
+          <line x1={cx - 0.45} y1={cy + 0.62} x2={cx + 0.45} y2={cy + 0.62} />
+          {[-0.36, 0, 0.36].map((x) => (
+            <line
+              key={x}
+              x1={cx + x}
+              y1={cy + 0.62}
+              x2={cx + x}
+              y2={cy + 0.82}
+            />
+          ))}
+        </g>
       )}
       {p.kit.stunTicks > 0 && (
         <text

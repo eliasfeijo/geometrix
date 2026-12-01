@@ -180,7 +180,7 @@ describe("the double tap (kits spec U-1, plan P3)", () => {
     expect(input.down(turn, 1).dodge).toBeUndefined();
   });
 
-  test("the dodge goes out before the commands, and the first tap only walks", () => {
+  test("the dodge goes out after the commands, and the first tap only walks", () => {
     const input = new KeyboardInput();
     const first = press(input, "ArrowRight", 0);
     expect(keyCommands(first)).toEqual([
@@ -188,8 +188,8 @@ describe("the double tap (kits spec U-1, plan P3)", () => {
     ]);
     const second = press(input, "ArrowRight", 100);
     expect(keyCommands(second)).toEqual([
-      { type: "dodge", id: 1, dir: "right" },
       { type: "intent", id: 1, move: "right", attack: false },
+      { type: "dodge", id: 1, dir: "right" },
     ]);
   });
 

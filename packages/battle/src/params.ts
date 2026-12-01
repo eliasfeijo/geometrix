@@ -95,6 +95,10 @@ const kits = {
     reflectPermille: nonNegative,
     blocksMelee: nonNegative,
   },
+  /**
+   * Deprecated (arcane duelist spec R20): off, and no new mechanic adapts to
+   * its reach-2 interactions; its code goes in K+ F6.
+   */
   lance: { enabled: nonNegative, range: positive },
   fan: {
     enabled: nonNegative,
@@ -123,11 +127,18 @@ const kits = {
     projectileSpeedPermille: positive,
     projectileRangePermille: positive,
   },
-  /** The step behind the target after a hit (spec section 5.6). */
+  /**
+   * The step behind the target after a hit (spec section 5.6, R22: a
+   * teleport, with no reach). After a step,
+   * a press within `strikeWindowMs` is an instant basic blow (owner, AD2);
+   * 0 leaves the press as it is. The target cannot walk for `rootMs` from
+   * the step (R23, a hypothesis); 0 roots nothing.
+   */
   shadowStep: {
     enabled: nonNegative,
     windowMs: positive,
-    rangeCells: positive,
+    strikeWindowMs: nonNegative,
+    rootMs: nonNegative,
   },
 } as const;
 
@@ -324,6 +335,8 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
     ["kits.parry.projectileThreatMs", p.kits.parry.projectileThreatMs],
     ["kits.riposte.windowMs", p.kits.riposte.windowMs],
     ["kits.shadowStep.windowMs", p.kits.shadowStep.windowMs],
+    ["kits.shadowStep.strikeWindowMs", p.kits.shadowStep.strikeWindowMs],
+    ["kits.shadowStep.rootMs", p.kits.shadowStep.rootMs],
     ["exit.dwellMs", p.exit.dwellMs],
     ["inactivity.timeoutMs", p.inactivity.timeoutMs],
     ...REACTIONS.flatMap((r): [string, number][] => [

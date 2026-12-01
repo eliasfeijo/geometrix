@@ -64,8 +64,8 @@ export type KeyResult = {
   handled: boolean;
   commands: InputCommand[];
   /**
-   * A double tap's dodge, to send before the commands (kits spec U-1): the
-   * first press still walks, so the commands hold its intent.
+   * A double tap's dodge, to send after the commands (kits spec U-1,
+   * `keyCommands`): the press still walks, so the commands hold its intent.
    */
   dodge?: DodgeCommand;
   /** Tab: dominate the next participant. */
@@ -207,11 +207,14 @@ export class KeyboardInput {
 }
 
 /**
- * What a key result sends, in order: the double tap's dodge first, then the
- * commands, so the dash goes out with the first press's walk (kits spec U-1).
+ * What a key result sends, in order: the commands, then the double tap's
+ * dodge, in the same tick, so the dash goes out with the first press's walk
+ * (kits spec U-1). Last, a Shadow Step clears the walk the pressed key just
+ * asked for (arcane duelist spec B-38a); a dash ignores the intent either
+ * way.
  */
 export function keyCommands(result: KeyResult): SentCommand[] {
   return result.dodge === undefined
     ? result.commands
-    : [result.dodge, ...result.commands];
+    : [...result.commands, result.dodge];
 }

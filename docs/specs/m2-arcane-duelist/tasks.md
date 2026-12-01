@@ -1,7 +1,7 @@
 # M2 tasks — The Arcane Duelist
 
 **Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 done,
-F2 done (AD1 played 2026-12-01) · **Date:** 2026-11-29
+F2 done (AD1 played 2026-12-01), F3 done, F4 done (AD2 played), F4b done (AD2b played) · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
@@ -285,27 +285,226 @@ Interpretations in the code, to validate at AD2:
 
 ## F4 — Shadow Step and backstab
 
-- [ ] Shadow Step opportunity in stage 6 (B-30, B-31): a basic melee or Riposte hit that dealt damage on a survivor,
+- [x] Shadow Step opportunity in stage 6 (B-30, B-31): a basic melee or Riposte hit that dealt damage on a survivor,
       with the dodge on and `dodgeCooldownTicks` 0.
-- [ ] Resolution in the `dodge` command (B-33–B-38a): direction and range, `D` and path validity, placement and facing,
+- [x] Resolution in the `dodge` command (B-33–B-38a): direction and range, `D` and path validity, placement and facing,
       intent cleared, the dodge's cooldown (with the load stretch), guard dropped and hold reset, **no `kit.dash`**;
       the fallback normal dodge; any dodge ends the opportunity.
-- [ ] `Hit.dir`; backstab in `applyHits` (B-39–B-43) behind `backstab.enabled`; the `hit` event marks it.
-- [ ] Drawing: the Shadow Step and the backstab mark.
-- [ ] Tests:
-  - [ ] No opportunity when the dodge is cooling down at the hit; one when it is ready; a dodge used in the window
+- [x] `Hit.dir`; backstab in `applyHits` (B-39–B-43) behind `backstab.enabled`; the `hit` event marks it.
+- [x] Drawing: the Shadow Step and the backstab mark.
+- [x] The instant blow after the Shadow Step (owner, AD2-A, 2026-12-01): for `kits.shadowStep.strikeWindowMs`
+      (1 000 ms) after a step, a press is the basic melee blow at once, with no wind-up, ignoring and restarting the
+      attack's cooldown (as the melee Riposte); the slot's fourth kind, `shadowStrike`; the violet ring wider, outside
+      the body (AD2-A: hidden by a creep standing close).
+- [x] Tests:
+  - [x] No opportunity when the dodge is cooling down at the hit; one when it is ready; a dodge used in the window
         ends it.
-  - [ ] `D` behind a target facing the triangle (over its cell), facing sideways, and away; `D` on rock, off the
+  - [x] `D` behind a target facing the triangle (over its cell), facing sideways, and away; `D` on rock, off the
         arena, occupied; a creature on the path: fallback dodge.
-  - [ ] Wrong direction or out of range: a normal dodge.
-  - [ ] A blow arriving on the Shadow Step's tick lands (no invulnerability); a normal dodge still escapes it.
-  - [ ] After the step the held key does not turn the triangle away.
-  - [ ] Backstab front, side and rear for each DNA and kind: melee, wind-up blow, collision, projectile, fan lane,
+  - [x] Wrong direction or out of range: a normal dodge.
+  - [x] A blow arriving on the Shadow Step's tick lands (no invulnerability); a normal dodge still escapes it.
+  - [x] After the step the held key does not turn the triangle away.
+  - [x] Backstab front, side and rear for each DNA and kind: melee, wind-up blow, collision, projectile, fan lane,
         both Ripostes; the facing at stage 6.
-  - [ ] Combined damage, exact: a full collision strike from behind (×2 bar × ×2), a melee Riposte from behind
+  - [x] Combined damage, exact: a full collision strike from behind (×2 bar × ×2), a melee Riposte from behind
         (×2.5 × ×2), a returned shot into a back (×2 × ×2), a reflected shot into a back; backstab applied once.
 
+**F4 record (2026-12-01).** `npm run check` green (152 files, 3,410 tests), `geo battle verify` deterministic, the kits-off and
+"K+ off" fixtures unchanged; the battle's fixed hash and `fixtures/lab-battle.json` re-pinned for `BATTLE_VERSION` 11
+(the same commands); the junction's 6 h world hash did not move. `geo battle sweep` (every kit forced on, 9,200
+battles) gives the **same report as `main`** line for line apart from the run's id and the times (`withKits` leaves the K+ switches off); the 3 × 3 cost 47.8 and 49.8 ms per 2,400 ticks against `main`'s 54.7 and 47.8 ms, run in turn on the same quiet machine (noise: `main` itself failed the 50 ms target once). Seen in the real lab (Playwright, Chromium, the build; ▲ dominated × an AI ■ "linha de frente" on
+"fácil", the lance off): the hit opens the Shadow Step (the violet countdown ring on the triangle, the dashed triangle
+on the cell behind the square), the double tap steps behind it (the afterimages, "passa às costas"), a wind-up the
+step cancels is listed; with the dodge still cooling down from a first step, a later hit opens nothing (R12); no page
+errors. The COSTAS mark was not caught on screen: in every try the AI square turned to face the triangle within about
+0.5–0.7 s of the step, so the 250 ms blow after it landed from the front (see AD2).
+
+What F5 onwards needs to know:
+- **`BATTLE_VERSION` 11** (a log played with the Shadow Step or the backstab switched on now gives another result).
+  `shadow-step.ts`: `shadowStepOn` (the guard skill, the switch and the dodge's), `openShadowStep` (stage 6, from
+  `applyHits` after every hit is in), `shadowStepCell` (the geometry: target on the dodge's line within `rangeCells`,
+  path, `D`), `shadowStep` (stage 1, from the `dodge` command before `startDash`). `kits.ts` `startDodgeCooldown` is
+  what every dodge does to the kit (cooldown with the load stretch, bar, charge, guard); `startDash` ends a Shadow Step
+  slot. `riposte.ts` `pressRiposte` leaves a Shadow Step slot alone (B-45: it is the dodge's).
+- `Kit.opportunity` gains `{ kind: "shadowStep", target, expiresTick }` (`kits.shadowStep.windowMs`); `Kit.riposting`
+  is typed `Riposte` (the two Ripostes). `ViewOpportunity` gains the same kind: the gambits (F5) read the target from it.
+- `Hit.dir` (every hit: the blow's locked direction, the collision's step, the shot's or lane's flight, the Riposte's)
+  and `Hit.kind` (`melee` for every basic melee blow, the lance's and the wound-up ones included; `riposte` for the
+  melee Riposte and a returned shot's hit). `applyHits` multiplies by `backstab.damagePermille` when `dir` equals the
+  target's facing there, before `min(damage, hp)`; the `hit` event carries `backstab: true`.
+- Event `shadowStep` (`participant`, `target`, `from`, `cell`, `dir`); a Shadow Step emits no `dodge`, so the CLI's
+  dodge counter leaves it out (F5's counters add it). A wind-up it cancels says `reason: "dodge"`.
+- The client sends a double tap's dodge **after** its intent (049a61b): before, the intent of the key pressed again
+  re-set the walk the Shadow Step had cleared, and the triangle turned away (B-38a). A normal dodge plays the same.
+- The lab: "passo sombrio ▲" (needs "esquiva") and "golpe pelas costas", both on. `params/battle.json` keeps both off.
+
+Interpretations in the code, to validate at AD2:
+1. The lance's blow is the triangle's basic melee for the Shadow Step (B-5a: one melee path).
+2. A returned shot's hit is a Riposte hit (B-31): it opens a Shadow Step, usually against a target beyond the 2-cell
+   reach. A returned shot an enemy guard reflects keeps its mark, so its hit would open one for the reflecting triangle.
+3. The opening is decided once the tick's hits are all in: a target a later hit of the same tick kills opens nothing,
+   and neither does a hitter who died in it.
+4. "The dodge ready" is read in stage 6, after this tick's countdown of the cooldown in stage 3a.
+5. The cell behind the target is checked alone when the target faces sideways (no path from the target to it); a
+   dashing creature on the path or on `D` blocks the step.
+6. The step leaves the movement points as they were (as the dash does): a new key press after it walks at once.
+7. A press with a Shadow Step in the slot is a normal press (a tap attacks, a hold guards) and keeps the slot; the
+   new hit it lands replaces it (B-32).
+8. Backstab: the damage shown is the multiplied one, down to the target's HP; a blocked or parried blow is no hit, so
+   it is never a backstab.
+
+How F4 was made: an Opus lane, alone on the machine; four commits (738bf04 the Shadow Step, 003aee5 the backstab,
+049a61b the double tap's order, 417acbb the lab's drawing).
+
 **AD2** (owner, lab): the full Parry → Riposte → Shadow Step → Backstab against a square and a triangle.
+
+**AD2 record (owner, lab, 2026-12-01).** Played in the lab (`pedras`, RTT 0, "interpolar (1 tick)", the lance off,
+■ wind-up 450 ms, ▲ 250 ms unless said).
+- **Group A** (▲ × AI ■ "linha de frente", normal): the Parry, the Riposte and the Shadow Step worked, the step
+  landing where the dashed triangle showed; the **backstab never landed**: the square always turned during the 250 ms
+  wind-up of the blow after the step (also seen in a scripted run against the easy AI). The violet ring was hard to see
+  with the square standing close. The square charged whenever the triangle stepped away, and the collision cannot be
+  parried. **Decided** (owner): the instant blow after the step (spec R17, B-38b; 1 s, provisional), built in F4
+  (0c71a71); the square's charge holds its course, in F5 (spec R18, GDD 06). The ring drawn wider (0c71a71), then over
+  the creeps (d3a28b7).
+- **Group A′** (the same, with the instant blow): the full combo landed several times, not always; "mais forte, mas
+  ainda justo". Win rate by the session record: ▲ wind-up 250 ms 1/13, 150 ms 2/7, 350 ms 5/6, played in that order;
+  the owner reads the rise as practice ("curva de aprendizado e sincronização mental do timing do combo"), not the
+  value. **The triangle's wind-up stays 250 ms, provisional**, judged again at AD3.
+- **Group B** (▲ × AI ▲ "escaramuçador", normal; 9/12 won): the combo works in the mirror, but with many effects at
+  once (wind-up, Riposte window, hit) the fight is hard to read: parked as part of the visual feedback round (GDD 06,
+  7aa0950). The AI triangle never held its guard long enough to be flanked and never used the Shadow Step (F5's
+  gambits); some battles were won by spamming Space with no care for the Parry's timing, likely the normal AI's slow
+  reaction: F5 measures it against the hard AI (AD3). No backstab taken while backing off; fair so far, to test with
+  every DNA, alone and together (F5's matrix, AD3).
+- **Group C** (decisions, no play). C1, the spam finding: the battle shall **keep a press and a release as separate
+  events even inside one 50 ms tick**, never reducing the tick to the key's last state; this restores lost inputs and
+  does not loosen the anti-spam rules (one Parry attempt per threat; repetition gives no new attempt), and is not a
+  deliberate buff to spamming (spec R19). C2, the agent's edge rules (the F1–F4 interpretations): **kept** a, b, e, f,
+  g, h, j, k, l, m, n, o, q (see the mapping below); **c**: the lance is **deprecated**, and Parry and Riposte are not
+  adapted to keep its reach-2 interactions (spec R20); **i**: a valid Riposte has priority over a wind-up of the
+  triangle's own started after the Parry, which never stops the Riposte (spec R21); **p**: the Shadow Step becomes a
+  **contextual teleport** (spec R22), with the owner's placement rules. Two more decisions: the **brief root after the
+  Shadow Step**, a hypothesis to test (spec R23), and **simultaneous impacts** in place of the id-order tie-break
+  (spec R24).
+- **What stays validated from the lab play** (not asked): the swing drawn at the impact and walking right after it
+  (F1 1, 3, 7); Space held after a Parry or a Riposte still guards, a tap fires nothing (F2 5, F3 2); a press with a
+  Shadow Step open is a normal press (F4 7).
+- **The edge rules' letters**, for the record: a = F1 4; b = F1 5; c = F2 2 and F3 9 (reach 2 exists only with the
+  lance); d = F2 7 (replaced by R24); e = F2 8; f = F2 10; g = F3 1; h = F3 3; i = F3 4 (R21); j = F3 5; k = F3 6;
+  l = F3 8; m = F4 1; n = F4 2; o = F4 3; p = F4 5 (replaced by R22); q = F4 8. Technical readings not put to the
+  owner, kept: F1 2, 6, 8; F2 1, 3, 6 (replaced by R19); F2 4 and 9 (superseded by F3); F3 7; F4 4, 6.
+- **Conflicts with F4 as built** (for the owner before any code): R22 replaces B-33, B-35 and B-36's path and range
+  rules, which F4 implemented (`shadowStepCell`, `kits.shadowStep.rangeCells`); R24 changes R9 when the triangle's
+  own blow and the blow it parries land on the same tick (today the participants' id order decides whether the
+  triangle's lands); R19 changes F2's interpretation 6 (a release and a press in one tick merge into a hold). None
+  needs a new architecture: stage 6 already applies every hit of a tick together (two creeps that kill each other
+  both die, an attacker that dies still lands its blow), so R24's residual is the Parry's cancellation in stage 3b.
+- **Group D** (decisions, no play; owner, 2026-12-01). The Shadow Step's double tap only counts **roughly towards
+  the target**; when the cell behind is taken, the **sides of the target**, the triangle **facing the target**; with
+  no valid cell, **a normal dodge**; the rooted target **may still dodge out** (the owner's leaning, validated once
+  built); **any damage the triangle deals opens the Shadow Step**: the basic blow, the Riposte, the guard's reflection
+  (the owner had already said so in group C); when the Riposte goes out it **cancels the triangle's pending wind-up,
+  but never a blow whose impact is already determined**. The owner left two to the agent: **the phase** (F4b on this
+  branch, below: rule changes found at a checkpoint are built in a fresh session, and `main` never gets the Shadow
+  Step R22 replaces; the owner had leaned to F5) and **the lance** (off in the lab now and marked deprecated in the
+  code, so no session adapts to it; its code removed in F6). The agent's reading, to validate at AD2b: the rear
+  diagonals are not fallback cells (a 4-direction blow cannot strike from them), nor the cell in front of the target.
+
+## F4b — The AD2 rule changes
+
+Branch `m2/arcane-duelist-f4-shadow-step` (the same; F4 and F4b merge together). Spec R19–R24; plan section 9.1. Built
+in a fresh session (the owner's rule: a checkpoint's rule changes are not built where they were found).
+
+- [x] Input inside a tick (R19): a release and a press of Space in one tick both count: the release's tap, then the new
+      press (its Parry attempt). One attempt per threat stays; `spam.test.ts` rewritten to the new rule.
+- [x] Simultaneous impacts (R24) and the Riposte's priority (R21): in stage 3b, a Parry or a Riposte cancels only a
+      wind-up of the triangle's whose impact is after this tick; a blow landing this tick is never erased, whatever
+      the ids. Tests with both id orders; the stage-6 cases (two creeps killing each other both die, an attacker
+      dying in the tick still lands) pinned by test.
+- [x] The Shadow Step as a teleport (R22): any damage the triangle deals on a survivor opens it (the guard's reflection
+      too); the double tap counts when its direction brings the triangle nearer the target on that axis; no range and
+      no path check (`rangeCells` removed); the cell behind the target, else its two sides (the nearer to the
+      triangle; then a fixed order), facing the target from a side; never off the arena, rock or a creep; with no
+      valid cell, a normal dodge. No `kit.dash`, the dodge's cooldown, no invulnerability; the instant blow after it
+      unchanged.
+- [x] The root after the Shadow Step (R23, a hypothesis): `kits.shadowStep.rootMs` (150 to start); the target cannot
+      walk, but may turn, attack, guard and dodge out (the owner's leaning); the lab draws it.
+- [x] The lance (R20): off in the lab's "all on"; marked deprecated at its param and code; nothing new adapted to it.
+- [x] Fixtures: the kits-off and "K+ off" results unchanged; hashes moved only by the params' text; sweep and `battle
+      verify` as in F4.
+
+**F4b record (2026-12-01).** `npm run check` green (153 files, 3,446 tests), `geo battle verify`
+deterministic, the kits-off and "K+ off" fixtures unchanged. `BATTLE_VERSION` stays 11 (plan 9.1: F4 is unmerged). The
+fixed hashes moved with the state's shape and the params' text only, each checked by hashing the same replay with the
+new fields taken out (the battle's reference hash, `fixtures/lab-battle.json`, the junction's 6 h world, which ends with
+no battle live). `geo battle sweep` (every kit forced on, 9,200 battles): the same results as F4's sweep, row by row (`battle.csv` without its time column), so the K+ switches stay off in it and R19 and R24 change nothing the AI does; the 3 × 3 cost 49.6 ms per 2,400 ticks (F4's 47.8 and 49.8 ms; the target 50).
+
+What F5 onwards needs to know:
+- **Input (R19):** `Kit.letGo`, set by stage 1 when an `intent` lets go of a hold stage 3a had counted (`pressed > 0`);
+  an `attackOnce` after it in the same tick is a press (`kit.press`). Stage 3a (`letGoOf` in `kits.ts`) ends that hold
+  first, its tap or skill going out, then takes the new press with its own attempt. The AI sets its intent directly,
+  so it never makes one: only commands do.
+- **Simultaneous impacts (R24, R21):** `cancelPendingWindup` (`kits.ts`) is what a Parry (`parries`) and a Riposte
+  (`riposte` in `combat.ts`, every kind, the instant blow after a step included) do to the triangle's own wind-up: it
+  stays when its impact is this tick. `windupCancelled` gains `reason: "riposte"`. Stage 6 already applied every hit of
+  a tick together; `simultaneous.test.ts` pins both id orders.
+- **The teleport (R22):** `shadow-step.ts` `shadowStepLanding` (rear, else the nearer side, facing the target; the
+  triangle's own cell counts as free) and `shadowStepCell` (the slot, the target, the axis check); `Hit.kind` is gone:
+  any hit of a guard-skill participant that took HP off a survivor opens it (`openShadowStep` checks the skill).
+  `kits.shadowStep.rangeCells` removed. `ViewOpportunity` `shadowStep` gains `landing` (`{ cell, facing }` or null):
+  the gambits (F5) can read where a step would land.
+- **The root (R23):** `kits.shadowStep.rootMs` (150), `Kit.rootTicks` set on the target by the step, counted down at
+  the start of each participant's stage 4 whatever else holds it, and read there only (as the wind-up's root: the
+  points fill as when standing). `ViewKit.rootTicks`. The lab: "raiz do passo sombrio" (nenhuma, 100, 150 ms), violet
+  stakes at the target's feet.
+- **The lance (R20):** off in the lab's "all on" ("lança ▲ (obsoleta)"), named in a matchup only when on; marked at
+  its param and `blowReach`. F6 removes it.
+
+Interpretations in the code, to validate at AD2b:
+1. A tap armed by the release of a hold still goes out when the new press of the same tick is taken by a Parry or a
+   Riposte: the press spends its own tap only. Down, up and down again inside one tick are one attack (one per tick).
+2. A Riposte cancels the pending wind-up with every kind of follow-up, the instant blow after a step included.
+3. Any damage the triangle deals opens the Shadow Step, its basic shot too when its basic is a shot (the old triangle,
+   only with the melee basic off).
+4. "Roughly towards": the dodge brings the triangle nearer the target on the dodge's axis; a target straight above it
+   (same column), with a sideways dodge, is a normal dodge.
+5. The nearer side is by grid steps to the triangle; a tie takes the upper, then the left one (a fixed order on the
+   board, not relative to the target).
+6. The cell in front of the target and the rear diagonals are never landings (AD2-D, the agent's reading); with none
+   free the dodge is a normal one, and the lab draws no landing.
+7. The root's 150 ms are the step's tick and the next two (3 ticks); it counts down during a stun, a dash or a guard;
+   a second step sets it again (no adding up); a rooted square cannot charge (it walks no step).
+8. The rooted target turns at once with a walking key held (R23); turned sideways, the blow from behind is a side hit
+   and not a backstab, so turning stays the defence.
+
+How F4b was made: an Opus lane, alone on the machine; five commits (09f7e0b R19, 4a13f87 R24 and R21, e4ff756 R22,
+4386f69 R23, 3d5e92d R20) and this record, every one with `check:fast` green.
+
+**AD2b** (owner, lab): the combo with the teleport and the root against a square and a triangle; the root's length
+(100 or 150 ms); the side cells. Then the phase closes, and F4 and F4b merge together.
+
+**AD2b record (owner, lab, 2026-12-01).** Played in the lab (RTT 0, "interpolar (1 tick)", ■ wind-up 450 ms, ▲ 250 ms,
+the lance off), ▲ dominated × the AI ■ "linha de frente", normal.
+- **Group 1** (`pedras`; the root 150, 100, then 150 ms again): won 2/4, 0/4 (one draw), 0/2 (one draw). COSTAS seen
+  more often at 150 ms, but the owner felt no real difference between the two values and cannot tell luck from the
+  root. Some double taps did nothing at all (neither a step nor a dodge), so the owner spammed the arrow and lost the
+  backstab; not seen again in group 2, no log. The three causes the code allows: the two presses more than
+  `DOUBLE_TAP_MS` (250 ms) apart, the dodge refused (stunned, or cooling down), or no Shadow Step open (no violet
+  ring: the dodge was not ready at the hit, R12). Spam inside a tick: not noticed either way; the owner finds the
+  fight hard to read with wind-ups and instant blows mixed on the creeps (the visual round parked in GDD 06). COSTAS is
+  drawn on the hit, not on the step, as built (the owner asked).
+- **Group 2** (`corredor`, scenarios with a stop condition, at the owner's request: no fixed battle counts to check a
+  feature): **the side landing serves** (C1: it landed where the dashed triangle showed); no failed teleport; every
+  fight lost: the owner reads it as the triangle's micro (timing and focus) against the square's stun, which makes the
+  combos hard to fit consistently.
+- **Decided** (owner): **the root stays 150 ms, provisional until AD3** (G2, H4); **the side cells stay** (H1);
+  **the backstab after a teleport behind a guard** (a guard never turns, so the ×2 always lands) goes to AD3 as "is it
+  too strong in play", not as a check of the feature (H6; the AI raises its guard only against shots, so it cannot be
+  played now).
+- **Not validated yet:** a rooted target dodging out (the owner's leaning, AD2-D) needs the AI to Shadow Step (F5):
+  AD3. The interpretations 1–8 of F4b: 5 (the side, then the fixed order) and 6 (no front landing) seen in play
+  without objection; the rest are technical readings, not put to the owner.
 
 ## F5 — AI and measurements
 
@@ -313,6 +512,8 @@ Interpretations in the code, to validate at AD2:
       `dangerCells` for every DNA.
 - [ ] The square's opening charge (owner, 2026-12-01; AD1, GDD 07): the AI's square no longer always charges at the
       start of a fight; it uses the charge "de forma mais inteligente".
+- [ ] The square's charge holds its course (owner, AD1 and AD2, spec R18, GDD 06): its direction locked during the
+      charge; stopping or turning ends it and resets the charged strike.
 - [ ] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).
 - [ ] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
 - [ ] Sweeps and matrix: the triangle melee vs the shot; `--set dna.square.windupMs=0,450`; backstab alone and
@@ -322,7 +523,9 @@ Interpretations in the code, to validate at AD2:
       the view.
 
 **AD3** (owner): the AI's use; **the square's wind-up on or off** (R2); the square's opening
-charge as tuned (GDD 07); the numbers that go to F6.
+charge as tuned (GDD 07); the numbers that go to F6. From AD2b: the root's value (150 ms provisional) against the hard
+AI and with latency; a rooted target dodging out (the owner as the target); the backstab after a teleport behind a
+guard, too strong in play or not; the triangle losing to the square's stun when the combo does not fit.
 
 ## F6 — The world
 
