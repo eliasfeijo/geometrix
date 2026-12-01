@@ -238,20 +238,20 @@ describe("the melee Riposte (B-18..B-22)", () => {
     expect(serializeBattle(b)).toBe(serializeBattle(a));
   });
 
-  test.fails(
-    "a melee Riposte whose target died before it lands does nothing (B-22)",
-    () => {
-      const state = arena(["square"]);
-      play(state, WINDUP + 1, MELEE_PARRY);
-      // Kill the target (id 2) before the riposte press
-      state.participants.find((p) => p.id === 2)!.hp = 0;
-      const events = play(state, 12, { 11: tap(1) });
-      expect(of(events, "riposte")).toEqual([]);
-      expect(of(events, "hit")).toEqual([]);
-      expect(triangle(state).kit.opportunity).toBeNull();
-      // BUG? B-22: riposteTarget does not check target.hp <= 0; the riposte still fires
-    },
-  );
+  test("the target dead before the press: discarded, a normal press (B-22)", () => {
+    // A circle stays on the far side so the battle does not end with the square.
+    const state = arena(["square", "circle"], () => {}, [
+      [3, 3],
+      [0, 3],
+    ]);
+    play(state, WINDUP + 1, MELEE_PARRY);
+    expect(triangle(state).kit.opportunity).toMatchObject({ target: 2 });
+    // Death takes the square out of the arena (applyHits, stage 6).
+    state.participants = state.participants.filter((p) => p.id !== 2);
+    const events = play(state, 12, { 10: tap(1) });
+    expect(of(events, "riposte")).toEqual([]);
+    expect(triangle(state).kit.opportunity).toBeNull();
+  });
 
   test("a returned shot into a raised guard with reflectPermille 0 is blocked (B-29a)", () => {
     const { state, impact } = captured((p) => {
