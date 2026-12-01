@@ -95,6 +95,10 @@ const kits = {
     reflectPermille: nonNegative,
     blocksMelee: nonNegative,
   },
+  /**
+   * Deprecated (arcane duelist spec R20): off, and no new mechanic adapts to
+   * its reach-2 interactions; its code goes in K+ F6.
+   */
   lance: { enabled: nonNegative, range: positive },
   fan: {
     enabled: nonNegative,

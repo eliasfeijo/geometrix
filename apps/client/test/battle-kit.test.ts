@@ -57,7 +57,13 @@ describe("the kit's signs (kits spec D17)", () => {
 describe("the lab's kit switches (kits spec U-3, D24)", () => {
   test("each switch goes to its params; no reflection is 0 per mille", () => {
     const on = switchedParams(LAB_PARAMS, allKits(true));
-    expect(on.kits.lance.enabled).toBe(1);
+    // The lance is deprecated (R20): "all on" leaves it off.
+    expect(on.kits.lance.enabled).toBe(0);
+    const lance = { ...allKits(true), lance: true };
+    expect(switchedParams(LAB_PARAMS, lance).kits.lance.enabled).toBe(1);
+    expect(matchupOf(setup, "pedras", lance)).toMatch(
+      / · kits \+ lança ▲ \(obsoleta\)$/,
+    );
     expect(on.kits.guard.reflectPermille).toBe(
       LAB_PARAMS.kits.guard.reflectPermille,
     );

@@ -9,6 +9,9 @@
 // for checkpoint AD1. The Riposte (F3), which needs the Parry. The Shadow
 // Step (F4), which needs the dodge, and the backstab, a global rule with a
 // box of its own, for checkpoint AD2.
+//
+// The lance is deprecated (arcane duelist spec R20): its box stays, but "all
+// on" leaves it off, and the matchup only names it when it is on.
 
 import type { BattleParams } from "@geometrix/battle";
 
@@ -53,7 +56,7 @@ export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
   dodge: "esquiva",
   strike: "golpe e investida ■",
   guard: "guarda ▲",
-  lance: "lança ▲",
+  lance: "lança ▲ (obsoleta)",
   fan: "leque ●",
   reflect: "reflexo ▲",
   parry: "aparar ▲",
@@ -87,12 +90,15 @@ export const LAB_WINDUP_MS: Record<WindupDna, number> = {
  */
 const TRIANGLE_MELEE = { projectileCellsPerSecond: 0, range: 1 } as const;
 
+/** Switches of deprecated mechanics, never turned on by "all on" (R20). */
+const DEPRECATED: readonly KitSwitch[] = ["lance"];
+
 export function allKits(on: boolean): KitSwitches {
   return {
     dodge: on,
     strike: on,
     guard: on,
-    lance: on,
+    lance: false,
     fan: on,
     reflect: on,
     parry: on,
@@ -160,13 +166,17 @@ export function switchedParams(
 
 /** The switches in a few words, for the session's matchup. */
 export function switchesText(switches: KitSwitches): string {
-  const off = KIT_SWITCHES.filter((key) => switches[key] !== true);
+  const current = KIT_SWITCHES.filter((key) => !DEPRECATED.includes(key));
+  const off = current.filter((key) => switches[key] !== true);
+  const old = DEPRECATED.filter((key) => switches[key] === true)
+    .map((key) => ` + ${KIT_SWITCH_LABELS[key]}`)
+    .join("");
   const kits =
-    off.length === 0
+    (off.length === 0
       ? "kits"
-      : off.length === KIT_SWITCHES.length
+      : off.length === current.length
         ? "sem kits"
-        : `sem ${off.map((key) => KIT_SWITCH_LABELS[key]).join(", ")}`;
+        : `sem ${off.map((key) => KIT_SWITCH_LABELS[key]).join(", ")}`) + old;
   const windups = WINDUP_DNAS.filter((d) => (switches.windupMs?.[d] ?? 0) > 0)
     .map((d) => `${d === "square" ? "■" : "▲"} ${switches.windupMs![d]} ms`)
     .join(" ");

@@ -118,7 +118,9 @@ function announceAttack(
 /**
  * The reach of a participant's melee blow, or null when its basic attack is
  * a shot: the DNA's range with a projectile speed of 0 (the triangle's melee
- * basic, arcane duelist spec B-1), the lance's with the lance on (B-5a).
+ * basic, arcane duelist spec B-1), the lance's with the lance on (B-5a). The
+ * lance is deprecated (R20): Parry, Riposte and the Shadow Step are not
+ * adapted to its reach 2, and K+ F6 removes it.
  */
 export function blowReach(
   params: BattleParams,

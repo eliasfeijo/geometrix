@@ -430,7 +430,7 @@ in a fresh session (the owner's rule: a checkpoint's rule changes are not built 
       unchanged.
 - [x] The root after the Shadow Step (R23, a hypothesis): `kits.shadowStep.rootMs` (150 to start); the target cannot
       walk, but may turn, attack, guard and dodge out (the owner's leaning); the lab draws it.
-- [ ] The lance (R20): off in the lab's "all on"; marked deprecated at its param and code; nothing new adapted to it.
+- [x] The lance (R20): off in the lab's "all on"; marked deprecated at its param and code; nothing new adapted to it.
 - [ ] Fixtures: the kits-off and "K+ off" results unchanged; hashes moved only by the params' text; sweep and `battle
       verify` as in F4.
 
