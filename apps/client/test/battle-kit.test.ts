@@ -87,6 +87,11 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
     });
     expect(on.dna.square.windupMs).toBe(450);
     expect(parseBattleParams(on)).toEqual(on);
+    // The Shadow Step's root (R23): the params' own unless the lab sets it.
+    expect(on.kits.shadowStep.rootMs).toBe(LAB_PARAMS.kits.shadowStep.rootMs);
+    const root = switchedParams(LAB_PARAMS, { ...allKits(true), rootMs: 100 });
+    expect(root.kits.shadowStep.rootMs).toBe(100);
+    expect(parseBattleParams(root)).toEqual(root);
     const off = switchedParams(LAB_PARAMS, allKits(false));
     expect(off.kits.parry.enabled).toBe(0);
     expect(off.kits.riposte.enabled).toBe(0);

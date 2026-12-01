@@ -111,6 +111,11 @@ export type Kit = {
   spent: boolean;
   /** Ticks of walking the stun still stops. */
   stunTicks: number;
+  /**
+   * Ticks of walking a Shadow Step's root still stops (arcane duelist spec
+   * R23): no step, but the turn, the attack, the guard and the dodge stay.
+   */
+  rootTicks: number;
   /** The dash in flight: direction and cells left, or null. */
   dash: { dir: Dir; cellsLeft: number } | null;
   guard: boolean;

@@ -257,6 +257,7 @@ export function placeParticipant(
       charged: 0,
       spent: false,
       stunTicks: 0,
+      rootTicks: 0,
       dash: null,
       guard: false,
       dodgeCooldownTicks: 0,

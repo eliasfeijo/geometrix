@@ -45,6 +45,8 @@ export type ViewKit = {
   held: number;
   guard: boolean;
   stunTicks: number;
+  /** Ticks a Shadow Step still roots it (arcane duelist spec R23). */
+  rootTicks: number;
   dashing: boolean;
   dodgeCooldownTicks: number;
   skillCooldownTicks: number;
@@ -188,6 +190,7 @@ export function battleView(state: BattleState): BattleView {
         held: p.kit.held,
         guard: p.kit.guard,
         stunTicks: p.kit.stunTicks,
+        rootTicks: p.kit.rootTicks,
         dashing: p.kit.dash !== null,
         dodgeCooldownTicks: p.kit.dodgeCooldownTicks,
         skillCooldownTicks: p.kit.skillCooldownTicks,

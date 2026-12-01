@@ -11,7 +11,7 @@
 // The Shadow Step open to a dodge (B-30), and the instant blow after it: a
 // wider ring in violet; for the step also a dashed triangle where it would
 // land now, behind its target or at its side, pointing the way it would face
-// (R22).
+// (R22). The target a step roots (R23): violet stakes at its feet.
 
 import type { BattleParams, Dir, ViewParticipant } from "@geometrix/battle";
 import { arcDash } from "../map/shapes.ts";
@@ -291,6 +291,25 @@ export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
           stroke-width={0.24}
           stroke-linecap="round"
         />
+      )}
+      {p.kit.rootTicks > 0 && (
+        <g
+          class="battle-kit-root"
+          stroke={COLORS.shadow}
+          stroke-width={0.1}
+          stroke-linecap="round"
+        >
+          <line x1={cx - 0.45} y1={cy + 0.62} x2={cx + 0.45} y2={cy + 0.62} />
+          {[-0.36, 0, 0.36].map((x) => (
+            <line
+              key={x}
+              x1={cx + x}
+              y1={cy + 0.62}
+              x2={cx + x}
+              y2={cy + 0.82}
+            />
+          ))}
+        </g>
       )}
       {p.kit.stunTicks > 0 && (
         <text

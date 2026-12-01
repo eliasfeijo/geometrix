@@ -428,7 +428,7 @@ in a fresh session (the owner's rule: a checkpoint's rule changes are not built 
       triangle; then a fixed order), facing the target from a side; never off the arena, rock or a creep; with no
       valid cell, a normal dodge. No `kit.dash`, the dodge's cooldown, no invulnerability; the instant blow after it
       unchanged.
-- [ ] The root after the Shadow Step (R23, a hypothesis): `kits.shadowStep.rootMs` (150 to start); the target cannot
+- [x] The root after the Shadow Step (R23, a hypothesis): `kits.shadowStep.rootMs` (150 to start); the target cannot
       walk, but may turn, attack, guard and dodge out (the owner's leaning); the lab draws it.
 - [ ] The lance (R20): off in the lab's "all on"; marked deprecated at its param and code; nothing new adapted to it.
 - [ ] Fixtures: the kits-off and "K+ off" results unchanged; hashes moved only by the params' text; sweep and `battle

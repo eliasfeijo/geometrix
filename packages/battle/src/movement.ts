@@ -110,6 +110,9 @@ export function moveParticipants(
   const contenders = new Map<number, Participant[]>();
   moveDashes(state, taken);
   for (const participant of state.participants) {
+    // A Shadow Step's root runs out whatever else holds the creep (R23).
+    const rooted = participant.kit.rootTicks > 0;
+    if (rooted) participant.kit.rootTicks -= 1;
     // The dash is this tick's whole movement.
     if (participant.kit.dash !== null) continue;
     const dir = participant.intent.move;
@@ -121,9 +124,10 @@ export function moveParticipants(
     // Nor does a guarding creep walk or save up points (TR-1).
     if (participant.kit.guard) continue;
     let gain = moveGain(state, participant);
-    // A wind-up roots it (arcane duelist spec B-8): its points fill as when
-    // standing, and the intent walks again from the impact on.
-    if (participant.kit.windup !== null) {
+    // A wind-up roots it (arcane duelist spec B-8), and so does a Shadow
+    // Step on its target (R23): its points fill as when standing, and the
+    // intent walks again once it is over. It turned in stage 3 all the same.
+    if (participant.kit.windup !== null || rooted) {
       participant.movePoints = Math.min(
         participant.movePoints + gain,
         CELL_COST,

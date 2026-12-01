@@ -648,3 +648,87 @@ describe("the instant blow after the step (owner, AD2)", () => {
     expect(triangle(state).kit.opportunity).toBeNull();
   });
 });
+
+describe("the root after the step (R23, a hypothesis)", () => {
+  /**
+   * The triangle steps behind the square at tick 0 (to (2, 3)), while the
+   * square, at (3, 3) facing right, starts walking up. Returns the square's
+   * cells after each tick and every event.
+   */
+  function rooted(edit: Edit = () => {}, square: unknown[] = []) {
+    const state = opened(arena(["square"], edit));
+    const walk = { type: "intent", id: 2, move: "up", attack: false };
+    const cells: number[] = [];
+    const events: BattleEvent[] = [];
+    while (state.tick < 6) {
+      const commands =
+        state.tick === 0 ? [dodge(1, "left"), walk, ...square] : [];
+      events.push(...stepBattle(state, commands));
+      cells.push(byId(state, 2).cell);
+    }
+    return { state, cells, events };
+  }
+
+  test("150 ms: the target holds its cell three ticks, then walks", () => {
+    const { cells, events } = rooted();
+    expect(of(events, "shadowStep")).toHaveLength(1);
+    const start = 3 * 9 + 3;
+    expect(cells.slice(0, 3)).toEqual([start, start, start]);
+    expect(cells[3]).toBe(2 * 9 + 3);
+  });
+
+  test("it turns at once with the walking key: a side, no back, to strike", () => {
+    const { state } = rooted();
+    expect(byId(state, 2).facing).toBe("up");
+  });
+
+  test("100 ms: two ticks", () => {
+    const { cells } = rooted((p) => (p.kits.shadowStep.rootMs = 100));
+    expect(cells[1]).toBe(3 * 9 + 3);
+    expect(cells[2]).toBe(2 * 9 + 3);
+  });
+
+  test("0 ms roots nothing: it walks on the step's tick", () => {
+    const { cells } = rooted((p) => (p.kits.shadowStep.rootMs = 0));
+    expect(cells[0]).toBe(2 * 9 + 3);
+  });
+
+  test("the view shows it, and only on the target", () => {
+    const state = opened(arena(["square"]));
+    stepBattle(state, [dodge(1, "left")]);
+    const view = battleView(state);
+    // Set to 3 in stage 1, one tick counted down in stage 4.
+    expect(view.participants.map((p) => p.kit.rootTicks)).toEqual([0, 2]);
+  });
+
+  test("the rooted target may still dodge out", () => {
+    const { state, events } = rooted(
+      (p) => (p.kits.dodge.enabled = 1),
+      [dodge(2, "down")],
+    );
+    expect(of(events, "dodge")).toMatchObject([
+      { tick: 0, participant: { id: 2 } },
+    ]);
+    expect(xyOf(state, 2)[1]).toBeGreaterThan(3);
+  });
+
+  test("the rooted target may still attack and guard", () => {
+    const attack = arena(["square"]);
+    opened(attack);
+    // The square faces right, at the triangle's landing: it turns on it
+    // with Shift (face) and strikes at once.
+    const events = play(attack, 2, {
+      0: [dodge(1, "left")],
+      1: [{ type: "face", id: 2, dir: "left" }, ...tap(2)],
+    });
+    expect(of(events, "hit")).toMatchObject([
+      { tick: 1, by: { id: 2 }, target: { id: 1 } },
+    ]);
+    const guard = opened(arena(["triangle"]));
+    const held = [{ type: "intent", id: 2, move: null, attack: true }];
+    const guarded = play(guard, 8, { 0: [dodge(1, "left"), ...held] });
+    expect(of(guarded, "guard")).toMatchObject([
+      { participant: { id: 2 }, up: true },
+    ]);
+  });
+});

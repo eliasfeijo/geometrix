@@ -166,7 +166,8 @@ export function shadowStepCell(
  * The step cancels a wind-up as any dodge, consumes the slot, starts the
  * dodge's cooldown, drops the guard and resets the hold, creates no dash, and
  * clears the walking intent, whose held key points through the target. The
- * slot then holds the instant blow for `strikeWindowMs` (owner, AD2).
+ * slot then holds the instant blow for `strikeWindowMs` (owner, AD2), and
+ * the target is rooted for `rootMs` (R23).
  */
 export function shadowStep(
   state: BattleState,
@@ -193,6 +194,11 @@ export function shadowStep(
   participant.cell = cell;
   participant.facing = facing;
   participant.intent.move = null;
+  // The target holds its cell a moment, so the blow behind it can land (R23).
+  target.kit.rootTicks = msToTicks(
+    state.params,
+    state.params.kits.shadowStep.rootMs,
+  );
   startDodgeCooldown(state, log, participant);
   emit(log, {
     type: "shadowStep",

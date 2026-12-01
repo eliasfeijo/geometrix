@@ -39,7 +39,7 @@ describe("serializeBattle / restoreBattle (spec S-3)", () => {
     // together. If this changes on purpose, update it, and bump
     // BATTLE_VERSION once logs are kept (see BATTLE_VERSION).
     expect(sha256(serializeBattle(state))).toMatchInlineSnapshot(
-      `"af618fa00121284f453fbc9e11bc0304a050d66b540e49cfcfbbb91cbbb416c5"`,
+      `"ca3aab31cbf772d13f41ccca456c122feab040d931713c3d86911dabc37eb4a0"`,
     );
   });
 

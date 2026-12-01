@@ -39,6 +39,8 @@ export type WindupDna = (typeof WINDUP_DNAS)[number];
  */
 export type KitSwitches = Record<KitSwitch, boolean> & {
   windupMs?: Partial<Record<WindupDna, number>>;
+  /** The Shadow Step's root in ms (R23), when the lab sets it. */
+  rootMs?: number;
 };
 
 /** A switch that does nothing without another (params' checkKits). */
@@ -66,6 +68,9 @@ export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
 export const WINDUP_CHOICES = [
   0, 100, 150, 200, 250, 300, 350, 400, 450, 500,
 ] as const;
+
+/** The roots the form offers for checkpoint AD2b, in ms (R23). */
+export const ROOT_CHOICES = [0, 100, 150] as const;
 
 /**
  * The lab's starting wind-ups (arcane duelist spec section 6): the square
@@ -146,6 +151,7 @@ export function switchedParams(
         ...kits.shadowStep,
         enabled:
           switches.dodge === true && switches.shadowStep === true ? 1 : 0,
+        rootMs: switches.rootMs ?? kits.shadowStep.rootMs,
       },
     },
     backstab: { ...params.backstab, enabled: enabled("backstab") },
@@ -164,5 +170,7 @@ export function switchesText(switches: KitSwitches): string {
   const windups = WINDUP_DNAS.filter((d) => (switches.windupMs?.[d] ?? 0) > 0)
     .map((d) => `${d === "square" ? "■" : "▲"} ${switches.windupMs![d]} ms`)
     .join(" ");
-  return windups === "" ? kits : `${kits} · preparo ${windups}`;
+  const root =
+    switches.rootMs === undefined ? "" : ` · raiz ${switches.rootMs} ms`;
+  return (windups === "" ? kits : `${kits} · preparo ${windups}`) + root;
 }

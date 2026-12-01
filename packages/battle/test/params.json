@@ -77,7 +77,8 @@
     "shadowStep": {
       "enabled": 0,
       "windowMs": 1000,
-      "strikeWindowMs": 1000
+      "strikeWindowMs": 1000,
+      "rootMs": 150
     }
   },
   "backstab": { "enabled": 0, "damagePermille": 2000 },

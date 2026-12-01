@@ -26,6 +26,7 @@ const participant = (id: number, cell: number): ViewParticipant => ({
     held: 0,
     guard: false,
     stunTicks: 0,
+    rootTicks: 0,
     dashing: false,
     dodgeCooldownTicks: 0,
     skillCooldownTicks: 0,

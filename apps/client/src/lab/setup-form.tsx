@@ -16,6 +16,7 @@ import {
   KIT_SWITCH_LABELS,
   KIT_SWITCH_NEEDS,
   KIT_SWITCHES,
+  ROOT_CHOICES,
   WINDUP_CHOICES,
   WINDUP_DNAS,
 } from "./kit-switches.ts";
@@ -304,6 +305,28 @@ export function SetupForm({
               </select>
             </label>
           ))}
+          <label>
+            raiz do passo sombrio
+            <select
+              id="setup-root"
+              value={String(draft.kits.rootMs ?? params.kits.shadowStep.rootMs)}
+              onChange={(e) =>
+                onChange({
+                  ...draft,
+                  kits: {
+                    ...draft.kits,
+                    rootMs: Number(e.currentTarget.value),
+                  },
+                })
+              }
+            >
+              {ROOT_CHOICES.map((ms) => (
+                <option key={ms} value={String(ms)}>
+                  {ms === 0 ? "nenhuma" : `${ms} ms`}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </fieldset>
       <div class="lab-row">
