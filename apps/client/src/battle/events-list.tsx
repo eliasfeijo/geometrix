@@ -19,6 +19,7 @@ export function eventText(
     `${p.name} (${sides.tag(p.side)} ${DNA_GLYPHS[p.dna]})`;
   switch (event.type) {
     case "attacked":
+    case "windup":
     case "missed":
       return null;
     case "strike":

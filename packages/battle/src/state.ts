@@ -10,7 +10,7 @@ import type { RngState } from "./rng.ts";
  * Bumped when the same log starts giving another result (plan section 11).
  * Snapshots and logs of another version are refused.
  */
-export const BATTLE_VERSION = 7;
+export const BATTLE_VERSION = 8;
 
 export type Carry = { materia: number; cristal: number };
 
@@ -35,6 +35,21 @@ export type Intent = {
 
 /** The bag key held: drop (Q) or pick up (E). */
 export type Bag = "drop" | "pickup";
+
+/**
+ * A melee blow winding up (arcane duelist spec B-6..B-9, plan section 4):
+ * fixed at its start, with what it carries from the bar released then. It
+ * lands in `dir` at `impactTick`, unless a dodge, a stun or death cancels it.
+ * `id` comes from the battle's `nextId`.
+ */
+export type Windup = {
+  id: number;
+  dir: Dir;
+  impactTick: number;
+  damage: number;
+  stunTicks: number;
+  breakGuard: boolean;
+};
 
 /** A creep's kit in this battle (kits plan section 4). */
 export type Kit = {
@@ -64,6 +79,8 @@ export type Kit = {
   skillCooldownTicks: number;
   /** The bar released this tick, for the skill; null when none goes out. */
   released: number | null;
+  /** The melee blow winding up, or null (arcane duelist spec B-6). */
+  windup: Windup | null;
 };
 
 export type Participant = {

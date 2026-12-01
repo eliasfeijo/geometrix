@@ -40,7 +40,27 @@ export type Result = {
 
 /** What an event says, without its place in the tick. */
 export type BattleEventBody =
-  | { type: "attacked"; participant: ParticipantRef; dir: Dir }
+  | {
+      /**
+       * An attack going out, or a wound-up blow landing (arcane duelist spec
+       * B-10): then `windup` is the wind-up's id.
+       */
+      type: "attacked";
+      participant: ParticipantRef;
+      dir: Dir;
+      windup?: number;
+    }
+  | {
+      /**
+       * A melee blow starting to wind up (arcane duelist spec B-7, B-10): it
+       * lands in `dir` at `impactTick`, unless cancelled.
+       */
+      type: "windup";
+      participant: ParticipantRef;
+      id: number;
+      dir: Dir;
+      impactTick: number;
+    }
   | {
       /**
        * A charged strike going out (kits spec D18), after its `attacked`;

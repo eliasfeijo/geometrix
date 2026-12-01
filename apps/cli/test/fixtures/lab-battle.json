@@ -1,5 +1,5 @@
 {
-  "battleVersion": 7,
+  "battleVersion": 8,
   "setup": {
     "rule": "grid",
     "arena": [
@@ -295,5 +295,5 @@
       "commands": [{ "type": "intent", "id": 1, "move": null, "attack": false }]
     }
   ],
-  "finalHash": "bc850daf42cc89c263386d9621560a8d5659112a802f3d1c875006fb6dbab4b0"
+  "finalHash": "4ccac4011ef79aa609db08639be86973b1f1afc7216cfb7c620d998c89b16070"
 }
