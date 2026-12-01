@@ -196,7 +196,8 @@ describe("arcane duelist params (K+ spec section 6)", () => {
         kits.riposte.enabled,
         kits.shadowStep.enabled,
         backstab.enabled,
-      ]).toEqual([0, 0, 0, 0]);
+        kits.guard.blocksMelee,
+      ]).toEqual([0, 0, 0, 0, 0]);
     }
   });
 
@@ -208,6 +209,7 @@ describe("arcane duelist params (K+ spec section 6)", () => {
       p.kits.riposte.enabled = 1;
       p.kits.shadowStep.enabled = 1;
       p.backstab.enabled = 1;
+      p.kits.guard.blocksMelee = 1;
     });
     expect(msToTicks(params, params.dna.triangle.windupMs)).toBe(5);
   });
@@ -244,6 +246,7 @@ describe("arcane duelist params (K+ spec section 6)", () => {
       (p: Mutable<BattleParams>) => (p.kits.riposte.enabled = 2),
       (p: Mutable<BattleParams>) => (p.kits.shadowStep.enabled = 2),
       (p: Mutable<BattleParams>) => (p.backstab.enabled = 2),
+      (p: Mutable<BattleParams>) => (p.kits.guard.blocksMelee = 2),
     ]) {
       expect(refusals(edit)).toThrow("must be 0 or 1");
     }

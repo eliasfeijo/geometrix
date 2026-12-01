@@ -144,7 +144,7 @@ describe("blocking (TR-2)", () => {
     expect(of(events, "hit")).toHaveLength(1);
   });
 
-  test("a melee blow is not blocked", () => {
+  test("with blocksMelee off, a melee blow is not blocked", () => {
     const state = duel("triangle", "square");
     put(state, 2, 3, 3, "left");
     run(state, 4, press(1));

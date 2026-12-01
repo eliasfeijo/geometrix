@@ -90,7 +90,7 @@ Interpretations, to validate in the playtest:
 
 ## F2 — The guard against melee, Parry and Perfect Parry
 
-- [ ] Guard against frontal melee (B-17d, B-17e): wind-up impacts, instant blows, the lance and `chargeStrike`;
+- [x] Guard against frontal melee (B-17d, B-17e): wind-up impacts, instant blows, the lance and `chargeStrike`;
       blocked below the break threshold, broken at or above it (`held × 1000 ≥ breakGuardPermille × bar`).
 - [ ] The press edge (B-11): the 0 → 1 step of `pressed`, and `attackOnce` with Space up; none while held.
 - [ ] Threat selection (B-12, B-13): frontal wind-ups reaching the triangle and predicted frontal basic projectiles
@@ -113,7 +113,7 @@ Interpretations, to validate in the playtest:
         cancelled, the other not parried by that press.
   - [ ] Projectiles: a predicted frontal shot is a threat; a fan lane and a shot beyond the horizon or behind a rock
         are not; a burned prediction stays burned after the triangle moves.
-  - [ ] The guard blocks a frontal tap strike, the lance and a collision below the threshold (no damage, no stun, the
+  - [x] The guard blocks a frontal tap strike, the lance and a collision below the threshold (no damage, no stun, the
         idle clock not reset); a strike exactly at the threshold breaks it; side and rear blows land.
   - [ ] A released strike above the threshold is parried.
   - [ ] A Parry during the triangle's own wind-up cancels it; after a guard released, a new press parries during the

@@ -49,7 +49,8 @@
       "enabled": 0,
       "barMs": 2000,
       "cooldownMs": 1000,
-      "reflectPermille": 1000
+      "reflectPermille": 1000,
+      "blocksMelee": 0
     },
     "lance": { "enabled": 0, "range": 2 },
     "fan": {
