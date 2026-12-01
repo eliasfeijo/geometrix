@@ -7,7 +7,7 @@
 
 import { clearLine, opposite, type Dir } from "./arena.ts";
 import { blowReach } from "./combat.ts";
-import { chargeMaxTicks } from "./kits.ts";
+import { chargeMaxTicks, straightCharge } from "./kits.ts";
 import { countdownTicks, type Dna, type Reaction } from "./params.ts";
 import { shadowStepLanding, type Landing } from "./shadow-step.ts";
 import {
@@ -51,6 +51,8 @@ export type ViewKit = {
   dodgeCooldownTicks: number;
   skillCooldownTicks: number;
   charging: boolean;
+  /** The locked course of a straight charge running (R25), or null. */
+  chargeDir: Dir | null;
   /** The melee blow winding up, or null (arcane duelist spec B-7). */
   windup: ViewWindup | null;
   /**
@@ -194,10 +196,12 @@ export function battleView(state: BattleState): BattleView {
         dashing: p.kit.dash !== null,
         dodgeCooldownTicks: p.kit.dodgeCooldownTicks,
         skillCooldownTicks: p.kit.skillCooldownTicks,
-        charging:
-          p.kit.held > 0 &&
-          p.kit.charged > 0 &&
-          p.kit.charged < chargeMaxTicks(state.params),
+        charging: straightCharge(state.params)
+          ? p.kit.chargeDir !== null
+          : p.kit.held > 0 &&
+            p.kit.charged > 0 &&
+            p.kit.charged < chargeMaxTicks(state.params),
+        chargeDir: p.kit.chargeDir,
         windup: viewWindup(state, p),
         opportunity: viewOpportunity(state, p),
       },

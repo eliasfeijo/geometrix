@@ -31,6 +31,7 @@ describe("the interpolation (plan P8)", () => {
         dodgeCooldownTicks: 0,
         skillCooldownTicks: 0,
         charging: false,
+        chargeDir: null,
         windup: null,
         opportunity: null,
       },

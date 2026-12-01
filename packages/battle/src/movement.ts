@@ -4,8 +4,14 @@
 import { isRock, neighbor } from "./arena.ts";
 import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { chargeStrike, participantAt, type Hit } from "./combat.ts";
-import { canCharge, chargePermille, skillEnabled } from "./kits.ts";
-import { CELL_COST, pointsPerTick } from "./params.ts";
+import {
+  canCharge,
+  chargePermille,
+  endCharge,
+  skillEnabled,
+  straightCharge,
+} from "./kits.ts";
+import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
 import { nextInt } from "./rng.ts";
 import { carryTotal, type BattleState, type Participant } from "./state.ts";
 
@@ -36,16 +42,18 @@ export function moveGain(state: BattleState, participant: Participant): number {
 /**
  * Stage 3, the turn (plan P3): whoever means to walk faces that way, even if
  * the way is blocked (spec M-2: against rock or a body, it only turns). A
- * dash, a guard and a wind-up (arcane duelist spec B-8) keep the facing.
+ * dash, a guard, a wind-up (arcane duelist spec B-8) and a straight charge
+ * (B-58a) keep the facing.
  */
 export function turnToIntent(state: BattleState): void {
   for (const participant of state.participants) {
-    const { dash, guard, windup } = participant.kit;
+    const { dash, guard, windup, chargeDir } = participant.kit;
     if (
       participant.intent.move !== null &&
       dash === null &&
       !guard &&
-      windup === null
+      windup === null &&
+      chargeDir === null
     ) {
       participant.facing = participant.intent.move;
     }
@@ -115,7 +123,21 @@ export function moveParticipants(
     if (rooted) participant.kit.rootTicks -= 1;
     // The dash is this tick's whole movement.
     if (participant.kit.dash !== null) continue;
-    const dir = participant.intent.move;
+    // A straight charge runs its locked course while a direction is held
+    // (arcane duelist B-58a); letting it go, a stun or a root ends it.
+    const course = participant.kit.chargeDir;
+    if (course !== null) {
+      const reason =
+        participant.kit.stunTicks > 0
+          ? "stun"
+          : rooted
+            ? "root"
+            : participant.intent.move === null
+              ? "release"
+              : null;
+      if (reason !== null) endCharge(state, log, participant, reason);
+    }
+    const dir = participant.kit.chargeDir ?? participant.intent.move;
     // A stun stops the walk, and no points pile up under it (spec B-4).
     if (participant.kit.stunTicks > 0) {
       participant.kit.stunTicks -= 1;
@@ -138,8 +160,15 @@ export function moveParticipants(
     // brake; its ticks run out, the bar stays (D5).
     if (dir !== null && canCharge(state.params, participant)) {
       const { kit } = participant;
-      gain = Math.floor((gain * chargePermille(state.params, kit.held)) / 1000);
-      if (kit.charged === 0) {
+      gain = Math.floor((gain * chargePermille(state.params, kit)) / 1000);
+      let starts = kit.charged === 0;
+      if (straightCharge(state.params)) {
+        // The course locks once the hold is past a tap (B-58).
+        const tap = msToTicks(state.params, state.params.kits.tapMs);
+        starts = kit.chargeDir === null && kit.pressed > tap;
+        if (starts) kit.chargeDir = dir;
+      }
+      if (starts) {
         emit(log, {
           type: "charge",
           participant: participantRef(participant),
@@ -163,6 +192,8 @@ export function moveParticipants(
           chargeStrike(state, log, hits, participant, there, dir);
         }
       }
+      // Bumping into anything else ends a straight charge (B-58d).
+      endCharge(state, log, participant, "bump");
       continue;
     }
     const list = contenders.get(target);

@@ -48,7 +48,7 @@ test("a 6 h bot world of seed 42 through the host hashes to a stable value", () 
     .update(serializeHost(host))
     .digest("hex");
   expect(hash).toMatchInlineSnapshot(
-    `"bf9649fcf492f3a3853777729f9ceee5e706b4e2ba601852c3db6f8d4d34bcbc"`,
+    `"e77fcefc74945e0b67f1a2121e0390e7c4f461267ae23e120321b04c3d6f871e"`,
   );
   // Growing to the population cap, with raiders exploring, the world takes
   // over 10 s alone and some 30 s with the whole suite running.

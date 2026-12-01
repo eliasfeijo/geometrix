@@ -510,7 +510,7 @@ the lance off), ▲ dominated × the AI ■ "linha de frente", normal.
 
 - [ ] Gambits and presets (plan §6, spec §5.9): `parry` above attacking, `riposte`, `shadowStep`; wind-up cells in
       `dangerCells` for every DNA.
-- [ ] The square's straight charge (owner, AD1, AD2 and F5's opening; spec R25, §5.11), behind
+- [x] The square's straight charge (owner, AD1, AD2 and F5's opening; spec R25, §5.11), behind
       `kits.strike.straight`: course locked, accelerating with no limit, ending with no blow and the cooldown.
 - [ ] The AI's straight charge (spec R26, B-59, B-60): only at a target hard to escape; cancelled by difficulty.
 - [ ] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).

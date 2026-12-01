@@ -389,6 +389,7 @@ export function chargeStrike(
   }
   kit.held = 0;
   kit.charged = 0;
+  kit.chargeDir = null;
   kit.spent = true;
 }
 
