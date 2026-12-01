@@ -216,11 +216,14 @@ function open(mind: Mind, cell: number): boolean {
 
 /**
  * Whether `target` has trouble getting out of a charge coming along `dir`
- * (R26): it is winding up a blow, it faces away along the line (it is
- * moving away), or neither cell beside it is free.
+ * (R26): it is winding up a blow, it holds a raised guard (which keeps it
+ * from walking; owner, AD3), it is stunned or rooted, it faces away along
+ * the line (it is moving away), or neither cell beside it is free.
  */
 function hardToEscape(mind: Mind, target: ViewParticipant, dir: Dir): boolean {
-  if (target.kit.windup !== null) return true;
+  const { kit } = target;
+  if (kit.windup !== null || kit.guard) return true;
+  if (kit.stunTicks > 0 || kit.rootTicks > 0) return true;
   if (target.facing === dir) return true;
   const sides: readonly Dir[] =
     dir === "up" || dir === "down" ? ["left", "right"] : ["up", "down"];

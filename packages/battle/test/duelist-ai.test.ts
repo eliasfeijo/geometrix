@@ -375,6 +375,18 @@ describe("the square's straight charge (R26, B-59, B-60)", () => {
     expect(types(decide(facing, charge))).toContain("intent");
   });
 
+  test("it starts at a target that holds a guard, or is stunned or rooted", () => {
+    for (const set of [
+      (k: { guard: boolean }) => (k.guard = true),
+      (k: { stunTicks: number }) => (k.stunTicks = 4),
+      (k: { rootTicks: number }) => (k.rootTicks = 3),
+    ]) {
+      const state = line("left");
+      set(state.participants[1]!.kit as never);
+      expect(types(decide(state, charge))).toContain("intent");
+    }
+  });
+
   test("it starts at a target with no free cell beside it", () => {
     const state = line("left");
     put(state, 2, 5, 3, "left");
