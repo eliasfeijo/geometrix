@@ -1,7 +1,7 @@
 # M2 spec — The Arcane Duelist
 
-**Status:** Draft, reconciled 2026-12-01 with the owner's decisions of the design review (§2.2) and the repository's
-code; the owner approves the documents before F1 · **Date:** 2026-11-28 · **Milestone:** M2 — The ambush, slice
+**Status:** Approved by the owner 2026-12-01 (reconciled the same day with the design review's decisions, §2.2, and
+the repository's code) · **Date:** 2026-11-28 · **Milestone:** M2 — The ambush, slice
 **K+**, after K and before R's F8 ([ROADMAP](../../ROADMAP.md))
 
 **Related specs:** [DNA kits](../m2-kits/spec.md), [battle rebalance](../m2-rebalance/spec.md), [groups and formations](../m2-groups/spec.md)  

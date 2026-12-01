@@ -1,7 +1,7 @@
 # M2 plan — The Arcane Duelist
 
-**Status:** Draft, reconciled 2026-12-01 with the owner's decisions (spec §2.2); the owner approves it with the spec
-and the tasks before F1 · **Date:** 2026-11-29
+**Status:** Approved by the owner 2026-12-01 (reconciled the same day with the owner's decisions, spec §2.2) ·
+**Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Tasks:** [tasks.md](tasks.md)
 
 Every number is a hypothesis (spec §6). The behavior and its IDs (B-n) are in the spec's §5; this plan says where each

@@ -1,7 +1,7 @@
 # M2 tasks — The Arcane Duelist
 
-**Status:** F0 reconciled 2026-12-01 (the owner's decisions in spec §2.2); waiting for the owner's approval of the
-documents. No implementation phase has started · **Date:** 2026-11-29
+**Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 in
+progress · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
@@ -15,7 +15,7 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
 - [x] Design review (2026-12-01): the owner's decisions R1–R16 (spec §2.2), the conflicts with the code (spec §8.2),
       the documents reconciled (spec, plan, tasks, GDD 06 and 07, ROADMAP, dashboard, CLAUDE.md, R's tasks, G's plan,
       K's tasks).
-- [ ] **Checkpoint:** the owner approves spec, plan and tasks. This approves the documents, not any gameplay value.
+- [x] **Checkpoint:** the owner approves spec, plan and tasks (2026-12-01). This approves the documents, not any gameplay value.
 
 ## F1 — The wind-up and the triangle's melee basic
 
