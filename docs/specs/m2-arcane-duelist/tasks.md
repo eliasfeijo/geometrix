@@ -696,6 +696,15 @@ Interpretations in the code, to validate at AD4:
    are the lab's, as AD1–AD3 judged them.
 3. The soak ran with the params' switches (all on); nothing in its checks distinguishes K+.
 
+**AD4 record (owner, a world battle at ×8 then ×36, 2026-12-01).** Group A: everything worked in the world except the
+Shadow Step, which the owner could not set up (finding a fight with a triangle is hard: no groups yet); the deaths
+(to a wanderer, then to two squares) say nothing about the network. Group B: the owner saw the AI ▲ execute the Shadow
+Step on them, so the world shows the Parry, Riposte, Shadow Step and the rest working; further groups were judged
+low-information and skipped. Not answered: Q6, the AI ■ against a target standing in the open (still open).
+**Decided** (owner): the 3 × 3 cost (57.6 ms against 50) is **accepted for P**, provisional. The frame (18,147 B/s
+against 16,384) is **not acted on now**: slice G's battles in groups will change the number, so it is measured again
+after G (a target moved or a cadence change is judged then). Nothing was optimized in F6.
+
 **AD4** (owner, a world battle, [PLAYTEST](../../PLAYTEST.md) "The arcane duelist in the world"); K+ closes, R F8a next.
 
 ## Notes
