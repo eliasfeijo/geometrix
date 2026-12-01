@@ -180,25 +180,43 @@ describe("kits params (kits plan section 3)", () => {
 });
 
 describe("arcane duelist params (K+ spec section 6)", () => {
-  test("everything is off in both params files", () => {
-    for (const params of [
-      parseBattleParams(readDefaultParamsJson()),
-      loadTestParams(),
-    ]) {
-      const { dna, kits, backstab } = params;
-      expect([
-        dna.square.windupMs,
-        dna.triangle.windupMs,
-        dna.circle.windupMs,
-      ]).toEqual([0, 0, 0]);
-      expect([
-        kits.parry.enabled,
-        kits.riposte.enabled,
-        kits.shadowStep.enabled,
-        backstab.enabled,
-        kits.guard.blocksMelee,
-      ]).toEqual([0, 0, 0, 0, 0]);
-    }
+  test("the test params have everything off", () => {
+    const { dna, kits, backstab } = loadTestParams();
+    expect([
+      dna.square.windupMs,
+      dna.triangle.windupMs,
+      dna.circle.windupMs,
+    ]).toEqual([0, 0, 0]);
+    expect([
+      kits.parry.enabled,
+      kits.riposte.enabled,
+      kits.shadowStep.enabled,
+      backstab.enabled,
+      kits.guard.blocksMelee,
+      kits.strike.straight,
+    ]).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  test("the world's params have the arcane duelist on (F6, AD3)", () => {
+    const { dna, kits, backstab } = parseBattleParams(readDefaultParamsJson());
+    expect([
+      dna.square.windupMs,
+      dna.triangle.windupMs,
+      dna.circle.windupMs,
+    ]).toEqual([450, 250, 0]);
+    // The triangle's basic is a melee blow.
+    expect([dna.triangle.range, dna.triangle.projectileCellsPerSecond]).toEqual(
+      [1, 0],
+    );
+    expect([
+      kits.parry.enabled,
+      kits.riposte.enabled,
+      kits.shadowStep.enabled,
+      backstab.enabled,
+      kits.guard.blocksMelee,
+      kits.strike.straight,
+    ]).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(kits.shadowStep.rootMs).toBe(150);
   });
 
   test("accepts every switch on with its requirements", () => {

@@ -8,15 +8,15 @@
       "cooldownMs": 1000,
       "cellsPerSecond": 3,
       "projectileCellsPerSecond": 0,
-      "windupMs": 0
+      "windupMs": 450
     },
     "triangle": {
       "damage": 20,
-      "range": 4,
+      "range": 1,
       "cooldownMs": 800,
       "cellsPerSecond": 4,
-      "projectileCellsPerSecond": 10,
-      "windupMs": 0
+      "projectileCellsPerSecond": 0,
+      "windupMs": 250
     },
     "circle": {
       "damage": 24,
@@ -44,7 +44,7 @@
       "breakGuardPermille": 500,
       "chargeSpeedPermille": 1750,
       "chargeMaxMs": 1500,
-      "straight": 0,
+      "straight": 1,
       "straightSpeedPermille": 2000,
       "straightRampMs": 1000
     },
@@ -53,7 +53,7 @@
       "barMs": 2000,
       "cooldownMs": 1000,
       "reflectPermille": 1000,
-      "blocksMelee": 0
+      "blocksMelee": 1
     },
     "fan": {
       "enabled": 1,
@@ -63,13 +63,13 @@
       "cooldownMs": 6000
     },
     "parry": {
-      "enabled": 0,
+      "enabled": 1,
       "windowMs": 200,
       "perfectWindowMs": 100,
       "projectileThreatMs": 450
     },
     "riposte": {
-      "enabled": 0,
+      "enabled": 1,
       "windowMs": 1000,
       "meleeDamagePermille": 2500,
       "projectileDamagePermille": 2000,
@@ -77,13 +77,13 @@
       "projectileRangePermille": 2000
     },
     "shadowStep": {
-      "enabled": 0,
+      "enabled": 1,
       "windowMs": 1000,
       "strikeWindowMs": 1000,
       "rootMs": 150
     }
   },
-  "backstab": { "enabled": 0, "damagePermille": 2000 },
+  "backstab": { "enabled": 1, "damagePermille": 2000 },
   "carry": { "fullBrakePermille": 500 },
   "exit": { "dwellMs": 2000 },
   "inactivity": { "timeoutMs": 15000 },

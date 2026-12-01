@@ -91,7 +91,7 @@ const runStock = (
 ) => sum(tallies.map((tally) => total(pick(tally))));
 
 describe("EncounterTracker", () => {
-  const runs = [42, 1].map((seed) => violentWorld(seed, 2));
+  const runs = [42, 1, 5, 8].map((seed) => violentWorld(seed, 2));
 
   test("the worlds have every kind of outcome", () => {
     expect(allTeamSum(runs, (t) => t.outcomesAsVictim.paid)).toBeGreaterThan(0);
@@ -105,11 +105,14 @@ describe("EncounterTracker", () => {
     // quiet after its first fights (measured 2026-11-25: 5 battles, 1 death
     // with no cargo, 0 paid and 0 dropped in 2 h, 12 h and the 72 h of the
     // world); seed 1 carries them (100 paid, 20 materia dropped in 2 h).
+    // With the arcane duelist on in params/battle.json (K+ F6) seed 1 pays
+    // 100 and drops none, and seeds 5 and 8 drop 4 and 20 (measured
+    // 2026-12-01), so the floors run over the four worlds.
     expect(allTeamStock(runs, (t) => t.extortionPaid)).toBeGreaterThan(0);
     expect(runStock(runs, (tally) => tally.spoils.dropped)).toBeGreaterThan(0);
   });
 
-  test.each([0, 1])("seed %#: the counts add up", (run) => {
+  test.each([0, 1, 2, 3])("seed %#: the counts add up", (run) => {
     const tally = runs[run]!;
     const { teams } = tally;
     // Every encounter has one aggressor, one victim and one outcome.
@@ -152,7 +155,7 @@ describe("EncounterTracker", () => {
     );
   });
 
-  test.each([0, 1])("seed %#: the battle stats add up", (run) => {
+  test.each([0, 1, 2, 3])("seed %#: the battle stats add up", (run) => {
     const tally = runs[run]!;
     const stats = tally.battleStats;
     expect(sum(CAUSES.map((c) => stats.byCause[c]))).toBe(tally.battlesOpened);
@@ -187,7 +190,7 @@ describe("EncounterTracker", () => {
     expect(died).toBe(deaths);
   });
 
-  test.each([0, 1])("seed %#: what changes hands is conserved", (run) => {
+  test.each([0, 1, 2, 3])("seed %#: what changes hands is conserved", (run) => {
     const tally = runs[run]!;
     const { spoils } = tally;
     expect(teamStock(tally, (t) => t.extortionPaid)).toBe(

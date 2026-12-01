@@ -6,7 +6,7 @@
 // the map (the button or Esc) stops the frames; the dominated creep then plays
 // by its gambits, and the map's battle sign brings the screen back.
 
-import type { ViewParticipant } from "@geometrix/battle";
+import type { BattleParams, ViewParticipant } from "@geometrix/battle";
 import { isOwnCreep, type CreepView, type TeamView } from "@geometrix/sim";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
@@ -283,7 +283,7 @@ export function BattleScreen() {
         </div>
         <p class="battle-hint battle-who">
           {you !== undefined
-            ? `Você joga com ${you.name}. Setas ou WASD andam · Shift + seta vira · espaço ataca (segurar: a habilidade do DNA) · toque duplo na direção esquiva · Q larga a bolsa · E cata · P pausa para todos · Esc volta ao mapa.`
+            ? `Você joga com ${you.name}. Setas ou WASD andam · Shift + seta vira · espaço ataca (segurar: a habilidade do DNA) · toque duplo na direção esquiva · Q larga a bolsa · E cata · P pausa para todos · Esc volta ao mapa.${duelistHint(you, params)}`
             : running
               ? "Assistindo. Esc volta ao mapa."
               : "A batalha acabou. Esc volta ao mapa."}
@@ -469,4 +469,13 @@ export function BattleReturn() {
       </button>
     </div>
   );
+}
+
+/**
+ * What the arcane duelist adds for the triangle, when the battle has it on
+ * (arcane duelist spec B-11): a tap in the window before the impact parries.
+ */
+function duelistHint(you: ViewParticipant, params: BattleParams): string {
+  if (you.dna !== "triangle" || params.kits.parry.enabled !== 1) return "";
+  return " ▲: um toque no espaço quando o golpe vai chegar apara; apara perfeito é o mais perto do impacto.";
 }
