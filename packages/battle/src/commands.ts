@@ -251,6 +251,8 @@ export function applyCommand(
       return;
     case "attackOnce":
       participant.intent.attackLatch = true;
+      // With Space up, this is the press itself (arcane duelist spec B-11).
+      if (participant.kit.pressed === 0) participant.kit.press = true;
       return;
     case "face":
       participant.facing = command.dir;

@@ -84,11 +84,16 @@ const kits = {
     chargeSpeedPermille: positive,
     chargeMaxMs: positive,
   },
+  /**
+   * `blocksMelee` 0 or 1 (arcane duelist spec B-17d, R5): a raised guard also
+   * blocks a frontal melee blow that does not break it.
+   */
   guard: {
     enabled: nonNegative,
     barMs: positive,
     cooldownMs: nonNegative,
     reflectPermille: nonNegative,
+    blocksMelee: nonNegative,
   },
   lance: { enabled: nonNegative, range: positive },
   fan: {
@@ -239,6 +244,9 @@ function checkKits(k: BattleParams["kits"], issues: string[]): void {
     }
   }
   const { strike, fan, dodge, parry, riposte, shadowStep } = k;
+  if (k.guard.blocksMelee > 1) {
+    issues.push("kits.guard.blocksMelee: must be 0 or 1");
+  }
   if (strike.fullDamagePermille < 1000) {
     issues.push("kits.strike.fullDamagePermille: must be >= 1000");
   }

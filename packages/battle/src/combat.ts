@@ -24,6 +24,7 @@ import {
   dropGuard,
   skillEnabled,
 } from "./kits.ts";
+import { parries } from "./parry.ts";
 import {
   CELL_COST,
   msToTicks,
@@ -132,22 +133,70 @@ export function windupTicks(
 }
 
 /**
+ * Whether `target`'s raised guard stops a melee blow travelling `dir` (arcane
+ * duelist spec B-17d, B-17e): it faces the blow, and the blow does not break
+ * it. A blow that breaks it lands whole, and stage 6 drops the guard.
+ */
+function guardBlocks(
+  params: BattleParams,
+  target: Participant,
+  dir: Dir,
+  struck: { breakGuard?: boolean },
+): boolean {
+  return (
+    params.kits.guard.blocksMelee === 1 &&
+    target.kit.guard &&
+    target.facing === opposite(dir) &&
+    struck.breakGuard !== true
+  );
+}
+
+/** A melee blow stopped on a guard: no hit, so no damage, no stun, no clock. */
+function blockMelee(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  target: Participant,
+): void {
+  emit(log, {
+    type: "blocked",
+    participant: participantRef(target),
+    from: participantRef(participant),
+    cell: target.cell,
+  });
+}
+
+/**
  * A melee blow from `participant`'s cell towards `dir`: it hits the first
  * enemy on the clear line within `reach`, or misses (spec A-2; arcane
- * duelist B-9). A dashing creep lets it pass (DG-2).
+ * duelist B-9). A dashing creep lets it pass (DG-2). On the target, in order
+ * (B-17f): a wind-up's blow (`threat`, its id) may be parried, then a guard
+ * facing it blocks it unless the blow breaks it (B-17d, B-17e), else it hits.
  */
 function strikeLine(
   state: BattleState,
+  log: BattleEventLog,
   hits: Hit[],
   participant: Participant,
   dir: Dir,
   reach: number,
   struck: { damage: number; stunTicks: number; breakGuard?: boolean },
+  threat?: number,
 ): void {
   const line = clearLine(state.arena, participant.cell, dir, reach);
   for (const cell of line) {
     const target = enemyAt(state, cell, participant.side);
     if (target === undefined) continue;
+    if (
+      threat !== undefined &&
+      parries(state, log, participant.id, target, threat, dir, "melee")
+    ) {
+      return;
+    }
+    if (guardBlocks(state.params, target, dir, struck)) {
+      blockMelee(state, log, participant, target);
+      return;
+    }
     hits.push({
       by: participant.id,
       target: target.id,
@@ -180,14 +229,25 @@ function landWindup(
   });
   const reach = blowReach(state.params, participant);
   if (reach === null) return;
-  strikeLine(state, hits, participant, windup.dir, reach, windup);
+  strikeLine(
+    state,
+    log,
+    hits,
+    participant,
+    windup.dir,
+    reach,
+    windup,
+    windup.id,
+  );
 }
 
 /**
  * The charge's collision (kits spec SQ-4, plan P8), from stage 4: the strike
- * goes out by itself on the enemy the square steps into, with the bar as its
- * charge, and lands with this tick's hits. The hold is spent: the bar and the
- * charge come back with the attack's cooldown (SQ-5).
+ * goes out by itself on the enemy the square steps into, stepping `dir`, with
+ * the bar as its charge, and lands with this tick's hits. The hold is spent:
+ * the bar and the charge come back with the attack's cooldown (SQ-5). A guard
+ * facing the step blocks it unless the strike breaks it (arcane duelist spec
+ * B-17d, B-17e); it is spent all the same.
  */
 export function chargeStrike(
   state: BattleState,
@@ -195,6 +255,7 @@ export function chargeStrike(
   hits: Hit[],
   participant: Participant,
   target: Participant,
+  dir: Dir,
 ): void {
   const { kit } = participant;
   const { cooldownMs, damage } = state.params.dna[participant.dna];
@@ -208,11 +269,16 @@ export function chargeStrike(
   announceAttack(state, log, participant);
   // The blow on a dashing creep is lost (DG-2); the strike is spent anyway.
   if (target.kit.dash === null) {
-    hits.push({
-      by: participant.id,
-      target: target.id,
-      ...blow(state.params, participant, participant.damage ?? damage),
-    });
+    const struck = blow(
+      state.params,
+      participant,
+      participant.damage ?? damage,
+    );
+    if (guardBlocks(state.params, target, dir, struck)) {
+      blockMelee(state, log, participant, target);
+    } else {
+      hits.push({ by: participant.id, target: target.id, ...struck });
+    }
   }
   kit.held = 0;
   kit.charged = 0;
@@ -354,7 +420,7 @@ export function attack(
     }
     if (reach !== null) {
       const struck = blow(state.params, participant, damage);
-      strikeLine(state, hits, participant, dir, reach, struck);
+      strikeLine(state, log, hits, participant, dir, reach, struck);
       continue;
     }
     const cell = neighbor(state.arena, participant.cell, dir);
@@ -407,6 +473,11 @@ export function moveProjectiles(
     const hit = (): boolean => {
       const target = enemyAt(state, projectile.cell, projectile.side);
       if (target === undefined) return false;
+      // A live Parry first (arcane duelist spec B-15, B-17f): the shot ends.
+      const { owner, id, dir } = projectile;
+      if (parries(state, log, owner, target, id, dir, "projectile")) {
+        return true;
+      }
       if (target.kit.guard && target.facing === opposite(projectile.dir)) {
         const { reflectPermille } = state.params.kits.guard;
         const from = refById(state, projectile.owner);

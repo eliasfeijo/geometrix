@@ -69,7 +69,21 @@ export type BattleEventBody =
       type: "windupCancelled";
       participant: ParticipantRef;
       id: number;
-      reason: "dodge" | "stun" | "death";
+      /** `parry`: its owner parried a blow first (arcane duelist B-17). */
+      reason: "dodge" | "stun" | "death" | "parry";
+    }
+  | {
+      /**
+       * A threat of `from` parried by `participant` (arcane duelist spec
+       * B-15, B-17): no hit. `perfectParry` when the press was in the
+       * Perfect window. `threat` is the wind-up's or the projectile's id.
+       */
+      type: "parried" | "perfectParry";
+      participant: ParticipantRef;
+      from: ParticipantRef;
+      threat: number;
+      kind: "melee" | "projectile";
+      cell: number;
     }
   | {
       /**
@@ -94,7 +108,10 @@ export type BattleEventBody =
       up: boolean;
     }
   | {
-      /** A shot of `from` stopped on a guard, without damage (D18). */
+      /**
+       * A shot or a melee blow of `from` stopped on a guard, without damage
+       * (D18; arcane duelist spec B-17d).
+       */
       type: "blocked";
       participant: ParticipantRef;
       from: ParticipantRef;

@@ -12,6 +12,7 @@
 import type { Dir } from "./arena.ts";
 import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { msToTicks, type BattleParams, type Skill } from "./params.ts";
+import { parryOn, pressParry, pruneAttempts } from "./parry.ts";
 import { carryTotal, type BattleState, type Participant } from "./state.ts";
 
 export function skillEnabled(params: BattleParams, skill: Skill): boolean {
@@ -171,6 +172,7 @@ export function resetHold(
   participant.kit.held = 0;
   participant.kit.charged = 0;
   participant.kit.spent = false;
+  participant.kit.parryPress = false;
 }
 
 /**
@@ -180,7 +182,7 @@ export function resetHold(
 export function cancelWindup(
   log: BattleEventLog,
   participant: Participant,
-  reason: "dodge" | "stun" | "death",
+  reason: "dodge" | "stun" | "death" | "parry",
 ): void {
   const { windup } = participant.kit;
   if (windup === null) return;
@@ -236,16 +238,34 @@ export function endDashes(state: BattleState): void {
   }
 }
 
-/** Stage 3a: the cooldowns, the hold and the release. */
+/**
+ * Stage 3a: the cooldowns, the press, the hold and the release. The press
+ * (arcane duelist spec B-11) is the tick Space goes down: `pressed` leaving
+ * 0, or an `attackOnce` with Space up (`kit.press`). With the Parry on it
+ * makes an attempt (parry.ts); a live one spends the tap (B-16): a press
+ * shorter than a tick fires nothing, and a hold released as a tap neither,
+ * while a longer hold still raises the guard.
+ */
 export function stepKits(state: BattleState, log: BattleEventLog): void {
   const { params } = state;
   const tapTicks = msToTicks(params, params.kits.tapMs);
+  pruneAttempts(state);
   for (const participant of state.participants) {
     const { kit, intent } = participant;
     if (kit.skillCooldownTicks > 0) kit.skillCooldownTicks -= 1;
     if (kit.dodgeCooldownTicks > 0) kit.dodgeCooldownTicks -= 1;
     kit.released = null;
+    const press = kit.press || (intent.attack && kit.pressed === 0);
+    kit.press = false;
     if (!skillEnabled(params, kit.skill)) continue;
+    if (
+      press &&
+      parryOn(state, participant) &&
+      pressParry(state, participant)
+    ) {
+      if (intent.attack) kit.parryPress = true;
+      else intent.attackLatch = false;
+    }
     if (intent.attack) {
       // The press armed the latch (a tap within one tick); while Space is
       // down it is a hold, and only the release says which.
@@ -267,8 +287,9 @@ export function stepKits(state: BattleState, log: BattleEventLog): void {
       resetHold(state, log, participant);
       continue;
     }
-    if (kit.pressed <= tapTicks || kit.held === 0) intent.attackLatch = true;
-    else kit.released = kit.held;
+    if (kit.pressed <= tapTicks || kit.held === 0) {
+      if (!kit.parryPress) intent.attackLatch = true;
+    } else kit.released = kit.held;
     resetHold(state, log, participant);
   }
 }

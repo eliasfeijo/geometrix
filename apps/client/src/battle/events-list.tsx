@@ -36,6 +36,10 @@ export function eventText(
       return `${who(event.participant)} bloqueia ${who(event.from)}`;
     case "guardBroken":
       return `${who(event.by)} quebra a guarda de ${who(event.participant)}`;
+    case "parried":
+      return `${who(event.participant)} apara ${who(event.from)}`;
+    case "perfectParry":
+      return `${who(event.participant)} apara ${who(event.from)}: perfeito!`;
     case "reflected":
       return `${who(event.participant)} reflete o tiro de ${who(event.from)}`;
     case "fan":

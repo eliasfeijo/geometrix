@@ -3,7 +3,10 @@
 // time (they keep fading while paused). Who attacks pulses; whoever is hit
 // flashes, with the damage rising over it; a shot that vanishes without a
 // hit leaves a spark where it did. Who dies bursts where it fell, and who
-// flees leaves an arrow out of the arena, both with its name (C13).
+// flees leaves an arrow out of the arena, both with its name (C13). A guard
+// that blocks shows a square shield; a Parry a diamond with sparks, and a
+// Perfect one a star burst and its word too, never colour alone (arcane
+// duelist spec B-17).
 
 import type { BattleEvent, BattleParams, Dir, Dna } from "@geometrix/battle";
 
@@ -26,6 +29,21 @@ export type Effect =
       at: number;
     }
   | { kind: "miss"; side: number; cell: number; dir: Dir; at: number }
+  | {
+      /** A shot or a blow stopped on `id`'s guard (B-17d). */
+      kind: "block";
+      id: number;
+      cell: number;
+      at: number;
+    }
+  | {
+      /** `id` parried a blow or a shot (B-17); `perfect` in the narrow window. */
+      kind: "parry";
+      id: number;
+      cell: number;
+      perfect: boolean;
+      at: number;
+    }
   | {
       kind: "death";
       id: number;
@@ -53,6 +71,8 @@ export const EFFECT_MS: Record<Effect["kind"], number> = {
   attack: 300,
   hit: 900,
   miss: 600,
+  block: 500,
+  parry: 800,
   death: 1400,
   escape: 1400,
 };
@@ -114,6 +134,21 @@ export function effectsOf(
         id: event.target.id,
         cell: event.cell,
         damage: event.damage,
+        at,
+      });
+    } else if (event.type === "blocked") {
+      effects.push({
+        kind: "block",
+        id: event.participant.id,
+        cell: event.cell,
+        at,
+      });
+    } else if (event.type === "parried" || event.type === "perfectParry") {
+      effects.push({
+        kind: "parry",
+        id: event.participant.id,
+        cell: event.cell,
+        perfect: event.type === "perfectParry",
         at,
       });
     } else if (event.type === "missed") {

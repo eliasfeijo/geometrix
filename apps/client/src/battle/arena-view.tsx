@@ -420,6 +420,68 @@ function EffectMark({
       </g>
     );
   }
+  if (effect.kind === "block") {
+    // A square shield around the guard, that tightens and fades.
+    const half = 0.62 - 0.12 * p;
+    return (
+      <g class="battle-effect" data-kind={effect.kind} opacity={1 - p}>
+        <rect
+          x={cx - half}
+          y={cy - half}
+          width={half * 2}
+          height={half * 2}
+          rx={0.08}
+          fill="none"
+          stroke="#c9d1dc"
+          stroke-width={0.16}
+        />
+      </g>
+    );
+  }
+  if (effect.kind === "parry") {
+    // A diamond that opens with four sparks; a Perfect one adds a star burst
+    // of eight rays and its word over the creep (B-17: not colour alone).
+    const r = 0.5 + 0.45 * p;
+    const fade = p < 0.5 ? 1 : 1 - (p - 0.5) / 0.5;
+    const rays = effect.perfect ? 8 : 4;
+    const inner = 0.55 + 0.2 * p;
+    const outer = inner + (effect.perfect ? 0.55 : 0.3);
+    return (
+      <g class="battle-effect" data-kind={effect.kind} opacity={fade}>
+        <polygon
+          points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
+          fill="none"
+          stroke="#ffffff"
+          stroke-width={effect.perfect ? 0.16 : 0.1}
+        />
+        <g stroke="#ffffff" stroke-width={0.09} stroke-linecap="round">
+          {Array.from({ length: rays }, (_, i) => {
+            const a = (Math.PI * 2 * i) / rays + Math.PI / rays;
+            const [ux, uy] = [Math.cos(a), Math.sin(a)];
+            return (
+              <line
+                key={i}
+                x1={cx + ux * inner}
+                y1={cy + uy * inner}
+                x2={cx + ux * outer}
+                y2={cy + uy * outer}
+              />
+            );
+          })}
+        </g>
+        {effect.perfect && (
+          <text
+            class="battle-perfect"
+            x={cx}
+            y={cy - 1.2 - 0.4 * p}
+            text-anchor="middle"
+          >
+            PERFEITO
+          </text>
+        )}
+      </g>
+    );
+  }
   // The miss: a spark on the face of the last cell, the way the shot flew.
   const [dx, dy] = STEP[effect.dir];
   const sx = cx + dx * 0.5;

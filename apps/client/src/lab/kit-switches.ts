@@ -2,6 +2,11 @@
 // lance and the reflection too, applied to the params the worker gets for a
 // battle, so the exported log keeps them. Every kit starts on in the lab
 // (spec section 6); params/battle.json keeps them off until K1.
+//
+// The arcane duelist's (spec section 6, plan section 9 F2): the Parry, the
+// guard's melee block, the triangle's melee basic (params/battle.json keeps
+// its shot until F6) and the melee wind-up of the square and the triangle,
+// for checkpoint AD1.
 
 import type { BattleParams } from "@geometrix/battle";
 
@@ -12,9 +17,24 @@ export const KIT_SWITCHES = [
   "lance",
   "fan",
   "reflect",
+  "parry",
+  "blockMelee",
+  "triangleMelee",
 ] as const;
 export type KitSwitch = (typeof KIT_SWITCHES)[number];
-export type KitSwitches = Record<KitSwitch, boolean>;
+
+/** The DNAs whose melee blow the lab winds up (arcane duelist spec R2). */
+export const WINDUP_DNAS = ["square", "triangle"] as const;
+export type WindupDna = (typeof WINDUP_DNAS)[number];
+
+/**
+ * The switches, and the wind-up of each melee DNA in ms when the lab sets
+ * it (absent: the params' own). A session saved before a switch existed
+ * lacks it: off.
+ */
+export type KitSwitches = Record<KitSwitch, boolean> & {
+  windupMs?: Partial<Record<WindupDna, number>>;
+};
 
 export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
   dodge: "esquiva",
@@ -23,7 +43,30 @@ export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
   lance: "lança ▲",
   fan: "leque ●",
   reflect: "reflexo ▲",
+  parry: "aparar ▲",
+  blockMelee: "guarda bloqueia corpo a corpo ▲",
+  triangleMelee: "▲ corpo a corpo",
 };
+
+/** The wind-ups the form offers, in ms: multiples of the 50 ms tick. */
+export const WINDUP_CHOICES = [
+  0, 100, 150, 200, 250, 300, 350, 400, 450, 500,
+] as const;
+
+/**
+ * The lab's starting wind-ups (arcane duelist spec section 6): the square
+ * instant (its 450 ms is the experiment), the triangle 250 ms.
+ */
+export const LAB_WINDUP_MS: Record<WindupDna, number> = {
+  square: 0,
+  triangle: 250,
+};
+
+/**
+ * The triangle's melee basic (spec B-1, P1): its DNA's attack with no
+ * projectile speed, on the cell in front.
+ */
+const TRIANGLE_MELEE = { projectileCellsPerSecond: 0, range: 1 } as const;
 
 export function allKits(on: boolean): KitSwitches {
   return {
@@ -33,21 +76,37 @@ export function allKits(on: boolean): KitSwitches {
     lance: on,
     fan: on,
     reflect: on,
+    parry: on,
+    blockMelee: on,
+    triangleMelee: on,
   };
 }
 
 /**
  * `params` with the switches applied. The reflection has no switch of its own
- * in the params: off, the guard reflects 0‰, which only blocks.
+ * in the params: off, the guard reflects 0‰, which only blocks. The Riposte
+ * needs the Parry, so off with it.
  */
 export function switchedParams(
   params: BattleParams,
   switches: KitSwitches,
 ): BattleParams {
-  const { kits } = params;
+  const { kits, dna } = params;
   const enabled = (key: KitSwitch) => (switches[key] ? 1 : 0);
+  const windup = (d: WindupDna) => ({
+    ...dna[d],
+    windupMs: switches.windupMs?.[d] ?? dna[d].windupMs,
+  });
   return {
     ...params,
+    dna: {
+      ...dna,
+      square: windup("square"),
+      triangle: {
+        ...windup("triangle"),
+        ...(switches.triangleMelee === true && TRIANGLE_MELEE),
+      },
+    },
     kits: {
       ...kits,
       dodge: { ...kits.dodge, enabled: enabled("dodge") },
@@ -56,17 +115,30 @@ export function switchedParams(
         ...kits.guard,
         enabled: enabled("guard"),
         reflectPermille: switches.reflect ? kits.guard.reflectPermille : 0,
+        blocksMelee: enabled("blockMelee"),
       },
       lance: { ...kits.lance, enabled: enabled("lance") },
       fan: { ...kits.fan, enabled: enabled("fan") },
+      parry: { ...kits.parry, enabled: enabled("parry") },
+      riposte: {
+        ...kits.riposte,
+        enabled: switches.parry === true ? kits.riposte.enabled : 0,
+      },
     },
   };
 }
 
 /** The switches in a few words, for the session's matchup. */
 export function switchesText(switches: KitSwitches): string {
-  const off = KIT_SWITCHES.filter((key) => !switches[key]);
-  if (off.length === 0) return "kits";
-  if (off.length === KIT_SWITCHES.length) return "sem kits";
-  return `sem ${off.map((key) => KIT_SWITCH_LABELS[key]).join(", ")}`;
+  const off = KIT_SWITCHES.filter((key) => switches[key] !== true);
+  const kits =
+    off.length === 0
+      ? "kits"
+      : off.length === KIT_SWITCHES.length
+        ? "sem kits"
+        : `sem ${off.map((key) => KIT_SWITCH_LABELS[key]).join(", ")}`;
+  const windups = WINDUP_DNAS.filter((d) => (switches.windupMs?.[d] ?? 0) > 0)
+    .map((d) => `${d === "square" ? "■" : "▲"} ${switches.windupMs![d]} ms`)
+    .join(" ");
+  return windups === "" ? kits : `${kits} · preparo ${windups}`;
 }

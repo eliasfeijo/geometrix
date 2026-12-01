@@ -156,7 +156,7 @@ export function moveParticipants(
       if (strikesOnCollision(state, participant)) {
         const there = participantAt(state, target);
         if (there !== undefined && there.side !== participant.side) {
-          chargeStrike(state, log, hits, participant, there);
+          chargeStrike(state, log, hits, participant, there, dir);
         }
       }
       continue;

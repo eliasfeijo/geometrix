@@ -15,7 +15,7 @@ import {
   type Reaction,
 } from "@geometrix/battle";
 import type { ArenaName, Kit } from "./assets.ts";
-import { allKits, type KitSwitches } from "./kit-switches.ts";
+import { allKits, LAB_WINDUP_MS, type KitSwitches } from "./kit-switches.ts";
 import { labName } from "./labels.ts";
 
 export type MemberDraft = {
@@ -61,7 +61,7 @@ export function defaultDraft(): SetupDraft {
     seed: 1,
     sides: [[member("square")], [member("circle")]],
     you: 0,
-    kits: allKits(true),
+    kits: { ...allKits(true), windupMs: { ...LAB_WINDUP_MS } },
   };
 }
 

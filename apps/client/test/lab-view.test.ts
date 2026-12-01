@@ -180,6 +180,21 @@ describe("the events list (spec D19)", () => {
         piles: [],
       }),
     ).toBe("fim: ninguém vence");
+    const square = { id: 2, side: 0, dna: "square" as const, name: "Ária" };
+    const parry = {
+      ...base,
+      participant: ref,
+      from: square,
+      threat: 9,
+      kind: "melee" as const,
+      cell: 0,
+    };
+    expect(eventText({ ...parry, type: "parried" })).toBe(
+      "Brasa (B ●) apara Ária (A ■)",
+    );
+    expect(eventText({ ...parry, type: "perfectParry" })).toBe(
+      "Brasa (B ●) apara Ária (A ■): perfeito!",
+    );
   });
 });
 
