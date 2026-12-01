@@ -213,7 +213,7 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
       id, the multipliers floored, `riposted` set, the triangle turned to it.
 - [x] Events (`captured`, `riposte`) and drawing (the held shot, the window).
 - [x] Riposte uses in the CLI counters.
-- [ ] Tests:
+- [x] Tests:
   - [x] Expiry: a press at `o + 19` ripostes, at `o + 20` is a normal press.
   - [x] Consumed once, hit or not; a newer opportunity replaces the older (the held shot discarded).
   - [x] Invalid target (moved away, dead, gone): discarded, and the press goes on as a Parry attempt or a normal press.
@@ -221,46 +221,67 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
         source that left the line; another triangle cannot capture it; a guard reflects or blocks it.
   - [x] Riposte priority over a Parry threat in the same press.
 
-**F3 handoff (2026-12-01, stopped for session usage; F3 is NOT closed).**
+**F3 record (2026-12-01).** `npm run check` green (150 files, 3,359 tests), `geo battle verify` deterministic (its
+params keep the Riposte off; a restore mid-capture and mid-window replays the same in `riposte.test.ts`). The kits-off
+and "K+ off" fixtures unchanged; the battle's fixed hash and `fixtures/lab-battle.json` re-pinned once for
+`BATTLE_VERSION` 10 (b6db10b), and no later fix changed a result; the junction's 6 h world hash did not move.
+`geo battle sweep` (every kit forced on, 9,200 battles) gives the **same report as `main`** line for
+line apart from the run's id, the times and the new "triângulo | riposta" row (0.00: the AI does not riposte, and `withKits` leaves the K+ switches off). The 3 × 3 cost 49.7 and 47.2 ms per
+2,400 ticks against `main`'s 47.7 and 46.2 ms, run in turn on the same machine (noise, as in F2; a first pair read
+61–64 ms on both sides while an orphaned Vitest worker left in this worktree by an earlier run held a core: it was
+killed and the pairs run again).
+Seen in the real lab (Playwright, Chromium, the build): ▲ against an AI ■ with its 450 ms wind-up, a Parry then a
+press: `apara`, `contra-ataca`, a hit of 50 (20 × 2.5); ▲ against an AI ●, a Perfect parry, the shot held and sent back
+(the AI dodged it); the early press's CEDO and the ordinary APAROU, both new in F3, drawn; no page errors.
 
-State:
-- Done and committed: the Parry's cues (`parryBurned` event, effects `parry`/`early`) and the spam test. `check:fast`
-  was green there. The cues have not been looked at in a real browser.
-- Spam finding (`packages/battle/test/spam.test.ts`, report to the owner, not fixed): with every release seen no
-  attack is lost; a release and the next press inside one 50 ms tick merge into one hold and nothing fires (K's input
-  sampling, F2's interpretation 6).
-- In a `wip(battle)` commit: the slot (`Kit.opportunity`, `Kit.riposting`, `Projectile.riposted`), its expiry, the
-  melee Riposte, the capture and return, events `riposte` and `captured` with their list lines, `ViewKit.opportunity`,
-  `BATTLE_VERSION` 10 (`riposte.ts`, `combat.ts`, `kits.ts`, `view.ts`, `step.ts`). Typecheck was green;
-  `test/riposte.test.ts` had 18 of 19 passing, then the 19th's expectation was corrected and **not re-run**.
-  **Not run:** the other tests, lint, Prettier on the last edit. The pinned hashes are **expected to fail**: they are
-  not re-pinned for version 10.
+How F3 was made: a Sonnet lane wrote the cues, the spam test and the Ripostes as a `wip` (bdc8837) and stopped for
+usage; free-model executors (Kilo, nemotron-3-ultra), each step reviewed by the orchestrator, re-pinned the hashes
+(b6db10b), added tests (98feb13; one false "BUG?" test replaced by the orchestrator in b7c5f6b), ticked four test boxes
+(c316ec5) and drew the Riposte (4c05a67). An Opus lane reviewed it all and closed: the battle code matched spec
+sections 5.4, 5.5 and 5.8 and plan section 5's order. It fixed two small things (c888b4d: the view still showed a
+Riposte on the step its window ended, which no press could take; a `projectileSpeedPermille` flooring a shot to 0 cells/s
+would have left it on its cell forever, now refused) and added the tests the ticks claimed but did not have (a
+blocked Riposte is spent; a newer melee Parry discards a held shot, as a real replacement; the view drops the slot). The
+drawing was redone (100cdfc, 9289c64): the target in gold corners where it is drawn, the held shot past the facing's
+pointer on the side it goes back to, a cross on the cell struck or a chevron for the shot, RIPOSTA above the Parry's
+word, the gold in the palette; two client tests that only checked their own fixture were removed. Then the lab's
+switch (20048f3) and the CLI counter (bdf6100).
 
-Next steps:
-1. Run `riposte.test.ts`; re-pin the battle's fixed hash (`packages/battle/test/serialize.test.ts`) and
-   `apps/cli/test/fixtures/lab-battle.json` (version 10, new hash, same commands); check the junction's 6 h hash.
-   The kits-off and "K+ off" fixtures must not change (B-55). `check:fast` green.
-2. Add the missing tests, then tick the slot, melee and capture tasks: a dead target (B-22); the returned shot into
-   a guard with the reflection at 0 blocks it (B-29a); a capture replacing a melee opportunity (B-28, B-50); restore
-   mid-capture; the multipliers floored on odd values (B-26). File: `packages/battle/test/riposte.test.ts`.
-3. Drawing (B-18, B-23, plan section 7): effects for `riposte` and `captured` (`apps/client/src/battle/effects.ts`,
-   `arena-view.tsx`); the window ring and the held shot from `kit.opportunity` (`kit-signs.tsx`, `kit.ts`; the melee
-   target marked). Test: `apps/client/test/lab-effects.test.ts`, `battle-kit.test.ts`.
-4. Lab switch "riposte" (`apps/client/src/lab/kit-switches.ts`): today `riposte.enabled` follows the params (0), so
-   the lab cannot play it. It needs `parry` on. Test: `battle-kit.test.ts`. Then look at it in the real lab.
-5. CLI counter: a `riposte` use for the triangle (`apps/cli/src/kit-uses.ts`, `useOf`, `DNA_USES`).
-6. Close: `npm run check`, `geo battle verify`, `geo battle sweep` and the 3×3 tick cost against `main` on the same
-   machine; the F3 record.
+What F4 onwards needs to know:
+- **`BATTLE_VERSION` 10.** `riposte.ts`: `riposteOn` (the switch over `parryOn`), `openMeleeRiposte` (from
+  `strikeLine` after a melee Parry), `captureShot` (from `moveProjectiles` after a projectile Parry), `riposteTarget`,
+  `pressRiposte` (stage 3a, before `pressParry`: B-45), `expireOpportunities` (the tick's start, after `endDashes`).
+  `combat.ts` `riposte()` runs first in a participant's turn of stage 3b. State: `Kit.opportunity` (the slot:
+  `{ kind: "melee", target, expiresTick }` or `{ kind: "projectile", shot, expiresTick }`), `Kit.riposting` (null
+  between ticks), `Projectile.riposted`.
+- **The slot is F4's too** (B-50): the Shadow Step goes in `Kit.opportunity` as a third kind, the newest replacing the
+  older. A melee Riposte's hit is pushed in `riposte()` with no `dir` or `kind` yet: F4 adds them to `Hit` (plan
+  section 5) for the backstab and the Shadow Step grant.
+- Events `riposte` (`participant`, `kind`, `dir`) and `captured` (`participant`, `from`, `cell`); `ViewKit.opportunity`
+  (the melee target, or the way and damage the shot goes back with), absent once the window is over. The protocol's
+  frame does not carry it yet (F6).
+- The lab: the switch "riposta ▲" (on, greyed out and off without "aparar ▲"). The CLI: a "triângulo | riposta" row
+  in the uses, 0 until the AI ripostes (F5).
 
-Interpretations in the code, to record and validate at AD2:
+Spam finding, for the owner at AD2 (`packages/battle/test/spam.test.ts`; not changed): with every release seen by the
+battle no attack is lost, whatever the pace (one per cooldown, late by at most half a tap). A release and the next
+press inside one 50 ms tick merge into one hold and **nothing fires** (K's input sampling, F2's interpretation 6): the
+likeliest cause of AD1's "spamming Space sometimes did not attack". Changing it is a rule for the owner.
+
+Interpretations in the code, to validate at AD2:
 1. A triangle whose basic is a shot gets no melee Riposte (B-19 needs a melee reach).
-2. A Riposte press spends the tap like a live Parry (reuses `kit.parryPress`); held, it still guards.
-3. A dashing target is a valid target and the Riposte misses it; a guard facing it blocks it (B-17f).
-4. The melee Riposte does not cancel a pending wind-up of the triangle's own: both land (plan section 5's order).
+2. A Riposte press spends the tap like a live Parry (it reuses `kit.parryPress`); held, it still guards.
+3. A dashing target is a valid target and the Riposte misses it; a guard facing it blocks it (B-17f); either way it is
+   spent.
+4. The melee Riposte does not cancel a pending wind-up of the triangle's own: both land (plan section 5's order). A
+   Parry already cancelled any wind-up before the opportunity, so this needs a wind-up started after it.
 5. The projectile Riposte does not touch the attack's cooldown.
-6. A returned shot a guard reflects stays marked `riposted`.
+6. A returned shot a guard reflects stays marked `riposted` (no Parry captures it).
 7. The slot is taken in stage 3a (`kit.riposting`), so a Parry in 3b of the same tick opens a new one.
-8. `parryBurned` is drawn for everyone watching, not only the triangle's player.
+8. `parryBurned` (CEDO) is drawn for everyone watching, not only the triangle's player.
+9. (F3 review) The melee Riposte strikes its target wherever it stands on the clear line within reach, past any
+   creature between (as F2's interpretation 2 for threats); with the basic's reach 1 the case cannot arise, only with
+   the lance's 2.
 
 ## F4 — Shadow Step and backstab
 
