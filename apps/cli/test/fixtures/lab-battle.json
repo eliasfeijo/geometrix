@@ -1,5 +1,5 @@
 {
-  "battleVersion": 12,
+  "battleVersion": 13,
   "setup": {
     "rule": "grid",
     "arena": [
@@ -155,7 +155,6 @@
         "reflectPermille": 1000,
         "blocksMelee": 0
       },
-      "lance": { "enabled": 0, "range": 2 },
       "fan": {
         "enabled": 0,
         "barMs": 1000,
@@ -304,5 +303,5 @@
       "commands": [{ "type": "intent", "id": 1, "move": null, "attack": false }]
     }
   ],
-  "finalHash": "e31963f275fdc47e88b63d51ef101aef6e70331c129205b4889d322f0eca5591"
+  "finalHash": "b3214a3ff44f855a31587f95735402735f70c1801196e891bf200faf61b2311a"
 }

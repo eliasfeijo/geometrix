@@ -237,9 +237,10 @@ describe("fan (CI-1, CI-2)", () => {
   });
 });
 
-describe("the lance's reach (G-4)", () => {
+describe("a melee reach of 2 (G-4)", () => {
   const on: Edit = (p) => {
-    p.kits.lance.enabled = 1;
+    p.dna.triangle.projectileCellsPerSecond = 0;
+    p.dna.triangle.range = 2;
   };
 
   test("attack stops within reach and strikes from there", () => {
@@ -251,7 +252,7 @@ describe("the lance's reach (G-4)", () => {
     expect(Math.abs((one(state).cell % 9) - 7)).toBe(2);
   });
 
-  test("the berth from a lanced triangle counts its reach", () => {
+  test("the berth from a long-reach melee triangle counts its reach", () => {
     const cells = (edit: Edit) => {
       const state = duel("circle", "triangle", edit);
       const mind = createMind(state, battleView(state), one(state));

@@ -392,17 +392,17 @@ describe("the triangle's melee basic by its DNA's data (B-1..B-5a)", () => {
     expect(state.projectiles).toEqual([]);
   });
 
-  test("with the lance on, reach 2 as today", () => {
-    const state = melee(2, (p) => (p.kits.lance.enabled = 1));
+  test("with a range of 2, reach 2", () => {
+    const state = melee(2, (p) => (p.dna.triangle.range = 2));
     const events = run(state, 1, [strike]);
     expect(ticksOf(events, "hit")).toEqual([0]);
   });
 
-  test("its wind-up lands 250 ms later, the lance's too", () => {
-    for (const lance of [0, 1]) {
-      const state = melee(1 + lance, (p) => {
+  test("its wind-up lands 250 ms later, at any reach", () => {
+    for (const range of [1, 2]) {
+      const state = melee(range, (p) => {
         p.dna.triangle.windupMs = 250;
-        p.kits.lance.enabled = lance;
+        p.dna.triangle.range = range;
       });
       const events = run(state, 6, [strike]);
       expect(ticksOf(events, "windup")).toEqual([0]);
@@ -439,7 +439,7 @@ describe("the triangle's melee basic by its DNA's data (B-1..B-5a)", () => {
 
 describe("the wind-up in the view (B-7, B-10)", () => {
   test("its direction, impact tick and threatened cells, then nothing", () => {
-    const state = duel((p) => (p.kits.lance.enabled = 0));
+    const state = duel();
     run(state, 1, [tap]);
     const view = battleView(state);
     expect(view.participants[0]!.kit.windup).toEqual({
@@ -457,8 +457,7 @@ describe("the wind-up in the view (B-7, B-10)", () => {
     const params = paramsWith((p) => {
       p.dna.triangle.projectileCellsPerSecond = 0;
       p.dna.triangle.windupMs = 250;
-      p.kits.lance.enabled = 1;
-      p.kits.lance.range = 3;
+      p.dna.triangle.range = 3;
     });
     const rows = [...FIELD];
     rows[3] = ".1..#..2.";

@@ -23,7 +23,6 @@ function todayParams(): BattleParams {
       dodge: { ...kits.dodge, enabled: 1 },
       strike: { ...kits.strike, enabled: 1 },
       guard: { ...kits.guard, enabled: 1 },
-      lance: { ...kits.lance, enabled: 0 },
       fan: { ...kits.fan, enabled: 1 },
     },
   };

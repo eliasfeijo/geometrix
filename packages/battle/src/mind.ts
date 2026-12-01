@@ -32,7 +32,7 @@ export type Mind = {
   self: ViewParticipant;
   /** The same participant in the state, for the AI's memory. */
   participant: Participant;
-  /** How self attacks, the lance counted (`attackOf`). */
+  /** How self attacks (`attackOf`). */
   kit: DnaParams;
   enemies: ViewParticipant[];
   /** Same side, without self. */
@@ -43,16 +43,9 @@ export type Mind = {
   stepsCache: Int32Array | null;
 };
 
-/**
- * How a participant attacks, as the gambits read it (kits spec G-4, plan
- * P13): its DNA's numbers, and with the lance on, the guard's kit is a melee
- * attacker of the lance's reach.
- */
+/** How a participant attacks, as the gambits read it: its DNA's numbers. */
 function attackOf(params: BattleParams, participant: Participant): DnaParams {
-  const dna = params.dna[participant.dna];
-  const { lance } = params.kits;
-  if (participant.kit.skill !== "guard" || lance.enabled !== 1) return dna;
-  return { ...dna, range: lance.range, projectileCellsPerSecond: 0 };
+  return params.dna[participant.dna];
 }
 
 export function createMind(

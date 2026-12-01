@@ -55,7 +55,6 @@
       "reflectPermille": 1000,
       "blocksMelee": 0
     },
-    "lance": { "enabled": 0, "range": 2 },
     "fan": {
       "enabled": 0,
       "barMs": 1000,

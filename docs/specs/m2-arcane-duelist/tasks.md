@@ -642,6 +642,8 @@ guard, too strong in play or not; the triangle losing to the square's stun when 
 
 ## F6 — The world
 
+- [x] Remove the lance's code (R20): the param, `blowReach`, the AI's `attackOf`, the lab's box, its tests.
+      `BATTLE_VERSION` 13 (the params lost a leaf); the fixed hashes re-pinned.
 - [ ] Protocol: the frame's new fields, `PROTOCOL_VERSION` (the next free).
 - [ ] The world's battle screen: drawing and feedback (plan §7).
 - [ ] `params/battle.json`: the mechanics that passed, on; the triangle's melee basic; the square's wind-up as AD3

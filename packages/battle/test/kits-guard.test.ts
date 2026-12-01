@@ -1,4 +1,4 @@
-// The triangle's guard and lance and the circle's fan (M2 kits spec TR, CI,
+// The triangle's guard and the circle's fan (M2 kits spec TR, CI,
 // SQ-6), on text arenas.
 
 import { describe, expect, test } from "vitest";
@@ -216,9 +216,7 @@ describe("the reflection (TR-2, TR-5)", () => {
   });
 
   test("between two guards it turns again", () => {
-    const state = duel("triangle", "triangle", (p) => {
-      p.kits.lance.enabled = 0;
-    });
+    const state = duel("triangle", "triangle");
     run(state, 4, [...press(1), ...press(2)]);
     // A shot of the second triangle's already on its way to the first.
     state.projectiles.push({
@@ -244,49 +242,10 @@ describe("the reflection (TR-2, TR-5)", () => {
   });
 });
 
-describe("the lance (TR-6)", () => {
-  const lance: Edit = (p) => {
-    p.kits.guard.enabled = 0;
-    p.kits.lance.enabled = 1;
-  };
-  const jab = (state: BattleState) => run(state, 1, tap(1));
-
-  test("hits at once up to its reach, with no projectile", () => {
-    const state = duel("triangle", "circle", lance);
-    put(state, 2, 4, 3);
-    expect(of(jab(state), "hit")).toMatchObject([{ target: { id: 2 } }]);
-    expect(state.projectiles).toEqual([]);
-    const far = duel("triangle", "circle", lance);
-    expect(of(jab(far), "hit")).toEqual([]);
-    expect(far.projectiles).toEqual([]);
-  });
-
-  test("passes an ally", () => {
-    const params = paramsWith(lance);
-    const setup = setupOf(FIELD, [
-      [member("triangle"), member("square")],
-      [member("circle")],
-    ]);
-    const state = humans(createBattle(setup, params));
-    put(state, 1, 2, 3, "right");
-    put(state, 2, 3, 3);
-    put(state, 3, 4, 3);
-    expect(of(jab(state), "hit")).toMatchObject([{ target: { id: 3 } }]);
-  });
-
-  test("is stopped by rock", () => {
-    const rows = [...FIELD];
-    rows[3] = ".1.#...2.";
-    const setup = setupOf(rows, [[member("triangle")], [member("circle")]]);
-    const state = humans(createBattle(setup, paramsWith(lance)));
-    put(state, 1, 2, 3, "right");
-    put(state, 2, 4, 3);
-    expect(of(jab(state), "hit")).toEqual([]);
-  });
-
-  test("off, the triangle shoots", () => {
+describe("the triangle's shot", () => {
+  test("with the guard off, the triangle shoots", () => {
     const state = duel("triangle", "circle", (p) => (p.kits.guard.enabled = 0));
-    jab(state);
+    run(state, 1, tap(1));
     expect(state.projectiles).toHaveLength(1);
   });
 });

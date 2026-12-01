@@ -22,7 +22,6 @@ function offParams(): BattleParams {
       dodge: { ...kits.dodge, enabled: 0 },
       strike: { ...kits.strike, enabled: 0 },
       guard: { ...kits.guard, enabled: 0 },
-      lance: { ...kits.lance, enabled: 0 },
       fan: { ...kits.fan, enabled: 0 },
     },
   };
