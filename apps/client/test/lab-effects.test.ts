@@ -109,6 +109,26 @@ describe("the signals of the attack (spec L-8, plan C6)", () => {
     ]);
   });
 
+  test("a Riposte and a captured shot (arcane duelist B-18, B-23)", () => {
+    const a = { id: 1, side: 0, dna: "triangle" as const, name: "Ária" };
+    const b = { id: 2, side: 1, dna: "square" as const, name: "Brasa" };
+    const base = { participant: a, from: b, tick: 9, cell: 31 };
+    const effects = effectsOf(
+      [
+        { ...base, type: "riposte", dir: "right", kind: "melee", index: 0 },
+        { ...base, type: "riposte", dir: "up", kind: "projectile", index: 1 },
+        { ...base, type: "captured", index: 2 },
+      ],
+      5,
+      params,
+    );
+    expect(effects).toEqual([
+      { kind: "riposte", id: 1, dir: "right", riposteKind: "melee", at: 5 },
+      { kind: "riposte", id: 1, dir: "up", riposteKind: "projectile", at: 5 },
+      { kind: "captured", id: 1, cell: 31, at: 5 },
+    ]);
+  });
+
   test("who dies bursts where the blow landed; who flees, at its last cell (C13)", () => {
     const a = { id: 1, side: 0, dna: "square" as const, name: "Ária" };
     const b = { id: 2, side: 1, dna: "circle" as const, name: "Brasa" };

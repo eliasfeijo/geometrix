@@ -520,6 +520,52 @@ function EffectMark({
       </g>
     );
   }
+  if (effect.kind === "riposte") {
+    // A short bright slash on the target's cell with the text "RIPOSTE"
+    // (arcane duelist spec B-18, B-29).
+    const [dx, dy] = STEP[effect.dir];
+    const fade = p < 0.5 ? 1 : 1 - (p - 0.5) / 0.5;
+    const slashLen = 0.5 + 0.3 * p;
+    const x1 = cx - dx * slashLen;
+    const y1 = cy - dy * slashLen;
+    const x2 = cx + dx * slashLen;
+    const y2 = cy + dy * slashLen;
+    return (
+      <g class="battle-effect" data-kind={effect.kind} opacity={fade}>
+        <line
+          x1={x1}
+          y1={y1}
+          x2={x2}
+          y2={y2}
+          stroke="#ffffff"
+          stroke-width={0.2}
+          stroke-linecap="round"
+        />
+        <text
+          class="battle-perfect"
+          x={cx}
+          y={cy - 1.2 - 0.4 * p}
+          text-anchor="middle"
+        >
+          RIPOSTE
+        </text>
+      </g>
+    );
+  }
+  if (effect.kind === "captured") {
+    // A small diamond held on the triangle's cell (arcane duelist spec B-23).
+    const r = 0.25 + 0.15 * p;
+    const fade = p < 0.5 ? 1 : 1 - (p - 0.5) / 0.5;
+    return (
+      <g class="battle-effect" data-kind={effect.kind} opacity={fade}>
+        <polygon
+          points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
+          fill="#c9d1dc"
+          stroke="none"
+        />
+      </g>
+    );
+  }
   // The miss: a spark on the face of the last cell, the way the shot flew.
   const [dx, dy] = STEP[effect.dir];
   const sx = cx + dx * 0.5;
@@ -602,7 +648,7 @@ export function ArenaView(props: Props) {
     if (effect.kind !== "miss") {
       const creep = drawn.participants.get(effect.id);
       if (creep !== undefined) return creep;
-      if (effect.kind === "attack") return null;
+      if (effect.kind === "attack" || effect.kind === "riposte") return null;
     }
     return cellPoint(arena.width, effect.cell);
   };
@@ -749,6 +795,8 @@ export function ArenaView(props: Props) {
               cy={cy}
               dx={dx}
               dy={dy}
+              width={arena.width}
+              participants={current.participants}
             />
             {/* The HP bar, a little wider than the cell. */}
             <rect

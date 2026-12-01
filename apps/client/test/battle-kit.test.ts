@@ -5,7 +5,7 @@ import {
   parseBattleParams,
 } from "@geometrix/battle";
 import { describe, expect, test } from "vitest";
-import { kitSigns, windupLeft } from "../src/battle/kit.ts";
+import { kitSigns, windupLeft, opportunityLeft } from "../src/battle/kit.ts";
 import { LAB_ARENAS, LAB_KITS, LAB_PARAMS } from "../src/lab/assets.ts";
 import { defaultDraft, setupOf } from "../src/lab/draft.ts";
 import { allKits, switchedParams } from "../src/lab/kit-switches.ts";
@@ -146,5 +146,63 @@ describe("the wind-up's countdown (arcane duelist spec B-7)", () => {
 
   test("nothing to draw with no wind-up", () => {
     expect(windupLeft(square!, 11, wound)).toBe(0);
+  });
+});
+
+describe("the Riposte opportunity window (arcane duelist spec B-50)", () => {
+  const riposteParams = {
+    ...params,
+    kits: {
+      ...params.kits,
+      riposte: { ...params.kits.riposte, windowMs: 1000 },
+    },
+  };
+  const withOpportunity = (
+    expiresTick: number,
+    kind: "melee" | "projectile" = "melee",
+  ) => ({
+    ...square!,
+    kit: {
+      ...square!.kit,
+      opportunity:
+        kind === "melee"
+          ? { kind: "melee" as const, target: 2, expiresTick }
+          : {
+              kind: "projectile" as const,
+              dir: "right" as const,
+              damage: 20,
+              expiresTick,
+            },
+    },
+  });
+
+  test("full on the first view, one tick's share on the last", () => {
+    // Opened at tick 10, expires at 30: first view is tick 10.
+    expect(opportunityLeft(withOpportunity(30), 10, riposteParams)).toBe(1);
+    // Last view before expiry is tick 29.
+    expect(opportunityLeft(withOpportunity(30), 29, riposteParams)).toBeCloseTo(
+      1 / 20,
+    );
+  });
+
+  test("nothing to draw with no opportunity", () => {
+    expect(opportunityLeft(square!, 10, riposteParams)).toBe(0);
+  });
+
+  test("held shot diamond present only for projectile kind", () => {
+    const meleeOpp = withOpportunity(30, "melee");
+    const projOpp = withOpportunity(30, "projectile");
+    expect(meleeOpp.kit.opportunity?.kind).toBe("melee");
+    expect(projOpp.kit.opportunity?.kind).toBe("projectile");
+  });
+
+  test("melee target present only for melee kind", () => {
+    const meleeOpp = withOpportunity(30, "melee");
+    const projOpp = withOpportunity(30, "projectile");
+    expect(
+      meleeOpp.kit.opportunity?.kind === "melee" &&
+        meleeOpp.kit.opportunity.target,
+    ).toBe(2);
+    expect(projOpp.kit.opportunity?.kind === "melee").toBe(false);
   });
 });

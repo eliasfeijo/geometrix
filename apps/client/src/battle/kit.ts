@@ -57,3 +57,21 @@ export function windupLeft(
   if (total === 0) return 0;
   return Math.min(1, Math.max(0, (windup.impactTick - tick + 1) / total));
 }
+
+/**
+ * How much of the Riposte opportunity window is still open when the view of
+ * `tick` is drawn (arcane duelist spec B-50): 1 on the first view after it
+ * opened, down to one tick's share on the last one before it expires; 0 with
+ * none.
+ */
+export function opportunityLeft(
+  p: ViewParticipant,
+  tick: number,
+  params: BattleParams,
+): number {
+  const { opportunity } = p.kit;
+  if (opportunity === null) return 0;
+  const total = msToTicks(params, params.kits.riposte.windowMs);
+  if (total === 0) return 0;
+  return Math.min(1, Math.max(0, (opportunity.expiresTick - tick) / total));
+}

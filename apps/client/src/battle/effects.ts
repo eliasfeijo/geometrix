@@ -6,7 +6,8 @@
 // flees leaves an arrow out of the arena, both with its name (C13). A guard
 // that blocks shows a square shield; a Parry a diamond with sparks, and a
 // Perfect one a star burst and its word too, never colour alone (arcane
-// duelist spec B-17).
+// duelist spec B-17). A Riposte a bright slash and its word; a captured shot
+// a small diamond on the triangle (arcane duelist spec B-18, B-23).
 
 import type { BattleEvent, BattleParams, Dir, Dna } from "@geometrix/battle";
 
@@ -52,6 +53,21 @@ export type Effect =
       at: number;
     }
   | {
+      /** A Riposte of `id` towards `dir` (arcane duelist spec B-19, B-29). */
+      kind: "riposte";
+      id: number;
+      dir: Dir;
+      riposteKind: "melee" | "projectile";
+      at: number;
+    }
+  | {
+      /** `id` captured a shot on `cell` (arcane duelist spec B-23). */
+      kind: "captured";
+      id: number;
+      cell: number;
+      at: number;
+    }
+  | {
       kind: "death";
       id: number;
       side: number;
@@ -81,6 +97,8 @@ export const EFFECT_MS: Record<Effect["kind"], number> = {
   block: 500,
   parry: 800,
   early: 900,
+  riposte: 600,
+  captured: 1000,
   death: 1400,
   escape: 1400,
 };
@@ -162,6 +180,21 @@ export function effectsOf(
     } else if (event.type === "parryBurned") {
       effects.push({
         kind: "early",
+        id: event.participant.id,
+        cell: event.cell,
+        at,
+      });
+    } else if (event.type === "riposte") {
+      effects.push({
+        kind: "riposte",
+        id: event.participant.id,
+        dir: event.dir,
+        riposteKind: event.kind,
+        at,
+      });
+    } else if (event.type === "captured") {
+      effects.push({
+        kind: "captured",
         id: event.participant.id,
         cell: event.cell,
         at,
