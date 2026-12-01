@@ -16,7 +16,14 @@ import {
   type BattleEventLog,
 } from "./events.ts";
 import { addToPile } from "./carry.ts";
-import { barTicks, blow, byBar, dropGuard, skillEnabled } from "./kits.ts";
+import {
+  barTicks,
+  blow,
+  byBar,
+  cancelWindup,
+  dropGuard,
+  skillEnabled,
+} from "./kits.ts";
 import {
   CELL_COST,
   msToTicks,
@@ -290,11 +297,17 @@ export function attack(
     if (participant.cooldownTicks > 0) participant.cooldownTicks -= 1;
     // A wind-up lands at its tick; until then no other attack goes out.
     const pending = participant.kit.windup;
+    const { intent } = participant;
     if (pending !== null) {
       if (pending.impactTick > state.tick) continue;
       landWindup(state, log, hits, participant);
+      // Free again, it faces where it means to walk, as stage 3 would have
+      // turned it (arcane duelist spec B-8).
+      const { dash, guard } = participant.kit;
+      if (intent.move !== null && dash === null && !guard) {
+        participant.facing = intent.move;
+      }
     }
-    const { intent } = participant;
     const { skill, released } = participant.kit;
     const fanned = skill === "fan" && released !== null;
     if (participant.cooldownTicks > 0 && !fanned) continue;
@@ -519,6 +532,8 @@ export function applyHits(
         ticks: stunTicks,
         cell: target.cell,
       });
+      // A stun cancels a wind-up (arcane duelist spec B-8).
+      cancelWindup(log, target, "stun");
     }
   }
   if (killers.size === 0) return;
@@ -527,6 +542,7 @@ export function applyHits(
     if (carryTotal(participant.carry) > 0) {
       addToPile(state, participant.cell, participant.carry);
     }
+    cancelWindup(log, participant, "death");
     depart(state, {
       ...participantRef(participant),
       outcome: "died",

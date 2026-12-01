@@ -25,7 +25,7 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
       `perfectWindowMs ≤ windowMs`, `riposte` requires `parry`, `shadowStep` requires `dodge`, `enabled` 0 or 1).
 - [x] `Kit.windup` and its start in `attack()` (B-6, B-7): direction, `impactTick`, damage, the strike's stun and break
       from the bar released that tick; the cooldown starts at the wind-up.
-- [ ] Rooted (B-8): `turnToIntent` and the walk skip it, points fill as standing, `face` refused, the intent untouched;
+- [x] Rooted (B-8): `turnToIntent` and the walk skip it, points fill as standing, `face` refused, the intent untouched;
       the dodge, a stun and death cancel it (`windupCancelled`).
 - [x] The impact at `T` (B-9) against the first enemy on the locked line within reach; a dashing creep is missed.
 - [ ] The triangle's melee basic by `dna.triangle` values (B-1, B-5a); the lance's override unchanged.
@@ -33,15 +33,15 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
 - [ ] Tests:
   - [x] `windupMs` 0 gives today's results (the "K+ off" fixture).
   - [x] Impact exactly at `S + windupTicks`; the cooldown counted from `S`.
-  - [ ] A held direction during the wind-up: no turn, no step; after `T` it walks on (no step queued while rooted, no
+  - [x] A held direction during the wind-up: no turn, no step; after `T` it walks on (no step queued while rooted, no
         step after a released key).
-  - [ ] Cancel by dodge (the cooldown stays spent, the dash moves), by a stun applied before `T`, by death; nothing
+  - [x] Cancel by dodge (the cooldown stays spent, the dash moves), by a stun applied before `T`, by death; nothing
         lands afterwards.
   - [x] A target that walks or dodges out before `T` is missed; one that walks in is hit.
   - [x] The square's tap and released strike wind up with their bar's damage, stun and break; the collision strike
         stays instant.
   - [ ] The triangle's basic at reach 1; with the lance on, reach 2 as today.
-  - [ ] Serialize, restore and replay mid-wind-up give the same hash.
+  - [x] Serialize, restore and replay mid-wind-up give the same hash.
 
 ## F2 — The guard against melee, Parry and Perfect Parry
 

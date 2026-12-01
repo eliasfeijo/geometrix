@@ -63,6 +63,16 @@ export type BattleEventBody =
     }
   | {
       /**
+       * A wind-up that will not land (arcane duelist spec B-8): its owner
+       * dodged, was stunned or died first.
+       */
+      type: "windupCancelled";
+      participant: ParticipantRef;
+      id: number;
+      reason: "dodge" | "stun" | "death";
+    }
+  | {
+      /**
        * A charged strike going out (kits spec D18), after its `attacked`;
        * a tap emits none. `chargePermille`: how full the bar was.
        */

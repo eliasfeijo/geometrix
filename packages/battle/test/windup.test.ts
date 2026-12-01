@@ -2,7 +2,9 @@
 // arenas: the blow is fixed at its start and lands at its impact tick.
 
 import { describe, expect, test } from "vitest";
+import { validateCommand } from "../src/commands.ts";
 import type { BattleEvent } from "../src/events.ts";
+import { restoreBattle, serializeBattle } from "../src/serialize.ts";
 import { createBattle } from "../src/setup.ts";
 import type { BattleState, Participant } from "../src/state.ts";
 import { stepBattle } from "../src/step.ts";
@@ -52,6 +54,8 @@ const walk = (id: number, move: string | null) => ({
   move,
   attack: false,
 });
+
+const types = (events: BattleEvent[]) => events.map((e) => e.type);
 
 /** The ticks of the events of `type`. */
 const ticksOf = (events: BattleEvent[], type: BattleEvent["type"]) =>
@@ -218,5 +222,138 @@ describe("the square's strikes wind up with their bar (B-7, B-10a)", () => {
     const tick = state.tick - 1;
     expect(ticksOf(events, "hit")).toEqual([tick]);
     expect(ticksOf(events, "windup")).toEqual([]);
+  });
+});
+
+describe("rooted while winding up (B-8)", () => {
+  test("a held direction neither turns nor walks it; after the impact it walks on", () => {
+    const state = duel();
+    run(state, 1, [tap]);
+    const start = square(state).cell;
+    run(state, SQUARE_WINDUP - 1, [walk(1, "up")]);
+    expect(square(state).facing).toBe("right");
+    expect(square(state).cell).toBe(start);
+    // Its points filled as when standing: one step's worth, no more.
+    expect(square(state).movePoints).toBe(6000);
+    const impact = run(state, 1);
+    expect(ticksOf(impact, "hit")).toEqual([SQUARE_WINDUP]);
+    expect(square(state).facing).toBe("up");
+    expect(square(state).cell).toBe(start - state.arena.width);
+  });
+
+  test("the walk after the impact keeps the pace of one that stood", () => {
+    const rooted = duel();
+    run(rooted, 1, [tap]);
+    run(rooted, SQUARE_WINDUP - 1, [walk(1, "up")]);
+    const stood = duel();
+    run(stood, SQUARE_WINDUP - 1);
+    run(stood, 1, [walk(1, "up")]);
+    const cells = (state: BattleState) => {
+      const seen: number[] = [];
+      for (let i = 0; i < 24; i++) {
+        stepBattle(state, []);
+        seen.push(square(state).cell);
+      }
+      return seen;
+    };
+    run(rooted, 1);
+    expect(cells(rooted)).toEqual(cells(stood));
+  });
+
+  test("a key let go before the impact does not walk it", () => {
+    const state = duel();
+    run(state, 1, [tap]);
+    const start = square(state).cell;
+    run(state, 3, [walk(1, "up")]);
+    run(state, SQUARE_WINDUP, [walk(1, null)]);
+    expect(square(state).cell).toBe(start);
+    expect(square(state).facing).toBe("right");
+  });
+
+  test("a face command is refused", () => {
+    const state = duel();
+    run(state, 1, [tap]);
+    expect(validateCommand(state, { type: "face", id: 1, dir: "up" })).toBe(
+      "winding up",
+    );
+    run(state, 1, [{ type: "face", id: 1, dir: "up" }]);
+    expect(square(state).facing).toBe("right");
+  });
+});
+
+describe("what cancels a wind-up (B-8)", () => {
+  /**
+   * The triangle's melee basic winding up 250 ms (1) against a square (2)
+   * with its strike, both human.
+   */
+  function triangleDuel(triangleHp = 200): BattleState {
+    const params = paramsWith((p) => {
+      p.dna.triangle.projectileCellsPerSecond = 0;
+      p.dna.triangle.range = 1;
+      p.dna.triangle.windupMs = 250;
+      p.kits.strike.enabled = 1;
+    });
+    const setup = setupOf(FIELD, [
+      [member("triangle", { hp: triangleHp })],
+      [member("square")],
+    ]);
+    const state = humans(createBattle(setup, params));
+    put(state, 1, 3, 3, "right");
+    put(state, 2, 4, 3, "left");
+    return state;
+  }
+
+  test("a dodge: the cooldown stays spent and the dash moves", () => {
+    const state = duel((p) => (p.kits.dodge.enabled = 1));
+    const start = square(state).cell;
+    const events = run(state, 3, [space(true)]);
+    events.push(...run(state, 40, [{ type: "dodge", id: 1, dir: "up" }]));
+    expect(events.filter((e) => e.type === "windupCancelled")).toMatchObject([
+      { tick: 3, reason: "dodge", participant: { id: 1 } },
+    ]);
+    expect(square(state).cell).not.toBe(start);
+    // The next wind-up waits for the cooldown started at tick 0.
+    expect(ticksOf(events, "windup")).toEqual([0, 20, 40]);
+    expect(ticksOf(events, "hit")).toEqual([]);
+  });
+
+  test("a stun applied before the impact", () => {
+    const state = triangleDuel();
+    run(state, 1, [{ type: "attackOnce", id: 1 }]);
+    expect(state.participants[0]!.kit.windup?.impactTick).toBe(5);
+    const events = run(state, 10, [{ type: "attackOnce", id: 2 }]);
+    expect(ticksOf(events, "stunned")).toEqual([1]);
+    expect(events.filter((e) => e.type === "windupCancelled")).toMatchObject([
+      { tick: 1, reason: "stun" },
+    ]);
+    expect(ticksOf(events, "attacked")).toEqual([1]);
+    expect(state.participants[1]!.hp).toBe(300);
+  });
+
+  test("death", () => {
+    const state = triangleDuel(10);
+    run(state, 1, [{ type: "attackOnce", id: 1 }]);
+    const events = run(state, 10, [{ type: "attackOnce", id: 2 }]);
+    expect(types(events)).toEqual(
+      expect.arrayContaining(["windupCancelled", "died"]),
+    );
+    const cancelled = events.findIndex((e) => e.type === "windupCancelled");
+    expect(events[cancelled]).toMatchObject({ tick: 1, reason: "death" });
+    expect(events[cancelled + 1]).toMatchObject({ type: "died" });
+    expect(state.participants.map((p) => p.id)).toEqual([2]);
+    expect(state.participants[0]!.hp).toBe(300);
+  });
+});
+
+describe("a wind-up across a snapshot (spec S-3)", () => {
+  test("serialize, restore and replay mid-wind-up give the same hash", () => {
+    const state = duel();
+    run(state, 4, [tap, walk(2, "up")]);
+    expect(square(state).kit.windup).not.toBeNull();
+    const copy = restoreBattle(serializeBattle(state));
+    run(state, 12, [walk(1, "down")]);
+    run(copy, 12, [walk(1, "down")]);
+    expect(serializeBattle(copy)).toBe(serializeBattle(state));
+    expect(square(state).kit.windup).toBeNull();
   });
 });
