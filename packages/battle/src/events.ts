@@ -69,8 +69,11 @@ export type BattleEventBody =
       type: "windupCancelled";
       participant: ParticipantRef;
       id: number;
-      /** `parry`: its owner parried a blow first (arcane duelist B-17). */
-      reason: "dodge" | "stun" | "death" | "parry";
+      /**
+       * `parry`: its owner parried a blow first (arcane duelist B-17);
+       * `riposte`: its owner's Riposte went out first (R21).
+       */
+      reason: "dodge" | "stun" | "death" | "parry" | "riposte";
     }
   | {
       /**

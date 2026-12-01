@@ -20,6 +20,7 @@ import {
   barTicks,
   blow,
   byBar,
+  cancelPendingWindup,
   cancelWindup,
   dropGuard,
   skillEnabled,
@@ -261,7 +262,9 @@ function landWindup(
  * The melee one is a blow on its target at once, whatever the attack's
  * cooldown, which it restarts; a guard facing it blocks it, and a dashing
  * creep lets it pass. The captured shot leaves the triangle's cell back the
- * way it came, as the triangle's own, and the triangle turns that way.
+ * way it came, as the triangle's own, and the triangle turns that way. It
+ * comes before the triangle's own pending wind-up, which it cancels, unless
+ * that blow lands this tick too (R21, R24).
  */
 function riposte(
   state: BattleState,
@@ -272,6 +275,7 @@ function riposte(
   const { kit } = participant;
   const taken = kit.riposting!;
   kit.riposting = null;
+  cancelPendingWindup(state, log, participant, "riposte");
   if (taken.kind === "shadowStrike") {
     shadowStrike(state, log, hits, participant);
     return;

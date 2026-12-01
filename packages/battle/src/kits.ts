@@ -184,7 +184,7 @@ export function resetHold(
 export function cancelWindup(
   log: BattleEventLog,
   participant: Participant,
-  reason: "dodge" | "stun" | "death" | "parry",
+  reason: "dodge" | "stun" | "death" | "parry" | "riposte",
 ): void {
   const { windup } = participant.kit;
   if (windup === null) return;
@@ -195,6 +195,22 @@ export function cancelWindup(
     id: windup.id,
     reason,
   });
+}
+
+/**
+ * A Parry or a Riposte of `participant` stops its own pending wind-up (arcane
+ * duelist spec R9, R21), but never a blow landing this tick: impacts in one
+ * tick are simultaneous, whatever the participants' ids (R24).
+ */
+export function cancelPendingWindup(
+  state: BattleState,
+  log: BattleEventLog,
+  participant: Participant,
+  reason: "parry" | "riposte",
+): void {
+  const { windup } = participant.kit;
+  if (windup === null || windup.impactTick <= state.tick) return;
+  cancelWindup(log, participant, reason);
 }
 
 /**

@@ -418,7 +418,7 @@ in a fresh session (the owner's rule: a checkpoint's rule changes are not built 
 
 - [x] Input inside a tick (R19): a release and a press of Space in one tick both count: the release's tap, then the new
       press (its Parry attempt). One attempt per threat stays; `spam.test.ts` rewritten to the new rule.
-- [ ] Simultaneous impacts (R24) and the Riposte's priority (R21): in stage 3b, a Parry or a Riposte cancels only a
+- [x] Simultaneous impacts (R24) and the Riposte's priority (R21): in stage 3b, a Parry or a Riposte cancels only a
       wind-up of the triangle's whose impact is after this tick; a blow landing this tick is never erased, whatever
       the ids. Tests with both id orders; the stage-6 cases (two creeps killing each other both die, an attacker
       dying in the tick still lands) pinned by test.
