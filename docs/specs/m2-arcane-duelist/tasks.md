@@ -1,7 +1,7 @@
 # M2 tasks — The Arcane Duelist
 
 **Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 done,
-F2 done (AD1 played 2026-12-01) · **Date:** 2026-11-29
+F2 done (AD1 played 2026-12-01), F3 done, F4 done (AD2 pending) · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
@@ -304,6 +304,53 @@ Interpretations in the code, to validate at AD2:
         both Ripostes; the facing at stage 6.
   - [x] Combined damage, exact: a full collision strike from behind (×2 bar × ×2), a melee Riposte from behind
         (×2.5 × ×2), a returned shot into a back (×2 × ×2), a reflected shot into a back; backstab applied once.
+
+**F4 record (2026-12-01).** `npm run check` green (152 files, 3,410 tests), `geo battle verify` deterministic, the kits-off and
+"K+ off" fixtures unchanged; the battle's fixed hash and `fixtures/lab-battle.json` re-pinned for `BATTLE_VERSION` 11
+(the same commands); the junction's 6 h world hash did not move. `geo battle sweep` (every kit forced on, 9,200
+battles) gives the **same report as `main`** line for line apart from the run's id and the times (`withKits` leaves the K+ switches off); the 3 × 3 cost 47.8 and 49.8 ms per 2,400 ticks against `main`'s 54.7 and 47.8 ms, run in turn on the same quiet machine (noise: `main` itself failed the 50 ms target once). Seen in the real lab (Playwright, Chromium, the build; ▲ dominated × an AI ■ "linha de frente" on
+"fácil", the lance off): the hit opens the Shadow Step (the violet countdown ring on the triangle, the dashed triangle
+on the cell behind the square), the double tap steps behind it (the afterimages, "passa às costas"), a wind-up the
+step cancels is listed; with the dodge still cooling down from a first step, a later hit opens nothing (R12); no page
+errors. The COSTAS mark was not caught on screen: in every try the AI square turned to face the triangle within about
+0.5–0.7 s of the step, so the 250 ms blow after it landed from the front (see AD2).
+
+What F5 onwards needs to know:
+- **`BATTLE_VERSION` 11** (a log played with the Shadow Step or the backstab switched on now gives another result).
+  `shadow-step.ts`: `shadowStepOn` (the guard skill, the switch and the dodge's), `openShadowStep` (stage 6, from
+  `applyHits` after every hit is in), `shadowStepCell` (the geometry: target on the dodge's line within `rangeCells`,
+  path, `D`), `shadowStep` (stage 1, from the `dodge` command before `startDash`). `kits.ts` `startDodgeCooldown` is
+  what every dodge does to the kit (cooldown with the load stretch, bar, charge, guard); `startDash` ends a Shadow Step
+  slot. `riposte.ts` `pressRiposte` leaves a Shadow Step slot alone (B-45: it is the dodge's).
+- `Kit.opportunity` gains `{ kind: "shadowStep", target, expiresTick }` (`kits.shadowStep.windowMs`); `Kit.riposting`
+  is typed `Riposte` (the two Ripostes). `ViewOpportunity` gains the same kind: the gambits (F5) read the target from it.
+- `Hit.dir` (every hit: the blow's locked direction, the collision's step, the shot's or lane's flight, the Riposte's)
+  and `Hit.kind` (`melee` for every basic melee blow, the lance's and the wound-up ones included; `riposte` for the
+  melee Riposte and a returned shot's hit). `applyHits` multiplies by `backstab.damagePermille` when `dir` equals the
+  target's facing there, before `min(damage, hp)`; the `hit` event carries `backstab: true`.
+- Event `shadowStep` (`participant`, `target`, `from`, `cell`, `dir`); a Shadow Step emits no `dodge`, so the CLI's
+  dodge counter leaves it out (F5's counters add it). A wind-up it cancels says `reason: "dodge"`.
+- The client sends a double tap's dodge **after** its intent (049a61b): before, the intent of the key pressed again
+  re-set the walk the Shadow Step had cleared, and the triangle turned away (B-38a). A normal dodge plays the same.
+- The lab: "passo sombrio ▲" (needs "esquiva") and "golpe pelas costas", both on. `params/battle.json` keeps both off.
+
+Interpretations in the code, to validate at AD2:
+1. The lance's blow is the triangle's basic melee for the Shadow Step (B-5a: one melee path).
+2. A returned shot's hit is a Riposte hit (B-31): it opens a Shadow Step, usually against a target beyond the 2-cell
+   reach. A returned shot an enemy guard reflects keeps its mark, so its hit would open one for the reflecting triangle.
+3. The opening is decided once the tick's hits are all in: a target a later hit of the same tick kills opens nothing,
+   and neither does a hitter who died in it.
+4. "The dodge ready" is read in stage 6, after this tick's countdown of the cooldown in stage 3a.
+5. The cell behind the target is checked alone when the target faces sideways (no path from the target to it); a
+   dashing creature on the path or on `D` blocks the step.
+6. The step leaves the movement points as they were (as the dash does): a new key press after it walks at once.
+7. A press with a Shadow Step in the slot is a normal press (a tap attacks, a hold guards) and keeps the slot; the
+   new hit it lands replaces it (B-32).
+8. Backstab: the damage shown is the multiplied one, down to the target's HP; a blocked or parried blow is no hit, so
+   it is never a backstab.
+
+How F4 was made: an Opus lane, alone on the machine; four commits (738bf04 the Shadow Step, 003aee5 the backstab,
+049a61b the double tap's order, 417acbb the lab's drawing).
 
 **AD2** (owner, lab): the full Parry → Riposte → Shadow Step → Backstab against a square and a triangle.
 
