@@ -204,13 +204,14 @@ export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
       )}
       {held !== null &&
         (() => {
-          // The captured shot, on the face it goes back from (B-29).
+          // The captured shot past the facing's pointer, on the side it
+          // goes back to (B-29).
           const [hx, hy] = STEP[held.dir];
           return (
             <circle
               class="battle-kit-held-shot"
-              cx={cx + hx * 0.62}
-              cy={cy + hy * 0.62}
+              cx={cx + hx * 0.95}
+              cy={cy + hy * 0.95}
               r={0.16}
               fill="#ffffff"
               stroke={COLORS.opportunity}

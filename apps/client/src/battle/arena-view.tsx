@@ -548,7 +548,7 @@ function EffectMark({
         <text
           class="battle-riposte"
           x={cx}
-          y={cy - 1.75 - 0.3 * p}
+          y={cy - 2.05 - 0.25 * p}
           text-anchor="middle"
         >
           RIPOSTA
