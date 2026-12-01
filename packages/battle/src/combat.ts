@@ -25,6 +25,7 @@ import {
   skillEnabled,
 } from "./kits.ts";
 import { parries } from "./parry.ts";
+import { captureShot, openMeleeRiposte, riposteTarget } from "./riposte.ts";
 import {
   CELL_COST,
   msToTicks,
@@ -191,6 +192,7 @@ function strikeLine(
       threat !== undefined &&
       parries(state, log, participant.id, target, threat, dir, "melee")
     ) {
+      openMeleeRiposte(state, target, participant.id);
       return;
     }
     if (guardBlocks(state.params, target, dir, struck)) {
@@ -239,6 +241,71 @@ function landWindup(
     windup,
     windup.id,
   );
+}
+
+/**
+ * Stage 3b, a Riposte taken this tick (arcane duelist spec B-19, B-29, R10).
+ * The melee one is a blow on its target at once, whatever the attack's
+ * cooldown, which it restarts; a guard facing it blocks it, and a dashing
+ * creep lets it pass. The captured shot leaves the triangle's cell back the
+ * way it came, as the triangle's own, and the triangle turns that way.
+ */
+function riposte(
+  state: BattleState,
+  log: BattleEventLog,
+  hits: Hit[],
+  participant: Participant,
+): void {
+  const { kit } = participant;
+  const taken = kit.riposting!;
+  kit.riposting = null;
+  const { riposte: params } = state.params.kits;
+  const scaled = (value: number, permille: number) =>
+    Math.floor((value * permille) / 1000);
+  const dir =
+    taken.kind === "melee" ? participant.facing : opposite(taken.shot.dir);
+  emit(log, {
+    type: "riposte",
+    participant: participantRef(participant),
+    kind: taken.kind,
+    dir,
+  });
+  if (taken.kind === "projectile") {
+    const { shot } = taken;
+    const range = scaled(shot.range, params.projectileRangePermille);
+    participant.facing = dir;
+    state.projectiles.push({
+      id: state.nextId++,
+      owner: participant.id,
+      side: participant.side,
+      cell: participant.cell,
+      dir,
+      points: 0,
+      cellsLeft: range,
+      damage: scaled(shot.damage, params.projectileDamagePermille),
+      cellsPerSecond: scaled(
+        shot.cellsPerSecond,
+        params.projectileSpeedPermille,
+      ),
+      range,
+      fan: false,
+      riposted: true,
+    });
+    return;
+  }
+  const { cooldownMs, damage } = state.params.dna[participant.dna];
+  participant.cooldownTicks = msToTicks(state.params, cooldownMs);
+  const target = riposteTarget(state, participant, taken.target);
+  if (target === null || target.kit.dash !== null) return;
+  if (guardBlocks(state.params, target, dir, {})) {
+    blockMelee(state, log, participant, target);
+    return;
+  }
+  hits.push({
+    by: participant.id,
+    target: target.id,
+    damage: scaled(participant.damage ?? damage, params.meleeDamagePermille),
+  });
 }
 
 /**
@@ -339,6 +406,7 @@ function fireFan(
       cellsPerSecond: projectileCellsPerSecond,
       range,
       fan: true,
+      riposted: false,
     });
   }
 }
@@ -361,6 +429,9 @@ export function attack(
 ): void {
   for (const participant of state.participants) {
     if (participant.cooldownTicks > 0) participant.cooldownTicks -= 1;
+    if (participant.kit.riposting !== null) {
+      riposte(state, log, hits, participant);
+    }
     // A wind-up lands at its tick; until then no other attack goes out.
     const pending = participant.kit.windup;
     const { intent } = participant;
@@ -446,6 +517,7 @@ export function attack(
       cellsPerSecond: kit.projectileCellsPerSecond,
       range: kit.range,
       fan: false,
+      riposted: false,
     });
   }
 }
@@ -476,6 +548,14 @@ export function moveProjectiles(
       // A live Parry first (arcane duelist spec B-15, B-17f): the shot ends.
       const { owner, id, dir } = projectile;
       if (parries(state, log, owner, target, id, dir, "projectile")) {
+        if (captureShot(state, target, projectile) !== null) {
+          emit(log, {
+            type: "captured",
+            participant: participantRef(target),
+            from: refById(state, owner),
+            cell: target.cell,
+          });
+        }
         return true;
       }
       if (target.kit.guard && target.facing === opposite(projectile.dir)) {

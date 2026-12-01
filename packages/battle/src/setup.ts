@@ -266,6 +266,8 @@ export function placeParticipant(
       press: false,
       parryPress: false,
       attempts: [],
+      opportunity: null,
+      riposting: null,
     },
     // Whoever is born or joins has stood still: its first step is ready (D22).
     movePoints: CELL_COST,

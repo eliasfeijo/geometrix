@@ -53,6 +53,7 @@ function creep(id: number, cell: number, dna: Dna = "triangle") {
       skillCooldownTicks: 0,
       charging: false,
       windup: null,
+      opportunity: null,
     },
   } satisfies ViewParticipant;
 }

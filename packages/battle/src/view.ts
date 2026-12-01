@@ -5,7 +5,7 @@
 // decides every participant on the view of the start of stage 2, so one
 // decision never sees another's turn, and the worker can post it as is.
 
-import { clearLine, type Dir } from "./arena.ts";
+import { clearLine, opposite, type Dir } from "./arena.ts";
 import { blowReach } from "./combat.ts";
 import { chargeMaxTicks } from "./kits.ts";
 import { countdownTicks, type Dna, type Reaction } from "./params.ts";
@@ -49,7 +49,17 @@ export type ViewKit = {
   charging: boolean;
   /** The melee blow winding up, or null (arcane duelist spec B-7). */
   windup: ViewWindup | null;
+  /** The Riposte open to a press, or null (arcane duelist spec B-50). */
+  opportunity: ViewOpportunity | null;
 };
+
+/**
+ * A Riposte as the screens draw it and the gambits read it (B-53): the melee
+ * one's target, or the way and damage a captured shot would go back with.
+ */
+export type ViewOpportunity =
+  | { kind: "melee"; target: number; expiresTick: number }
+  | { kind: "projectile"; dir: Dir; damage: number; expiresTick: number };
 
 /**
  * A wind-up as the screens draw it and the gambits read it (arcane duelist
@@ -105,6 +115,23 @@ function viewWindup(
   };
 }
 
+function viewOpportunity(
+  state: BattleState,
+  participant: Participant,
+): ViewOpportunity | null {
+  const { opportunity } = participant.kit;
+  if (opportunity === null) return null;
+  if (opportunity.kind === "melee") return { ...opportunity };
+  const { shot, expiresTick } = opportunity;
+  const { projectileDamagePermille } = state.params.kits.riposte;
+  return {
+    kind: "projectile",
+    dir: opposite(shot.dir),
+    damage: Math.floor((shot.damage * projectileDamagePermille) / 1000),
+    expiresTick,
+  };
+}
+
 export function battleView(state: BattleState): BattleView {
   return {
     tick: state.tick,
@@ -137,6 +164,7 @@ export function battleView(state: BattleState): BattleView {
           p.kit.charged > 0 &&
           p.kit.charged < chargeMaxTicks(state.params),
         windup: viewWindup(state, p),
+        opportunity: viewOpportunity(state, p),
       },
     })),
     projectiles: state.projectiles.map((p) => ({

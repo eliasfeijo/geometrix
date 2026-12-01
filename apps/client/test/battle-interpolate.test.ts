@@ -31,6 +31,7 @@ describe("the interpolation (plan P8)", () => {
         skillCooldownTicks: 0,
         charging: false,
         windup: null,
+        opportunity: null,
       },
     })),
     projectiles: shots.map((cell, i) => ({

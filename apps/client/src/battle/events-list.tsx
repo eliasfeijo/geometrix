@@ -40,6 +40,12 @@ export function eventText(
       return `${who(event.participant)} apara ${who(event.from)}`;
     case "perfectParry":
       return `${who(event.participant)} apara ${who(event.from)}: perfeito!`;
+    case "riposte":
+      return event.kind === "melee"
+        ? `${who(event.participant)} contra-ataca`
+        : `${who(event.participant)} devolve o tiro`;
+    case "captured":
+      return `${who(event.participant)} segura o tiro de ${who(event.from)}`;
     case "parryBurned":
       return `${who(event.participant)} aperta cedo demais para aparar`;
     case "reflected":

@@ -10,7 +10,7 @@ import type { RngState } from "./rng.ts";
  * Bumped when the same log starts giving another result (plan section 11).
  * Snapshots and logs of another version are refused.
  */
-export const BATTLE_VERSION = 9;
+export const BATTLE_VERSION = 10;
 
 export type Carry = { materia: number; cristal: number };
 
@@ -59,6 +59,29 @@ export type Windup = {
  */
 export type ParryAttempt = { threat: number; live: boolean; perfect: boolean };
 
+/**
+ * A parried shot held by the triangle (arcane duelist spec B-23): what it
+ * carried, with `dir` the direction it came in.
+ */
+export type CapturedShot = {
+  owner: number;
+  side: number;
+  damage: number;
+  cellsPerSecond: number;
+  range: number;
+  dir: Dir;
+};
+
+/**
+ * The one follow-up a participant holds (arcane duelist spec B-50, plan
+ * section 4): a melee Riposte against `target`, or a captured shot to send
+ * back. Live while the state's tick is below `expiresTick`; the newest
+ * replaces the older.
+ */
+export type Opportunity =
+  | { kind: "melee"; target: number; expiresTick: number }
+  | { kind: "projectile"; shot: CapturedShot; expiresTick: number };
+
 /** A creep's kit in this battle (kits plan section 4). */
 export type Kit = {
   /**
@@ -96,12 +119,19 @@ export type Kit = {
    */
   press: boolean;
   /**
-   * This hold's press made a live Parry attempt (B-16): released as a tap, it
-   * fires nothing. Cleared with the hold.
+   * This hold's press made a live Parry attempt (B-16) or a Riposte (B-45):
+   * released as a tap, it fires nothing. Cleared with the hold.
    */
   parryPress: boolean;
   /** The Parry attempts, by threat id, while their threats last (B-13). */
   attempts: ParryAttempt[];
+  /** The follow-up open to a press, or null (B-18, B-23, B-50). */
+  opportunity: Opportunity | null;
+  /**
+   * The follow-up this tick's press took (B-45): set by stage 3a, carried out
+   * and cleared by stage 3b; null between ticks.
+   */
+  riposting: Opportunity | null;
 };
 
 export type Participant = {
@@ -160,6 +190,8 @@ export type Projectile = {
   range: number;
   /** One of the fan's three: a guard only blocks it (TR-2). */
   fan: boolean;
+  /** Sent back by a Riposte: no Parry captures it again (B-29a). */
+  riposted: boolean;
 };
 
 /** What lies on a cell; one pile per cell, which does not block it. */

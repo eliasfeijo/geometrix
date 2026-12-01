@@ -408,6 +408,7 @@ describe("untouchable on the dash (DG-2, DG-4, P4)", () => {
       cellsPerSecond: 10,
       range: 6,
       fan: false,
+      riposted: false,
     });
     // The shot waits on the cell the dash goes through.
     put(state, 2, 5, 3);

@@ -87,6 +87,8 @@ export function parryThreats(
   const horizon = msToTicks(params, params.kits.parry.projectileThreatMs);
   for (const projectile of state.projectiles) {
     if (projectile.side === participant.side || projectile.fan) continue;
+    // A returned shot is not captured again (B-29a).
+    if (projectile.riposted) continue;
     if (projectile.dir !== opposite(facing)) continue;
     const impact = projectileImpact(state, projectile, participant.cell);
     if (impact === null || impact - state.tick >= horizon) continue;
