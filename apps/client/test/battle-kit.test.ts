@@ -72,6 +72,50 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
     expect(parseBattleParams(off)).toEqual(off);
   });
 
+  test("the arcane duelist's switches and wind-ups go to the params", () => {
+    const on = switchedParams(LAB_PARAMS, {
+      ...allKits(true),
+      windupMs: { square: 450, triangle: 250 },
+    });
+    expect(on.kits.parry.enabled).toBe(1);
+    expect(on.kits.guard.blocksMelee).toBe(1);
+    expect(on.dna.triangle).toMatchObject({
+      projectileCellsPerSecond: 0,
+      range: 1,
+      windupMs: 250,
+    });
+    expect(on.dna.square.windupMs).toBe(450);
+    expect(parseBattleParams(on)).toEqual(on);
+    const off = switchedParams(LAB_PARAMS, allKits(false));
+    expect(off.kits.parry.enabled).toBe(0);
+    expect(off.kits.riposte.enabled).toBe(0);
+    expect(off.kits.guard.blocksMelee).toBe(0);
+    expect(off.dna.triangle).toEqual(LAB_PARAMS.dna.triangle);
+    expect(off.dna.square).toEqual(LAB_PARAMS.dna.square);
+  });
+
+  test("the lab opens with the triangle's 250 ms and the square's none", () => {
+    const { kits } = defaultDraft();
+    expect(kits.windupMs).toEqual({ square: 0, triangle: 250 });
+    expect(matchupOf(setup, "pedras", kits)).toMatch(
+      / · kits · preparo ▲ 250 ms$/,
+    );
+  });
+
+  test("a session saved before the K+ switches counts them off", () => {
+    const old = {
+      dodge: true,
+      strike: true,
+      guard: true,
+      lance: true,
+      fan: true,
+      reflect: true,
+    } as unknown as ReturnType<typeof allKits>;
+    const params = switchedParams(LAB_PARAMS, old);
+    expect(params.kits.parry.enabled).toBe(0);
+    expect(params.dna.triangle).toEqual(LAB_PARAMS.dna.triangle);
+  });
+
   test("battles with and without kits count apart in the session", () => {
     expect(matchupOf(setup, "pedras", allKits(true))).toMatch(/ · kits$/);
     expect(matchupOf(setup, "pedras", allKits(false))).toMatch(/ · sem kits$/);

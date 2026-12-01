@@ -12,7 +12,12 @@ import {
   type PresetId,
   type Reaction,
 } from "@geometrix/battle";
-import { KIT_SWITCH_LABELS, KIT_SWITCHES } from "./kit-switches.ts";
+import {
+  KIT_SWITCH_LABELS,
+  KIT_SWITCHES,
+  WINDUP_CHOICES,
+  WINDUP_DNAS,
+} from "./kit-switches.ts";
 import { ARENA_NAMES, LAB_KITS, type ArenaName } from "./assets.ts";
 import { sideColor } from "../battle/arena-view.tsx";
 import {
@@ -260,6 +265,37 @@ export function SetupForm({
                 }
               />
               {KIT_SWITCH_LABELS[key]}
+            </label>
+          ))}
+        </div>
+        <div class="lab-row">
+          {WINDUP_DNAS.map((dna) => (
+            <label key={dna}>
+              preparo {DNA_GLYPHS[dna]}
+              <select
+                id={`setup-windup-${dna}`}
+                value={String(
+                  draft.kits.windupMs?.[dna] ?? params.dna[dna].windupMs,
+                )}
+                onChange={(e) =>
+                  onChange({
+                    ...draft,
+                    kits: {
+                      ...draft.kits,
+                      windupMs: {
+                        ...draft.kits.windupMs,
+                        [dna]: Number(e.currentTarget.value),
+                      },
+                    },
+                  })
+                }
+              >
+                {WINDUP_CHOICES.map((ms) => (
+                  <option key={ms} value={String(ms)}>
+                    {ms === 0 ? "nenhum" : `${ms} ms`}
+                  </option>
+                ))}
+              </select>
             </label>
           ))}
         </div>
