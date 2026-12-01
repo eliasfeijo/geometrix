@@ -1,7 +1,7 @@
 # M2 tasks — The Arcane Duelist
 
 **Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 done,
-F2 done (AD1 played 2026-12-01), F3 done, F4 done (AD2 pending) · **Date:** 2026-11-29
+F2 done (AD1 played 2026-12-01), F3 done, F4 done (AD2 played), F4b done (AD2b pending) · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
@@ -431,8 +431,55 @@ in a fresh session (the owner's rule: a checkpoint's rule changes are not built 
 - [x] The root after the Shadow Step (R23, a hypothesis): `kits.shadowStep.rootMs` (150 to start); the target cannot
       walk, but may turn, attack, guard and dodge out (the owner's leaning); the lab draws it.
 - [x] The lance (R20): off in the lab's "all on"; marked deprecated at its param and code; nothing new adapted to it.
-- [ ] Fixtures: the kits-off and "K+ off" results unchanged; hashes moved only by the params' text; sweep and `battle
+- [x] Fixtures: the kits-off and "K+ off" results unchanged; hashes moved only by the params' text; sweep and `battle
       verify` as in F4.
+
+**F4b record (2026-12-01).** `npm run check` green (153 files, 3,446 tests), `geo battle verify`
+deterministic, the kits-off and "K+ off" fixtures unchanged. `BATTLE_VERSION` stays 11 (plan 9.1: F4 is unmerged). The
+fixed hashes moved with the state's shape and the params' text only, each checked by hashing the same replay with the
+new fields taken out (the battle's reference hash, `fixtures/lab-battle.json`, the junction's 6 h world, which ends with
+no battle live). `geo battle sweep` (every kit forced on, 9,200 battles): the same results as F4's sweep, row by row (`battle.csv` without its time column), so the K+ switches stay off in it and R19 and R24 change nothing the AI does; the 3 × 3 cost 49.6 ms per 2,400 ticks (F4's 47.8 and 49.8 ms; the target 50).
+
+What F5 onwards needs to know:
+- **Input (R19):** `Kit.letGo`, set by stage 1 when an `intent` lets go of a hold stage 3a had counted (`pressed > 0`);
+  an `attackOnce` after it in the same tick is a press (`kit.press`). Stage 3a (`letGoOf` in `kits.ts`) ends that hold
+  first, its tap or skill going out, then takes the new press with its own attempt. The AI sets its intent directly,
+  so it never makes one: only commands do.
+- **Simultaneous impacts (R24, R21):** `cancelPendingWindup` (`kits.ts`) is what a Parry (`parries`) and a Riposte
+  (`riposte` in `combat.ts`, every kind, the instant blow after a step included) do to the triangle's own wind-up: it
+  stays when its impact is this tick. `windupCancelled` gains `reason: "riposte"`. Stage 6 already applied every hit of
+  a tick together; `simultaneous.test.ts` pins both id orders.
+- **The teleport (R22):** `shadow-step.ts` `shadowStepLanding` (rear, else the nearer side, facing the target; the
+  triangle's own cell counts as free) and `shadowStepCell` (the slot, the target, the axis check); `Hit.kind` is gone:
+  any hit of a guard-skill participant that took HP off a survivor opens it (`openShadowStep` checks the skill).
+  `kits.shadowStep.rangeCells` removed. `ViewOpportunity` `shadowStep` gains `landing` (`{ cell, facing }` or null):
+  the gambits (F5) can read where a step would land.
+- **The root (R23):** `kits.shadowStep.rootMs` (150), `Kit.rootTicks` set on the target by the step, counted down at
+  the start of each participant's stage 4 whatever else holds it, and read there only (as the wind-up's root: the
+  points fill as when standing). `ViewKit.rootTicks`. The lab: "raiz do passo sombrio" (nenhuma, 100, 150 ms), violet
+  stakes at the target's feet.
+- **The lance (R20):** off in the lab's "all on" ("lança ▲ (obsoleta)"), named in a matchup only when on; marked at
+  its param and `blowReach`. F6 removes it.
+
+Interpretations in the code, to validate at AD2b:
+1. A tap armed by the release of a hold still goes out when the new press of the same tick is taken by a Parry or a
+   Riposte: the press spends its own tap only. Down, up and down again inside one tick are one attack (one per tick).
+2. A Riposte cancels the pending wind-up with every kind of follow-up, the instant blow after a step included.
+3. Any damage the triangle deals opens the Shadow Step, its basic shot too when its basic is a shot (the old triangle,
+   only with the melee basic off).
+4. "Roughly towards": the dodge brings the triangle nearer the target on the dodge's axis; a target straight above it
+   (same column), with a sideways dodge, is a normal dodge.
+5. The nearer side is by grid steps to the triangle; a tie takes the upper, then the left one (a fixed order on the
+   board, not relative to the target).
+6. The cell in front of the target and the rear diagonals are never landings (AD2-D, the agent's reading); with none
+   free the dodge is a normal one, and the lab draws no landing.
+7. The root's 150 ms are the step's tick and the next two (3 ticks); it counts down during a stun, a dash or a guard;
+   a second step sets it again (no adding up); a rooted square cannot charge (it walks no step).
+8. The rooted target turns at once with a walking key held (R23); turned sideways, the blow from behind is a side hit
+   and not a backstab, so turning stays the defence.
+
+How F4b was made: an Opus lane, alone on the machine; five commits (09f7e0b R19, 4a13f87 R24 and R21, e4ff756 R22,
+4386f69 R23, 3d5e92d R20) and this record, every one with `check:fast` green.
 
 **AD2b** (owner, lab): the combo with the teleport and the root against a square and a triangle; the root's length
 (100 or 150 ms); the side cells. Then the phase closes, and F4 and F4b merge together.
