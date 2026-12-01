@@ -232,6 +232,10 @@ R's balance, with the changes below.
 4. A design round on the triangle's role before the friends' playtest (new basic attack weaker than the old one, and
    the only skill that is not aggressive, the reflection aside).
 
+**Where they went** (owner, 2026-12-01): change 2 is in slice K+'s F2 ([arcane duelist
+spec](../m2-arcane-duelist/spec.md) R5, with the break threshold); changes 1 and 3 and the `frontline` dodge rule are
+in R's F8a ([R tasks](../m2-rebalance/tasks.md), F8); change 4 is slice K+ itself.
+
 **Findings.**
 
 - **K-A:** each kit did what the owner wanted; the attack going out on release was not bothersome; the other's kit was

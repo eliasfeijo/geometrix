@@ -1,6 +1,6 @@
 # M2 tasks — Rebalance and pace
 
-**Status:** F0, F1 and F2 done (2026-11-25), F3 and F5 done (2026-11-26), F4 and F6 done (2026-11-27), F7 done with C3 (2026-11-28); next F8, after K's merge (see "Running the phases"). Branches `m2/rebalance-f<n>-<slug>` (skill `commit`).
+**Status:** F0, F1 and F2 done (2026-11-25), F3 and F5 done (2026-11-26), F4 and F6 done (2026-11-27), F7 done with C3 (2026-11-28); next F8, split into F8a (battle) and F8b (world, C4) after slice K+'s merge (owner, 2026-12-01; see F8). Branches `m2/rebalance-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## Running the phases: waves, lanes and models
@@ -20,8 +20,9 @@ inspector: one session too.
 flowchart LR
   F2[F2 vocabulary] --> F3[F3 strategist + C1] --> F4[F4 balance + C2] --> F7[F7 soak + C3]
   F2 --> F5[F5 pauses, network, server] --> F6[F6 client] --> F7
-  K[K merged] --> F8[F8 final balance + C4]
-  F7 --> F8
+  K[K merged] --> KP[K+ merged]
+  KP --> F8a[F8a battle follow-ups of K1] --> F8b[F8b world sweeps + C4]
+  F7 --> F8a
 ```
 
 **Moved tasks**, so F5 depends on F2 alone: `WorldHost` running the threat pass every tick for hard bots goes from
@@ -39,7 +40,7 @@ balance runs, the soak) on **Sonnet 5.5**. Haiku is not used: every phase needs 
 | 2 | **R F3** — the strategist, then C1 | **R F5** — pauses, network, server | F2 in `main` |
 | 3 | free for E-min or K's deep phases | **R F4** — the balance pass, then C2; **R F6** — client, after F4 or in its waits | F3 in `main` (F4), F5 in `main` (F6) |
 | 4 | **E-min F1, F2** — the end in the world, the bot and the harness | **E-min F3, F4** — network, server, client; then **R F7** — soak and playtest, then C3 (owner, 2026-11-27: C3 plays with the end) | F6 in `main` (E-min F1); E-min F4 in `main` (R F7) |
-| 5 | — | **R F8** — the final balance pass, then C4 | K in `main`, C3 done |
+| 5 | — | **R F8a** — K1's battle follow-ups; **R F8b** — the final balance pass, then C4 | K+ in `main`, C3 done (owner, 2026-12-01) |
 
 **Why each model.** F2 and F3 are the hardest phases of R: new orders and actions on the deterministic pipeline, an
 information-leak rule (HS-3), cycles, the load check's bounded search, the strategist's threat pass and risk. A
@@ -691,7 +692,26 @@ without a human at ×N, the opening hold's purpose) stays open.
 - Finding a wanderer to fight can take a long walk (R2).
 - Not answered: what "ele me ajudou a reagrupar" meant in R1's Q4.
 
-## F8 — The final balance pass (after K's merge)
+## F8 — The final balance pass (after K+'s merge)
+
+Split by the owner (2026-12-01, the arcane duelist's design review): F8 runs after slice K+ ([arcane duelist
+spec](../m2-arcane-duelist/spec.md) §2.2, R1 and R16), so it measures the kits as P will play them, and it takes the
+three K1 changes that had no home ([K1 record](../m2-kits/tasks.md#k1-record-2026-11-28)). **Scope warning:** F8 was a
+re-run of R's §7 sweeps; F8a adds battle code (gambits, presets, a kit number) and its own battle measurements, so R
+grows by a phase about the size of K's F4. F8b is the original F8.
+
+### F8a — The battle follow-ups of K1
+
+- [ ] **The dodge as an attacking move** (K1 change 1): the gambits dash into a charge, a lance or a fan, and to close
+      or open space; target: every DNA dodges in at least half of its battles (K1 measured ■ 7–9%)
+- [ ] **The square catches the circle** (K1 change 3): a dash into a charge shall catch a fleeing circle (e.g. a faster
+      charge, `kits.strike.chargeSpeedPermille` or `chargeMaxMs`); K1 measured ■ × ● at 4% with the kits on
+- [ ] **The `frontline` preset's dodge rule** (K1 record; not done in K's F6)
+- [ ] The one-sided matchups K1 sent to R's balance (■ over ▲, ● over ▲, ● over ■), read again with K+'s triangle
+- [ ] `BATTLE_VERSION` if a log gives another result; `geo battle verify`; the kits-off fixture unchanged
+- [ ] `battle sweep` and `junction matrix` (`--kits on,off`), with the dodge uses per DNA
+
+### F8b — The world sweeps
 
 - [ ] The §7 sweeps again with the kits; the numbers that move
 - [ ] **Checkpoint C4:** the targets with the kits; R closes

@@ -251,8 +251,13 @@ world params (R plan §5).
 - **R** (in progress): G's F1 starts after R's F2 and F3 are in `main` (follow, the strategist's groups, difficulty);
   G's F6 after R's F6 (the actors' list, "Entrar", the battle alert). R's F8 (the final balance pass) does not wait for
   G; G's numbers are measured on R's world.
-- **K** (in progress): G's F3 starts after K's merge (the kits' gambits, the carrier preset, the battle screen's
+- **K** (done 2026-11-28): G's F3 needed K's merge (the kits' gambits, the carrier preset, the battle screen's
   input). G's battle changes add to K's `BATTLE_VERSION`.
+- **K+, the arcane duelist** (owner, 2026-12-01; [spec](../m2-arcane-duelist/spec.md) §2.2 R1): the order is K → K+ →
+  R F8 → G F3+ → P. **G's F3 and later start after K+ and R's F8 are in `main`**: F3 touches `mind`, `setup` and
+  `BATTLE_VERSION`, which K+ changes, and the triangles' flanking engage of D11 meets K+'s global backstab (an attack
+  from behind deals 2×). **G's F1 and F2 may run next to K+** (after this plan's approval) only while they stay in the
+  world (`sim`, protocol, server, client) and take nothing from K+'s combat.
 - **E-min**: touches the strategist and the reports; the second to merge rebases. A team out keeps its squads'
   creeps with their rules (E-min's rule); a player of a team out sends no squad commands (refused `teamOut`).
 - **Versions**: each of G's bumps takes the next free number at its merge (R's plan §9 rule).

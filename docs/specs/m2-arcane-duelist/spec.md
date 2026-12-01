@@ -1,7 +1,8 @@
-
 # M2 spec — The Arcane Duelist
 
-**Status:** Draft, revised 2026-11-29: the open questions are resolved with the owner's accepted recommendations (§8.1); awaiting the owner's approval of the spec, plan and tasks · **Date:** 2026-11-28 · **Milestone:** M2 — The ambush, proposed slice K+ (where it sits in the ROADMAP is open, see §8.2 C1)
+**Status:** Draft, reconciled 2026-12-01 with the owner's decisions of the design review (§2.2) and the repository's
+code; the owner approves the documents before F1 · **Date:** 2026-11-28 · **Milestone:** M2 — The ambush, slice
+**K+**, after K and before R's F8 ([ROADMAP](../../ROADMAP.md))
 
 **Related specs:** [DNA kits](../m2-kits/spec.md), [battle rebalance](../m2-rebalance/spec.md), [groups and formations](../m2-groups/spec.md)  
 **Related GDD:** [02](../../gdd/02-creeps-and-domination.md) (DNA), [06](../../gdd/06-battles.md) (battle rules), [07](../../gdd/07-autopilot.md) (gambits)  
@@ -11,314 +12,408 @@
 
 > Does the battle change the course of the world without dominating the game? (ROADMAP, M2)
 
-K1 gave every DNA its kit, but the triangle's role remains insufficiently defined. Its current guard is useful against projectiles and, after K1, frontal melee, but it does not yet create the active, high-skill combat identity expected from the triangle.
+K1 gave every DNA its kit, but the triangle's role remains insufficiently defined. Its guard reflects projectiles,
+but it does not yet block melee (K1's change 2 is not implemented: the code checks the guard only on projectiles,
+`combat.ts`), and it does not create the active, high-skill combat identity expected from the triangle.
 
-This slice explores the triangle as an **arcane duelist**: a defensive fighter who turns precise reactions into decisive counterattacks and positional advantage.
+This slice explores the triangle as an **arcane duelist**: a defensive fighter who turns precise reactions into
+decisive counterattacks and positional advantage.
 
 The hypothesis:
 
-1. **Does the triangle become an active duelist?** Its basic melee attack, guard, parry and riposte should create meaningful decisions instead of encouraging passive guarding.
-2. **Does precision beat raw aggression?** A well-timed parry should create a powerful counterattack opportunity. A successful sequence should reward execution, not happen automatically.
-3. **Does positioning matter?** Shadow Step and attacks from behind should make facing and movement meaningful on the four-direction grid.
-4. **Can the triangle survive outnumbered?** A skilled player should have a credible opportunity to win a 1v2 or 1v3 through parries, counterattacks and positional play.
-5. **Does the new combat remain readable and playable under latency?** Telegraphs, reaction windows and manual follow-up inputs must be legible and reliable.
+1. **Does the triangle become an active duelist?** Its basic melee attack, guard, parry and riposte should create
+   meaningful decisions instead of encouraging passive guarding.
+2. **Does precision beat raw aggression?** A well-timed parry should create a powerful counterattack opportunity. A
+   successful sequence should reward execution, not happen automatically.
+3. **Does positioning matter?** Shadow Step and attacks from behind should make facing and movement meaningful on the
+   four-direction grid.
+4. **Can the triangle survive outnumbered?** A skilled player should have a credible opportunity to win a 1v2 or 1v3
+   through parries, counterattacks and positional play.
+5. **Does the new combat remain readable and playable under latency?** Telegraphs, reaction windows and manual
+   follow-up inputs must be legible and reliable.
 
-The lab is the first validation environment. Nothing reaches the world until the new rules pass their lab checkpoint.
+The lab is the first validation environment. Nothing reaches the world until the new rules pass their lab checkpoints.
 
 ## 2. Decisions
 
-The spec separates three kinds of content: **owner-approved intent** (§2.1, changed only by the owner), **accepted recommendations** (the resolutions in §8.1, which the owner accepted on 2026-11-29) and **configurable initial hypotheses** (every number, in §3 and §6, which the lab validates and may change).
+Three kinds of content: **owner decisions** (§2.1 and §2.2, changed only by the owner), **rules derived from them and
+from the code** (§5, written so the decisions hold on the real tick pipeline) and **configurable hypotheses** (every
+number in §3 and §6, which the lab validates and may change).
 
-### 2.1 Owner-approved design intent
-
-Approved in the design round (2026-11-28) and in the owner's review of this spec (2026-11-29):
+### 2.1 Design intent (owner, 2026-11-28 and 2026-11-29)
 
 | Topic | Decision |
 |---|---|
-| Triangle's identity | **Arcane duelist:** a demanding, high-skill DNA with strong defensive reactions and high offensive rewards. It converts precise defense into a powerful offense |
-| Riposte after parry | **Manual:** a successful parry opens a short window; the player must tap Space again to execute the Riposte. A parry never executes the Riposte by itself |
-| Melee parry reward | A successful melee parry enables a high-damage melee counterattack (the **melee Riposte**, 2.5× the triangle's basic melee damage in the initial hypothesis) |
-| Projectile parry reward | A successful projectile parry captures the original projectile; a second Space tap launches it back toward its source. It is a deliberate redirection, not an automatic reflection on the parry |
-| Captured projectile | Preserve the original projectile's properties (damage, owner/source, speed, range, kind) and apply configurable multipliers on the return |
-| Riposte and Shadow Step | A successful Riposte that hits may open a Shadow Step opportunity against its target |
-| Shadow Step and basic attacks | A successful basic melee hit may also open a Shadow Step opportunity; it is not exclusive to parries |
-| Back attacks | An attack from behind deals **2× damage**, as a **global** combat rule for every DNA, not a triangle-only bonus |
-| Combo identity | Parry → Riposte → Shadow Step → Backstab is an intended high-skill sequence, and it may be lethal in a 1v1 matchup. It is a possibility, **not a guaranteed outcome**: damage and timing stay configurable and are validated in the lab |
-| Guard | Remains a **sustained defense**. Holding Space activates Guard; a quick tap is used for Parry during the reaction window |
-| Perfect Parry | A successful Parry inside a narrower timing window is a **Perfect Parry**. It has **distinct, immediate visual feedback** in the client. It has no additional gameplay reward unless playtesting shows the need and the owner decides it |
-| AI | Triangle AI recognizes eligible telegraphs, faces the attacker, attempts Parry and uses Riposte and Shadow Step opportunities. Its reaction timing depends on difficulty and never grants guaranteed perfect timing |
+| Triangle's identity | **Arcane duelist:** a demanding, high-skill DNA that converts precise defense into a powerful offense |
+| Riposte after parry | **Manual:** a successful parry opens a short window; the player must press Space again. A parry never executes the Riposte by itself |
+| Melee parry reward | A **melee Riposte**: a high-damage counterattack (2.5× the basic melee damage, hypothesis) |
+| Projectile parry reward | The parry captures the original projectile; a second Space press returns it along the reverse of its incoming trajectory. A deliberate redirection, not an automatic reflection |
+| Captured projectile | Keeps its properties (damage, source, speed, range, kind), with configurable multipliers on the return |
+| Riposte and Shadow Step | A Riposte that hits may open a Shadow Step opportunity against its target |
+| Shadow Step and basic attacks | A successful basic melee hit may also open a Shadow Step opportunity |
+| Shadow Step | Directional movement toward the target that places the triangle behind it, facing it |
+| Back attacks | An attack from behind deals **2× damage**, a **global** rule for every DNA |
+| Parry direction | **Frontal only** |
+| Space | **Hold:** Guard. **Quick tap** in an eligible reaction window: Parry. **Quick tap** outside it: the basic attack. No new key |
+| Perfect Parry | A Parry in a narrower window, with **distinct, immediate visual feedback**; no extra gameplay reward unless playtesting shows the need and the owner decides it |
+| Combo | Parry → Riposte → Shadow Step → Backstab is an intended high-skill sequence; it may be lethal in a 1v1 but is never guaranteed |
+| AI | Triangle AI reads eligible telegraphs, faces the attacker, attempts Parry and uses Riposte and Shadow Step; its timing depends on difficulty and is never guaranteed perfect |
 
-### 2.2 Resolved details
+### 2.2 The design review (owner, 2026-12-01)
 
-The open questions of the first draft (§8.1) are resolved by the owner's accepted recommendations. Their behavior is written into §5 and is not repeated here.
+| # | Topic | Decision |
+|---|---|---|
+| R1 | Placement (C1) | K → **K+ complete** → R F8 (split into F8a and F8b) → G F3+ → P. G F1–F2 may run next to K+ only while they stay world-only. **The whole core loop is in P:** Riposte, Shadow Step and Backstab are not optional experiments; switches exist for lab comparisons, not to cut scope |
+| R2 | Telegraph (U1) | A **generic per-DNA wind-up**, `dna.<d>.windupMs`; 0 keeps today's instant blow. The triangle's basic melee: a short, configurable wind-up. The square's tap and its **released** charged strike: a configurable wind-up, as a controlled experiment, measured on ■ × ▲ and the other matchups and resolved (on or off) before P. The melee Riposte has no wind-up |
+| R3 | Square strikes | A released charged strike is **Parry-eligible at any charge**, above `kits.strike.breakGuardPermille` too: breaking the guard and being parryable are separate rules. The charge's collision strike (`chargeStrike`) stays **instant and not Parry-eligible**, with the guard rules of R5 |
+| R4 | Wind-up movement (U7) | **Rooted, not frozen:** the attack's direction locks at the wind-up's start; walking and turning are suspended and the held walking intent resumes after the impact; turning commands are refused; the dodge cancels the wind-up (and starts the dodge's cooldown); a stun or death cancels it. The target stays free to walk and dodge. No strafe and no movement queue |
+| R5 | Guard against melee | K1's change 2 enters in F2: a raised guard **blocks a frontal melee blow** (the lance and the collision strike included). A strike that breaks the guard (`held × 1000 ≥ breakGuardPermille × bar`) keeps today's break: the blow lands whole and the guard drops. A blocked blow is **no hit**: no damage, no micro-stun, no reset of the idle clock |
+| R6 | Parry anti-spam | **One attempt per incoming attack.** The first real press while an attack is telegraphed at the triangle registers the attempt; a press before the Parry window burns it, with no buffering; later presses make no new attempt against that attack; a new attack is a new opportunity; a held Space makes no new presses |
+| R7 | Overlapping threats (B) | A press registers against **one threat only**: the eligible one with the **earliest predicted impact**, ties broken by the lowest attack or projectile id. An early press burns that threat's attempt; a cancelled threat does not pass the attempt on; one press never parries two attacks |
+| R8 | Projectile threats (C) | A projectile in flight is a telegraphed threat when the current geometry predicts a frontal collision (same line, no obstacle between, within the eligibility bounds of §5.3). The press records or burns the attempt by that prediction; a later move of the projectile or the triangle does not correct it |
+| R9 | The triangle's own state (D) | A successful Parry **cancels the triangle's own pending wind-up** before opening the Riposte opportunity. Parry does **not** depend on the guard's cooldown; the restrictions that already gate the triangle (being dead, the countdown) still apply |
+| R10 | Riposte timing | The melee Riposte resolves **on the press tick**, with no wind-up |
+| R11 | Projectile Riposte (U6) | The return travels the reverse of the incoming direction, **from the triangle's current cell**, does not home or track, uses the normal collision rules, may miss, and **cannot be captured again by a Parry** |
+| R12 | Shadow Step (U3) | It starts the dodge's cooldown and gives **no dodge invulnerability**. Its opportunity is offered **only if the dodge is ready** when the qualifying hit or Riposte resolves |
+| R13 | Backstab stacking (U2) | **Multiplicative, applied exactly once per hit**, at the one damage-resolution point (`applyHits`), as the last multiplier |
+| R14 | Basic melee and the lance (U4) | One melee path, separate configuration: the triangle's basic melee is its DNA's attack data; `kits.lance` stays a separate switch (off), unchanged |
+| R15 | Latency | No client prediction and no retroactive server resolution. Latency and jitter measurements are lab acceptance criteria; any visual anticipation is judged only after them |
+| R16 | K1's other changes | Changes 1 (the dodge as an attacking move) and 3 (the square catches the circle) and the `frontline` dodge rule go to **R F8a** |
 
-## 3. Design proposals and initial hypotheses
-
-Status: **Approved** items come from §2; **Hypothesis** items are configurable starting values for the lab.
+## 3. Items and their status
 
 | # | Item | Status | Behavior |
 |---|---|---|---|
-| P1 | Triangle basic attack | Hypothesis (reach and damage) | A directional melee attack on the first enemy in the cell in front, reach 1 cell, replacing the current basic projectile only when the melee path passes F1 (§5.1, §8.2 C2) |
-| P2 | Contextual Space input | Approved (B-45) | A tap performs the most specific available action: Riposte, then Parry when an attack is in its reaction window, otherwise the basic attack |
-| P3 | Parry windows | Hypothesis (values); semantics Approved | Ordinary window 200 ms (4 ticks) before impact; Perfect window 100 ms (2 ticks) before impact (§5.0) |
-| P4 | Melee telegraph | Hypothesis (450 ms) | A visible wind-up of 450 ms (9 ticks) before a melee attack resolves; the Parry window is its last 200 ms |
-| P5 | Projectile Riposte | Hypothesis (multipliers) | Re-launch of the captured projectile with 2× damage, speed and range |
-| P6 | Shadow Step input | Accepted recommendation | The existing directional double-tap dodge; when a valid Shadow Step opportunity exists and the dash points toward its target, it resolves as Shadow Step |
-| P7 | Shadow Step destination | Accepted recommendation | The valid cell immediately behind the target, facing the target's facing (§5.6) |
-| P8 | Backstab geometry | Accepted recommendation | The attack comes from behind when its travel direction equals the target's facing (§5.0, §5.7) |
-| P9 | Global backstab multiplier | Approved (2×); value is a hypothesis | Exactly 2× damage for attacks from behind, every DNA |
-| P10 | Lab-first rollout | Accepted recommendation | All new mechanics and tunable values sit behind params and are off in the world's defaults until the lab passes them |
+| P1 | Triangle basic attack | Decided (melee); reach and damage are hypotheses | The DNA's attack data: `dna.triangle.projectileCellsPerSecond` 0 and `range` 1 (§5.1) |
+| P2 | Contextual Space | Decided (§2.1); order derived | A press is a Riposte, else a Parry attempt, else the normal press (§5.8) |
+| P3 | Parry windows | Semantics decided; values hypotheses | Ordinary 200 ms (4 ticks), Perfect 100 ms (2 ticks), ending on the impact tick (§5.0) |
+| P4 | Wind-up | Decided (R2, R4); values hypotheses | Triangle 250 ms; square 0, or 450 ms in the experiment |
+| P5 | Projectile Riposte | Decided (R11); multipliers hypotheses | 2× damage, speed and range |
+| P6 | Shadow Step input | Accepted 2026-11-29 | The directional double-tap dodge toward the opportunity's target |
+| P7 | Shadow Step destination | Accepted 2026-11-29 | The free cell right behind the target, facing the target's facing |
+| P8 | Backstab geometry | Accepted 2026-11-29 | The hit's travel direction equals the target's facing |
+| P9 | Backstab multiplier | Decided (2×, global); value a hypothesis | `backstab.damagePermille` 2000 |
+| P10 | Lab first | Accepted 2026-11-29 | Every mechanic behind params, off in the world's defaults until its checkpoint |
 
 ## 4. Scope
 
 ### In
 
-- **`@geometrix/battle`:** triangle's melee basic attack; parry state and timing; melee attack telegraph and wind-up; captured projectile state; manual melee and projectile Ripostes; Riposte windows; Shadow Step opportunity and resolution; global backstab damage calculation.
-- **Params:** independent switches and tunable values for the new triangle mechanics, timing windows, damage and projectile multipliers.
-- **Commands and validation:** represent parry and Riposte through the existing participant command vocabulary; validate timing and opportunity on the authoritative battle simulation.
-- **Events and view:** attack wind-up, parry success and perfect parry, captured projectile, Riposte, Shadow Step, backstab and resulting damage must be observable in the lab.
-- **Gambits:** enough support for automated participants to use the new triangle mechanics in auto-resolve, in F5 and only if the lab validates their decision rules.
-- **Lab:** expose switches and params, show the new combat states and provide repeatable scenarios for timing, positioning and matchups.
-- **World client:** only the controls, visuals and protocol changes required to use mechanics that passed the lab checkpoint.
-- **GDD:** record the accepted combat rules in GDD 06 and the agreed AI behavior in GDD 07.
+- **`@geometrix/battle`:** the generic melee wind-up; the triangle's basic melee by its DNA data; the guard against
+  frontal melee (K1's change 2); the press edge, Parry attempts and windows; the captured projectile; the melee and
+  projectile Ripostes; the opportunity slot; the Shadow Step; the global backstab.
+- **Params:** the wind-up per DNA, the new kit blocks and the `backstab` block (§6).
+- **Commands:** the existing vocabulary only (`intent`, `attackOnce`, `dodge`, `face`); validation on the battle.
+- **Events and view:** wind-up, block, Parry and Perfect Parry, capture, Riposte, Shadow Step, backstab.
+- **Gambits:** the triangle's Parry, Riposte and Shadow Step, and every DNA's reading of a wind-up as danger (F5), so
+  auto-resolve in P plays the new triangle.
+- **Lab:** switches and params, the new states drawn, repeatable scenarios and latency bands.
+- **World client:** the controls, drawing and protocol to play the mechanics (F6).
+- **GDD:** the rules in GDD 06, the AI in GDD 07.
 
 ### Out
 
-- A new DNA or a redesign of square and circle.
-- A new weapon, mana or energy system.
-- A second active skill slot or progression tree.
-- A general-purpose combo system.
-- Mouse aiming or free-direction movement.
-- Changes to the world simulation or battle/world contract.
-- Client prediction (ADR-0009, deferred to P).
-- Final global balance work owned by slice R.
-- Removing the existing lance (K D22). Its relation to the new melee basic is settled in §8.2 C2.
+- A new DNA, or a redesign of the square and the circle beyond the wind-up experiment (R2).
+- A new weapon, mana or energy system; a second skill slot; a general combo system.
+- Mouse aiming, free movement, strafing.
+- Changes to the world simulation or the battle/world contract.
+- Client prediction (ADR-0009) and retroactive resolution (R15).
+- K1's changes 1 and 3 and the `frontline` dodge rule (R F8a, R16); R's final balance (F8b).
+- Removing the lance (K D22).
 
 ## 5. Behavior
 
-Format: *When [trigger], the system shall [response].* Items marked "(F1)", "(F2)", and so on, are the phase where they are first validated; the phases are in [plan](plan.md) §9.
+Format: *When [trigger], the system shall [response].* "(Fn)" is the phase that first delivers the item ([plan](plan.md)
+§9).
 
 ### 5.0 Conventions
 
-- **Ticks:** the battle ticks every 50 ms (20 ticks/s). All windows are whole ticks, and they are **half-open**: an opportunity opened at tick `o` with duration `N` ticks is live for ticks `o ≤ t < o + N` and expires at tick `o + N`. Expiry is evaluated before any input of tick `o + N` is read.
-- **Impact tick:** a melee attack starts its telegraph at tick `S` and resolves at impact tick `T = S + 9` (450 ms). Its Parry windows are the ticks `[T − 4, T)` for an ordinary Parry and `[T − 2, T)` for a Perfect Parry. A Space press at tick `T` is too late: the hit resolves first in the tick (as today, lab P3).
-- **Travel direction and facing:** every hit has a travel direction `d` (for melee: from the attacker's cell into the target's cell; for a projectile or a fan lane: the direction it moves). Each target has a facing `f`. With `dot = d · f` on the four cardinal directions:
-  - `dot < 0`: the attack comes from the **front** (it travels against the facing);
-  - `dot = 0`: a **side** attack;
-  - `dot > 0`: the attack comes from **behind**.
-
-  Side attacks are excluded from Backstab; a Parry requires a front attack.
+- **Ticks:** 50 ms (20 ticks/s). Every window is whole ticks. An opportunity opened at tick `o` for `N` ticks is live
+  in ticks `o ≤ t < o + N` and is discarded at the start of tick `o + N`, before its commands.
+- **Impact tick `T`:** a melee wind-up started at tick `S` resolves at `T = S + windupTicks`. The Parry windows end
+  **on `T` inclusive**: with the ordinary window of `W` ticks, a press applied in ticks `T − W + 1 … T` is in it; the
+  Perfect window likewise with its own length. A press in tick `T` counts because the commands (stage 1) and the kits
+  (3a) run before the attack (3b) — as a dodge arriving in tick `T` already escapes a blow of that tick (`enemyAt`
+  ignores a dashing creep). A window longer than the wind-up is cut to the wind-up.
+- **Travel direction `d` of a hit:** a melee blow, its attacker's (locked) facing; the collision strike, the direction
+  of the blocked step; a projectile or fan lane, its direction; a Riposte, the triangle's facing or the return's
+  direction. With the target's facing `f`: `d = opposite(f)` is **front**, `d = f` is **behind**, otherwise **side**.
+  Every direction rule (Parry, guard, backstab) is evaluated **at the hit**, with the facing at that moment.
 
 ### 5.1 Triangle basic attack
 
-- **B-1** A Triangle basic attack shall be a directional melee attack against the first enemy in the valid cell in front, reach 1 cell (F1).
-- **B-2** The attack shall respect the grid's four cardinal directions, collision rules and one-creep-per-cell rule.
-- **B-3** The basic attack shall have moderate damage, lower than a successful Riposte. Its damage and cooldown shall be configurable.
-- **B-4** The basic attack shall not cause a micro-stun in the first experiment unless a later lab result justifies it.
-- **B-5** The current projectile basic attack shall remain available behind a comparison switch, to measure the effect of changing the triangle's attack type.
+- **B-1** The triangle's basic attack shall be a melee blow on the first enemy on the clear line in front within its
+  reach, through the existing melee path: `dna.triangle.projectileCellsPerSecond` 0 and `dna.triangle.range` 1 (F1).
+  No new code path and no `triangle.*` params.
+- **B-2** It respects the four directions, collisions and one creep per cell.
+- **B-3** Damage and cooldown are `dna.triangle.damage` and `cooldownMs`; the Riposte deals more (§5.4).
+- **B-4** No micro-stun.
+- **B-5** The projectile basic stays available for comparison by the old values (speed 10, range 4: `--set` or a lab
+  param file).
+- **B-5a** With `kits.lance.enabled` 1 the lance's reach overrides the basic's, as today (`combat.ts` `attack`,
+  `mind.ts` `attackOf`); the lance stays off and unchanged.
 
-### 5.2 Melee telegraph
+### 5.2 Melee wind-up
 
-- **B-6** A melee attack shall have a visible wind-up state of 450 ms (9 ticks) before its hit resolves (F1). Only the Triangle's melee attacks telegraph in F1; the other DNAs keep their current instant melee (open question U1, §8.3).
-- **B-7** The wind-up shall communicate the attacker's intended direction and the impact tick (its countdown), and it shall be visible in the battle screen and the lab.
-- **B-8** While the wind-up runs, the attacker is **frozen**: it does not move, turn or start another action. A micro-stun or the attacker's death cancels the attack. The target may still leave the cell with its dodge; the attack then resolves against the cell and misses if it is empty (U7, §8.3).
-- **B-9** The attack resolves at its impact tick against the cell it was aimed at: an enemy there takes the hit unless the Parry rules (§5.3) apply; an empty cell or a rock is a miss.
-- **B-10** The wind-up and impact shall be deterministic and represented in the battle event log, so every client sees the same attack and timing.
+- **B-6** A melee attack of a DNA with `dna.<d>.windupMs` > 0 shall show a wind-up of that length before it resolves
+  (F1). With 0 it is instant, as today. The wind-up applies to melee blows only (the triangle's basic, the lance, the
+  square's tap and released strike); never to projectiles, the fan, the melee Riposte or the collision strike.
+- **B-7** At its start the wind-up fixes the direction, the impact tick and what the blow carries (damage, the strike's
+  stun and guard break, from the bar released then), and it is drawn with its direction and countdown in the lab and
+  the battle screen. The attack's cooldown starts then, as today.
+- **B-8** While winding up the attacker is **rooted** (R4): it does not walk or turn (stage 3's turn and stage 4's walk
+  skip it, as for the guard); its movement points keep filling as when standing, so it can step right after; a `face`
+  command is refused; its walking intent is kept untouched and acts again from the impact tick on. A dodge, a stun or
+  its death cancels the wind-up: no blow, the cooldown stays spent, and a cancelled wind-up leaves nothing behind.
+- **B-9** At `T` (stage 3b) the blow resolves from the attacker's cell in the locked direction against the first enemy
+  on the line within reach: a Parry (§5.3) first, then the guard (§5.3a), else the hit. An empty line, a rock or a
+  dashing creep is a miss.
+- **B-10** Wind-up start, cancellation and impact are battle events; every client sees the same attack and timing.
+- **B-10a** The square's experiment (R2) is switched by `dna.square.windupMs` alone (0 or the tested value). Its tap and
+  its released strike wind up; holding, charging and releasing are unchanged.
 
 ### 5.3 Parry
 
-- **B-11** A Space press during the ordinary Parry window of an eligible incoming attack shall attempt a Parry instead of a basic attack. A press in the Perfect window is a Perfect Parry.
-- **B-12** An eligible melee attack is one that comes from the Triangle's front (`dot < 0`) while the Triangle faces the attacker at the press tick. A successful melee Parry prevents the hit and opens a melee Riposte opportunity against the attacker (§5.4).
-- **B-13** An eligible projectile is a **basic projectile** (not a fan lane), the same class the guard reflects today, arriving from the Triangle's front. A successful projectile Parry captures it for a projectile Riposte (§5.5). Fan lanes are not capturable (OQ2 A; the code's reflection already excludes fans).
-- **B-14** A Parry shall not execute the Riposte. The player must press Space again during the Riposte opportunity.
-- **B-15** A failed Parry shall not grant a Riposte. An attack outside its window, or from the side or rear, has no Parry window and a press there is the basic attack.
-- **B-16** A Parry window shall expire at its tick boundary (§5.0). Parry opportunities are not bankable or stackable: a window belongs to one incoming attack.
-- **B-17** Parry eligibility, direction and eligible projectile classes are explicit rules; the windows are params.
-- **B-17a** A Perfect Parry emits its own event (`perfectParry`), and the view shows an immediate cue distinct from the ordinary Parry; the cue does not rely on colour alone (plan §7).
-- **B-17b** Parry is decided by the press tick (§5.8). A press inside a window is a Parry attempt even while Guard is active (OQ3 A).
+- **B-11** **The press:** a press is the tick Space goes down: `pressed` going from 0 to 1, or an `attackOnce` applied
+  with Space up (a tap shorter than a tick; the AI's tap). Holding Space makes no further presses (R6).
+- **B-12** **Threats:** at a press, the eligible threats against the triangle are
+  - a melee wind-up whose line reaches the triangle's cell and which is frontal by the triangle's facing at the press;
+  - a basic projectile (not a fan lane, not a returned one) in flight on the triangle's line, coming at its face with
+    no rock between, whose predicted impact (the tick it would enter the triangle's cell if the triangle stays) is
+    within `kits.parry.projectileThreatMs` and within its remaining range (R8);
+  - and that the triangle has not already attempted.
+- **B-13** **Selection (R7):** the press registers against one threat: the earliest predicted impact (a wind-up's `T`),
+  ties by the lowest id (wind-ups take ids from `nextId`). If the press is in that threat's ordinary window it is a
+  **live attempt**, Perfect when also in the Perfect window; earlier, it is **burned**. Either way that threat is
+  attempted and is never selected again by this triangle. With no eligible threat, nothing is registered.
+- **B-14** A cancelled or missed threat takes its attempt with it: nothing passes to another threat.
+- **B-15** **Resolution:** when a threat with a live attempt reaches the triangle (§5.2 B-9 for melee, stage 5 for a
+  projectile) and is frontal at that moment, it is **parried**: no hit. The press-time prediction is not corrected
+  (R8); a melee prediction is exact (the attacker is rooted).
+- **B-16** **Release:** a press that made a live attempt does not fire the basic attack on release (a tap), as the
+  collision's spent hold does today (`kit.spent`); held past `kits.tapMs`, it raises the guard as usual. A burned press
+  is a normal press: a tap fires the basic attack (approved: a tap outside the window), a hold guards.
+- **B-17** A successful Parry cancels the triangle's own pending wind-up (R9), opens the Riposte opportunity (§5.4,
+  §5.5) and emits `parried`, or `perfectParry` for a Perfect one, which the view shows at once with a cue that does not
+  rely on colour alone.
+- **B-17a** Parry is not gated by the guard's cooldown (R9). The micro-stun stops movement only (GDD 06), so it does
+  not stop a Parry; the countdown does (no kit acts in it).
+- **B-17b** The square's released strike is parryable at any charge (R3); the collision strike is not.
+- **B-17c** Side and rear attacks are never threats: a press then is a normal press.
+
+### 5.3a Guard against melee (K1's change 2)
+
+- **B-17d** When a melee blow (wind-up impact, instant blow, lance or collision strike) reaches a guarding triangle
+  that faces it (frontal) and was not parried, the blow is **blocked** unless it breaks the guard: no hit, no damage,
+  no stun, no idle-clock reset; a `blocked` event (F2).
+- **B-17e** A strike with `held × 1000 ≥ breakGuardPermille × bar` (the boundary included) breaks the guard as today:
+  the blow lands whole (damage and stun) and the guard drops (`guardBroken`).
+- **B-17f** Order at a blow: Parry, then the guard, then the hit. At a basic projectile: Parry capture, then the guard's
+  reflection or block (unchanged), then the hit.
 
 ### 5.4 Melee Riposte
 
-- **B-18** A successful melee Parry at tick `P` shall open a Riposte opportunity against the attacker, live for `[P, P + 20)` ticks (1 000 ms, a hypothesis).
-- **B-19** A Space press while the opportunity is live shall execute a melee counterattack against the parried attacker, if the attacker is still a valid target (B-22). The damage is `kits.riposte.meleeDamagePermille` of the Triangle's basic melee damage (2.5× initially).
-- **B-20** The Melee Riposte shall deal substantially more damage than the basic attack (by the params above).
-- **B-21** The Riposte consumes its opportunity once, whether it hits or is rejected. It is never repeatable from one Parry.
-- **B-22** Target validity (OQ5 A): at execution the attacker must still be in the Triangle's melee reach (the cell in front, reach 1) and must be an enemy. Otherwise the opportunity is discarded without effect, and the press is evaluated as the next action of the contextual input (§5.8). A Riposte opportunity expires silently at its end tick.
-- **B-22a** A Riposte that hits its target may open a Shadow Step opportunity (B-31).
+- **B-18** A melee Parry at tick `P` opens a melee Riposte opportunity against the attacker, live `[P, P + 20)`
+  (`kits.riposte.windowMs` 1 000 ms).
+- **B-19** A press while it is live, with the attacker still an enemy within the triangle's basic reach in front,
+  executes the Riposte **on that tick** (R10): a hit recorded in stage 3b with damage
+  `floor(basic damage × kits.riposte.meleeDamagePermille / 1000)`. Being immediate, it ignores the basic attack's
+  cooldown and restarts it.
+- **B-20** The Riposte deals substantially more than the basic attack.
+- **B-21** It consumes the opportunity once, hit or not.
+- **B-22** With the attacker gone, dead or out of reach, the opportunity is discarded and the press goes on as the next
+  case of §5.8.
+- **B-22a** A Riposte that deals damage may open a Shadow Step (B-31).
 
 ### 5.5 Projectile Riposte
 
-- **B-23** A successful projectile Parry shall capture the projectile and retain its properties: damage, owner and source identity, speed, full range and kind (the shot already carries its shooter's speed and range).
-- **B-24** A Space press during the resulting Riposte opportunity, `[P, P + 20)` ticks, shall launch the captured projectile back.
-- **B-25** The relaunch shall transfer ownership and side attribution to the Triangle, so damage dealt by the returning projectile is credited to it.
-- **B-26** The returned projectile's damage, speed and range are the captured values multiplied by `kits.riposte.projectileDamagePermille`, `…SpeedPermille` and `…RangePermille` (2×, 2×, 2×, hypotheses).
-- **B-27** The captured projectile shall not hit the Triangle while held.
-- **B-28** A captured projectile is consumed when launched or when its opportunity expires. It is never duplicated.
-- **B-29** The return direction is the reversed incoming direction (OQ6, §8.1 and §8.3 U6). The returned projectile moves cell by cell under the arena's existing projectile rules and hits the first enemy on its line. It never bypasses rocks or the boundary.
+- **B-23** A projectile Parry captures the shot: it leaves `projectiles` and its fields (damage, owner, side, speed,
+  range, kind) go into the triangle's opportunity.
+- **B-24** A press during `[P, P + 20)` relaunches it.
+- **B-25** The relaunched shot belongs to the triangle's side and is credited to it.
+- **B-26** Its damage, speed and range are the captured ones times `kits.riposte.projectileDamagePermille`,
+  `…SpeedPermille` and `…RangePermille` (floored).
+- **B-27** While held it hits nobody.
+- **B-28** It is consumed when relaunched, when its opportunity expires or when a newer opportunity replaces it.
+- **B-29** The return (R11) travels `opposite(incoming direction)` from the triangle's **current** cell (born on it,
+  as the guard's reflection continues from the guard's cell), with a new id; the triangle turns to that direction. No
+  homing; normal collision; it may miss.
+- **B-29a** A returned shot is marked and cannot be captured by a Parry again; a guard blocks or reflects it as any
+  basic shot.
 
 ### 5.6 Shadow Step
 
-- **B-30** A successful Triangle basic melee hit shall open a Shadow Step opportunity against the target it hit, live for 1 000 ms (20 ticks).
-- **B-31** A successful Riposte that hits its target shall also open a Shadow Step opportunity against that target (B-22a).
-- **B-32** An opportunity identifies one target. A newer valid opportunity replaces an older one (B-50). Opportunities are not stacked.
-- **B-33** A directional double-tap whose direction points from the Triangle toward its opportunity's target, with the target within `kits.shadowStep.rangeCells` (2) along that direction and alive, shall attempt a Shadow Step instead of a normal dash. Any other dodge is a normal dodge.
-- **B-34** A successful Shadow Step places the Triangle at the destination cell `D = target cell − target facing` (the cell immediately behind the target), with facing equal to the target's facing, so it faces the target's back. If the Triangle already stands on `D`, the step only turns it.
-- **B-35** Destination validity: `D` must be inside the arena, not a rock, and not occupied by another creep (the Triangle's own cell is allowed). The path between the Triangle and `D` must be free of rocks and arena boundaries; the target's own cell is passed through, other creatures block the path (§8.2 C6).
-- **B-36** If the target, the destination or the path is invalid, the fallback is a **normal dodge** in the pressed direction (OQ8 A). The Triangle never teleports into an occupied or invalid cell.
-- **B-37** A successful Shadow Step consumes its opportunity. A fallback does not: the opportunity stays until it expires (U3 notes the cooldown).
-- **B-38** Shadow Step does not grant the normal dodge's untouchable frames (OQ9 A). The dodge's invulnerability is unchanged for normal dodges.
+- **B-30** A triangle basic melee hit that deals damage and leaves its target alive opens a Shadow Step opportunity
+  against that target, live 20 ticks (`kits.shadowStep.windowMs`), **only if** the dodge is on and
+  `dodgeCooldownTicks` is 0 at that moment (stage 6, R12).
+- **B-31** So does a Riposte that deals damage, under the same condition.
+- **B-32** One target per opportunity; the newest replaces the older (B-50).
+- **B-33** A `dodge` command (the double tap) whose direction points from the triangle toward the live opportunity's
+  target, with the target on that line within `kits.shadowStep.rangeCells`, attempts a Shadow Step; any other dodge is
+  a normal dodge. The dodge's own validation applies first (`dodgeIssue`: on, not stunned, not cooling down, not in the
+  countdown).
+- **B-34** Success places the triangle on `D = target cell − target facing`, facing the target's facing, when the
+  command is applied. On `D` already, it only turns.
+- **B-35** `D` must be inside the arena, floor and free of creatures; the cells from the triangle to the target along
+  the dash must be free of rock and of other creatures (the target's own cell is passed).
+- **B-36** Otherwise it falls back to a normal dodge in the pressed direction.
+- **B-37** A successful Shadow Step consumes the opportunity. Any dodge — the fallback included — starts the dodge's
+  cooldown, so it also ends the opportunity.
+- **B-38** It starts the dodge's cooldown with the dodge's formula (the load stretch included), drops the guard and
+  resets the hold as the dodge does, and **creates no dash**: the dodge's invulnerability is `kit.dash` in `enemyAt`,
+  so the Shadow Step has none (R12).
+- **B-38a** It clears the triangle's walking intent: the held key of the double tap points through the target and
+  would turn it away (the turn follows the walking intent). A new key press walks again.
 
-### 5.7 Backstab and critical damage
+### 5.7 Backstab
 
-- **B-39** A hit whose travel direction matches the target's facing (`dot > 0`, §5.0) shall deal 2× its damage (`backstab.damagePermille` = 2000, a hypothesis).
-- **B-40** Backstab shall be a global combat rule and apply to every DNA, melee and projectile, including fan lanes and Ripostes.
-- **B-41** The target's facing at the moment the hit resolves shall decide whether it comes from behind (OQ11).
-- **B-42** The backstab multiplier shall apply once per hit, as the last step of that hit's damage, and never twice. It is not a random critical: it is positional and deterministic (§8.2 C7). Its stacking with the Riposte multiplier and the charge is an open detail (U2, §8.3).
-- **B-43** The damage event and the lab view shall mark a backstab, so it is distinguishable from a normal hit.
+- **B-39** A hit from behind (§5.0) deals `floor(damage × backstab.damagePermille / 1000)` (2000).
+- **B-40** Global: every DNA and every hit (melee, collision, projectile, fan lane, Ripostes).
+- **B-41** The facing that counts is the target's in stage 6.
+- **B-42** Applied once per hit, in `applyHits`, as the last multiplier (R13). Each modifier before it is floored where
+  it is today: the strike's bar in `blow()`, the guard's reflection, the Riposte multipliers. Examples (the battle
+  params of 2026-12-01): a full collision strike from behind 30 → 60 → 120; a melee Riposte from behind 20 → 50 →
+  100; a circle's shot captured and returned into a back 24 → 48 → 96.
+- **B-43** The `hit` event marks a backstab.
 
-### 5.8 Input and state interaction
+### 5.8 Input and state
 
-- **B-44** Space remains the shared kit key. This slice shall not add a dedicated Parry or Riposte key.
-- **B-45** A tap resolves contextually, in this order: a live Riposte opportunity whose target is valid; then a Parry (a press inside an eligible window); then the basic attack.
-- **B-46** A press starts Guard only if it is not a Parry attempt and it is held past the tap threshold (`kits.tapMs`, 150 ms). A press that is a Parry attempt is not a Guard press.
-- **B-47** The existing directional double-tap remains the dodge input; a valid Shadow Step opportunity may change its outcome (B-33).
-- **B-48** The battle simulation, not the client, decides whether a Parry, Riposte or Shadow Step is valid. The client may display anticipation and feedback but shall not award a successful action on its own.
-- **B-49** **Press-time resolution:** a Parry is decided by the tick at which Space is pressed, so it is never late because the 150 ms tap threshold has not yet elapsed. This replaces the release-time tap classification for presses inside a window (§8.2 C4, U5).
-- **B-50** **One opportunity slot:** each participant holds at most one live Riposte or Shadow Step opportunity. A newer valid opportunity replaces the older one; an expired one is discarded. Parry windows are per incoming attack and are not in the slot. No existing repository convention for opportunity slots was found (K's dodge and bar are different state), so this rule is the spec's choice.
+- **B-44** Space stays the only kit key.
+- **B-45** A press resolves, in order: a live Riposte opportunity with a valid target (§5.4, §5.5); then a Parry
+  attempt (§5.3); then the normal press (the existing tap and hold).
+- **B-46** The tap and hold rule (`kits.tapMs`, decided at release) is unchanged except B-16.
+- **B-47** The double tap stays the dodge; a live Shadow Step opportunity may change its outcome.
+- **B-48** The battle decides every outcome; the client only shows.
+- **B-49** A Parry is decided by the press tick and confirmed at the impact; it is never decided at release, which
+  would be after the impact for presses in the last ticks of the window.
+- **B-50** One opportunity slot per participant (a Riposte or a Shadow Step); the newest valid one replaces the older;
+  attempts are per threat and outside the slot.
 
-### 5.9 AI and gambits (F5 only)
+### 5.9 AI and gambits (F5)
 
-- **B-51** Triangle gambits shall recognize an eligible telegraph, face the attacker and attempt Parry. They shall use Riposte and Shadow Step when the opportunity is live and its target and destination are valid.
-- **B-52** The AI attempts a Parry at `telegraph start + reaction time`, the reaction time being the difficulty's existing decision time with its jitter (`ai.easy/normal/hard`, currently 600 ± 250, 250 ± 100, 100 ± 50 ms). The attempt succeeds only if that tick is inside the window: **no AI attempt is guaranteed perfect**.
-- **B-53** The AI sees only what a human sees: the telegraph, the facing and the opportunity. It has no hidden information or timing advantage.
-- **B-54** AI rules are tunable independently from the human rules; a weak first implementation shall not silently change the mechanics. The Parry and Riposte decisions are validated in the lab before they enter auto-resolve (OQ14 A).
+- **B-51** The triangle's gambits parry eligible threats, riposte and Shadow Step when valid; the Parry rule comes
+  before attacking, so the AI's own taps do not burn its attempts.
+- **B-52** The AI decides at its cadence (`ai.<level>.decisionMs` ± jitter, `ai.ts`): it parries when a decision falls
+  in the window. A fast cadence would parry almost always; a per-difficulty cap is a hypothesis for F5, measured before
+  it is added.
+- **B-53** The AI reads only the view: wind-ups, projectiles, facings, opportunities.
+- **B-54** Every DNA's AI treats a wind-up's threatened cells as danger (as it treats incoming shots), so the sweeps
+  measure the wind-up's real cost.
+- **B-54a** AI rules are tunable apart from the human rules.
 
 ### 5.10 Versions and determinism
 
-- **B-55** Any state, command, event or resolution change that can make an existing battle log produce a different result shall bump `BATTLE_VERSION`.
-- **B-56** Any new command or frame field crossing the battle protocol boundary shall bump `PROTOCOL_VERSION`.
-- **B-57** The new mechanics shall remain deterministic for the same battle state, commands and RNG state. Timing, parry validation, Shadow Step destination and backstab calculation shall not consume battle RNG (the AI's existing difficulty jitter, B-52, is the only exception and it already uses the RNG).
+- **B-55** A change that makes a log give another result bumps `BATTLE_VERSION`.
+- **B-56** A new frame field bumps `PROTOCOL_VERSION`.
+- **B-57** No new rule consumes the battle RNG, except an AI cap if F5 adds one. New state is JSON only.
 
-## 6. Initial parameters
+## 6. Parameters
 
-All values below are experimental starting points, not approved balance values. Names are illustrative until aligned with the existing params schema (§8.2 C3): the repository groups abilities under `kits.<ability>` with an `enabled` switch (K D21), and the global backstab rule is a top-level block.
+Hypotheses, not balance. Names follow the schema's layout (`dna.<d>`, `kits.<ability>` with `enabled`, top-level
+blocks for global rules).
 
-| Parameter | Initial hypothesis | Notes |
+| Parameter | Initial | Notes |
 |---|---:|---|
-| `triangle.melee.enabled` | `0` | Melee basic switch (B-1); may be the `kits.lance` path (§8.2 C2) |
-| `triangle.melee.reachCells` | `1` | Basic melee reach |
-| `triangle.melee.damagePermille` | `1000` | Basic melee damage, of `dna.triangle.damage` |
-| `triangle.telegraphMs` | `450` | Wind-up before a melee attack resolves (9 ticks) |
-| `kits.parry.enabled` | `0` | Parry switch |
-| `kits.parry.windowMs` | `200` | Ordinary Parry window (4 ticks before impact) |
-| `kits.parry.perfectWindowMs` | `100` | Perfect Parry window (2 ticks before impact); must be ≤ `windowMs` |
-| `kits.riposte.enabled` | `0` | Riposte switch |
-| `kits.riposte.windowMs` | `1000` | Time to perform the second Space tap (20 ticks) |
-| `kits.riposte.meleeDamagePermille` | `2500` | 2.5× the Triangle's basic melee damage |
-| `kits.riposte.projectileDamagePermille` | `2000` | 2× captured projectile damage |
-| `kits.riposte.projectileSpeedPermille` | `2000` | 2× captured speed |
-| `kits.riposte.projectileRangePermille` | `2000` | 2× captured range |
-| `kits.shadowStep.enabled` | `0` | Shadow Step switch |
-| `kits.shadowStep.windowMs` | `1000` | Opportunity duration (20 ticks) |
-| `kits.shadowStep.rangeCells` | `2` | Maximum distance from the Triangle to the target along the dash |
-| `backstab.enabled` | `0` | Global backstab switch (OQ15: isolated first, then combined) |
-| `backstab.damagePermille` | `2000` | Global 2× damage from behind |
+| `dna.<d>.windupMs` | square 0 (experiment 450), triangle 250, circle 0 | New leaf in the `dna` block; melee blows only; a multiple of the tick |
+| `dna.triangle.projectileCellsPerSecond`, `range` | 0, 1 | The melee basic (today 10 and 4, kept for comparison) |
+| `kits.parry.enabled` | 0 | |
+| `kits.parry.windowMs` | 200 | 4 ticks ending on `T` |
+| `kits.parry.perfectWindowMs` | 100 | ≤ `windowMs` |
+| `kits.parry.projectileThreatMs` | 450 | How far ahead a projectile's predicted impact makes it a threat (R8) |
+| `kits.riposte.enabled` | 0 | Requires `kits.parry.enabled` |
+| `kits.riposte.windowMs` | 1000 | 20 ticks |
+| `kits.riposte.meleeDamagePermille` | 2500 | |
+| `kits.riposte.projectileDamagePermille`, `…SpeedPermille`, `…RangePermille` | 2000 each | |
+| `kits.shadowStep.enabled` | 0 | Requires `kits.dodge.enabled` |
+| `kits.shadowStep.windowMs` | 1000 | 20 ticks |
+| `kits.shadowStep.rangeCells` | 2 | |
+| `backstab.enabled` | 0 | Its own switch, measured alone and combined |
+| `backstab.damagePermille` | 2000 | |
 
-Every duration is a whole number of ticks (multiples of 50 ms). `checkConsistency` validates `perfectWindowMs ≤ windowMs`, and the windows are non-negative.
+`checkConsistency`: every duration a multiple of the tick; `perfectWindowMs ≤ windowMs`; the two "requires" above;
+`enabled` 0 or 1. `params/battle.json` and `packages/battle/test/params.json` get every leaf, off; the world turns on
+what passes, in F6.
 
 ## 7. Validation
 
-The lab checkpoint shall answer:
+The lab checkpoints answer:
 
-1. **Basic combat:** Is the Triangle's melee basic attack usable and readable on the grid?
-2. **Melee Parry:** Can a human understand the telegraph and consistently parry at the intended reaction window?
-3. **Projectile Parry:** Can a human read projectile travel and time a Parry without making ranged attacks irrelevant?
-4. **Manual Riposte:** Does requiring a second Space tap create a satisfying execution decision rather than input friction?
-5. **Projectile counter:** Does returning the original projectile feel powerful without making Circle unable to play?
-6. **Shadow Step:** Does the target-specific teleport work predictably in open space, near walls, near the arena edge and when the target moves?
-7. **Backstab:** Does the global 2× rule reward flanking without making every encounter depend on facing exploits?
-8. **Combo ceiling:** Can the full Parry → Riposte → Shadow Step → Backstab sequence defeat a Circle in 1v1, and is the execution demanding enough to justify that result?
-9. **Outnumbered play:** Can a skilled Triangle create credible opportunities in 1v2 and 1v3 without becoming dominant in AI-vs-AI matchups?
-10. **Latency:** Does the timing remain playable at the latency bands already tested by the battle lab? Measure input-to-server delay separately from the configured reaction window.
-11. **AI parity:** Can gambits use the mechanics credibly without perfect reaction or privileged information?
-12. **Regression:** Do K1-passed mechanics remain valid, especially frontal Guard against melee, projectile reflection, dodge and the Square's charged strike breaking Guard?
+1. **Basic combat:** is the melee basic usable and readable?
+2. **Melee Parry:** can a human read the wind-up and parry reliably?
+3. **Projectile Parry:** can a human time a shot without making ranged attacks irrelevant?
+4. **Manual Riposte:** a satisfying decision or input friction?
+5. **Projectile counter:** powerful without making the circle unplayable?
+6. **Shadow Step:** predictable in open space, near walls and edges, and with a moving target; how often is the dodge
+   ready for it?
+7. **Backstab:** does it reward flanking without making every retreat lethal? (Retreating turns the back: the turn
+   follows the walking direction and there is no backpedal.) Measured with `geo junction matrix`'s fleeing battles.
+8. **Combo ceiling:** the full sequence against a square and a triangle (the circle's AI keeps 5–6 cells away, beyond
+   the Shadow Step's reach, so the full combo against it is rare).
+9. **Outnumbered:** credible 1v2 and 1v3 chances without AI dominance.
+10. **Latency (R15):** human sessions at 0, 100 and 200 ms RTT with jitter in the lab's simulator; the input-to-server
+    delay measured apart from the windows. No prediction is assumed.
+11. **AI parity:** Parry rates per difficulty; no perfect or privileged AI.
+12. **The square's wind-up (R2):** ■ × ▲, ■ × ● and the others, `--set dna.square.windupMs=0,450`, with the AI reading
+    wind-ups (B-54); decided at checkpoint AD3.
+13. **Regression:** the kits-off fixture unchanged; reflection, dodge, the strike's guard break and the collision.
 
-Validation should include human-controlled trials and seeded AI sweeps. The 1v1 combo being lethal is an intended possibility, not by itself a pass criterion; execution reliability, counterplay and matchup impact determine whether it is healthy.
+The combo being lethal is a possibility, not a pass criterion.
 
-## 8. Open questions and decisions
+## 8. Decisions record
 
-### 8.1 Resolved open questions
-
-The owner accepted these recommendations (2026-11-29). They are binding for the implementation and are written into §5. Changing one needs the owner.
+### 8.1 Resolved questions (2026-11-29, revised 2026-12-01)
 
 | # | Question | Resolution | Where |
 |---|---|---|---|
-| OQ1 | Parry direction | **Frontal attacks only.** The Triangle must face the incoming attack | B-12, §5.0 |
-| OQ2 | Projectile eligibility | **Basic projectiles only**, the class the guard already reflects; fan lanes are not captured | B-13 |
-| OQ3 | Guard vs Parry | **A.** A tap in the window performs Parry even while Guard is active; holding Space is Guard | B-11, B-46, B-49 |
-| OQ4 | Melee telegraph | **450 ms** (9 ticks), configurable | B-6, §6 |
-| OQ5 | Riposte target validity | **A.** The attacker must still be in melee reach and an enemy at execution | B-22 |
-| OQ6 | Projectile Riposte direction | Toward the source. The implementation uses the **reversed incoming direction**, since projectiles move on straight grid lines (§8.3 U6) | B-29 |
-| OQ7 | Shadow Step trigger | Every successful Triangle basic melee hit, and every Riposte hit | B-30, B-31 |
-| OQ8 | Shadow Step blocked destination | **A.** Reject the Shadow Step and perform the normal dodge; the opportunity is not consumed | B-36, B-37 |
-| OQ9 | Shadow Step protection | **A.** No untouchable frames | B-38 |
-| OQ10 | Backstab geometry | The **rear half-plane**: the travel direction matches the target's facing; side attacks are excluded; diagonals need no separate case on the grid | §5.0, B-39 |
-| OQ11 | Backstab facing | The target's facing **at hit resolution** | B-41 |
-| OQ12 | Riposte damage | **2.5×** the basic melee damage, configurable | B-19, §6 |
-| OQ13 | Multiple opportunities | One live Riposte or Shadow Step per participant; the newest valid one replaces the old | B-32, B-50 |
-| OQ14 | AI Parry | Human mechanics first; AI behavior enters in F5, after timing and telegraph are stable | B-51, B-54 |
-| OQ15 | Backstab rollout | **Separate switch** and an isolated baseline first, then the combined experiment | §6, F5 |
+| OQ1 | Parry direction | Frontal only | B-12, §5.0 |
+| OQ2 | Projectile eligibility | Basic projectiles only; fan lanes and returned shots are not captured | B-12, B-29a |
+| OQ3 | Guard vs Parry | A press in the window parries even after a guard (releasing the guard and pressing again; the guard's cooldown does not gate it); a hold guards | B-16, B-17a |
+| OQ4 | Melee telegraph | A per-DNA wind-up (R2), replacing the single 450 ms | B-6, §6 |
+| OQ5 | Riposte target validity | The attacker still an enemy in reach | B-19, B-22 |
+| OQ6 | Projectile Riposte direction | The reversed incoming direction from the triangle's current cell (R11) | B-29 |
+| OQ7 | Shadow Step trigger | Every basic melee hit and Riposte that deals damage, with the dodge ready (R12) | B-30, B-31 |
+| OQ8 | Blocked destination | A normal dodge | B-36 |
+| OQ9 | Shadow Step protection | None | B-38 |
+| OQ10 | Backstab geometry | The travel direction equals the target's facing; sides excluded | §5.0, B-39 |
+| OQ11 | Backstab facing | At the hit (stage 6) | B-41 |
+| OQ12 | Riposte damage | 2.5× | B-19 |
+| OQ13 | Multiple opportunities | One slot, the newest wins | B-50 |
+| OQ14 | AI Parry | After the human mechanics, in F5 | §5.9 |
+| OQ15 | Backstab rollout | Its own switch; alone, then combined | §6 |
 
-### 8.2 Conflicts in the repository and the closest safe behavior
+### 8.2 Conflicts with the repository, resolved
 
-These were found when the decisions were applied. Each keeps the closest safe behavior; none changes an owner decision.
-
-| # | Conflict | Closest safe behavior |
+| # | Conflict | Resolution |
 |---|---|---|
-| C1 | **Slice order.** The owner's proposal (§9) is K+ before P. [ROADMAP](../../ROADMAP.md) does not list this slice, and [CLAUDE.md](../../../CLAUDE.md) says the next steps are R, E-min, then P. | The slice stays proposed. The owner places it in the ROADMAP; this spec does not edit the ROADMAP |
-| C2 | **The lance (K D22).** `kits.lance` is already a 2-cell instant melee blow on the Triangle's basic slot, off by default. A 1-cell melee basic would duplicate it. | The melee basic is built on the lance's melee path with its own reach parameter, and `kits.lance` stays unchanged for the K comparison. Whether to merge them is decided in F1 (U4) |
-| C3 | **Parameter names.** The plan uses `triangle.*` names; the repository groups kits as `kits.<ability>` with `enabled` (K D21). | Use the `kits.*` layout for abilities and a top-level `backstab` block for the global rule. The names in §6 are confirmed in F1 |
-| C4 | **Tap/hold decision.** P3 (first draft) said Parry is independent of the 150 ms tap threshold, but the code classifies a tap at release (`kits.tapMs`). A Parry decided at release can be late. | Press-time resolution for presses inside a window (B-49); the release rule is unchanged elsewhere |
-| C5 | **Riposte window.** The first draft used 500 ms in some places and 1 000 ms in the plan. | 1 000 ms (20 ticks) per the accepted recommendation; the 500 ms values are obsolete |
-| C6 | **Shadow Step and occupied cells.** B-35 (first draft) forbids passing through occupied cells, but the target sits on the path to its back whenever the Triangle dashes toward it. | The target's cell is passed through; other creatures and rocks block the path (B-35) |
-| C7 | **"Critical hits?" (GDD 06, Open questions).** That question concerns a random extra damage, not in M2. Backstab is a positional, deterministic 2×. | The random critical stays open in GDD 06. Backstab is recorded as a separate positional rule |
-| C8 | **Guard and frontal melee.** K1 made the guard block frontal melee, which the Parry rule builds on. | No conflict: a held guard blocks a frontal melee blow, and a tap in the window parries it instead (OQ3 A) |
-| C9 | **Projectile eligibility.** The code reflects only non-fan shots (`!projectile.fan`, `reflectPermille`). | Matches OQ2 A. No open compatibility question |
+| C1 | The ROADMAP did not list the slice | Placed by R1: K+ between K and R F8 |
+| C2 | The lance already is a 2-cell melee blow | R14, B-5a: the basic is the DNA's data, the lance its override |
+| C3 | `triangle.*` params | Dropped: `dna.<d>` and `kits.<ability>` (§6) |
+| C4 | Tap decided at release | The press decides the attempt, the impact confirms it (B-49); the release rule stays (B-16) |
+| C5 | 500 ms in the first draft | 1 000 ms |
+| C6 | The target's cell on the Shadow Step's path | Passed (B-35) |
+| C7 | GDD 06's random critical | Separate; still open there |
+| C8 | The first draft said K1 had made the guard block melee | It had not: the code checks the guard only on projectiles. K1's change 2 is F2 (R5) |
+| C9 | Reflection excludes fan lanes (`!projectile.fan`) | Kept, and returned shots are excluded from capture |
+| C10 | "A press at `T` is too late" (first draft) | Wrong for the pipeline (commands before the attack); the windows include `T` (§5.0) |
+| C11 | The fallback dodge left the opportunity open (first draft B-37) | Any dodge starts the 3 s cooldown, longer than the 1 s window: any dodge ends it (B-37) |
+| C12 | A wind-up only on the triangle made melee Parry a mirror-only mechanic (the square and the triangle are the melee attackers; wanderers use the circle's kit) | R2: the square's wind-up experiment |
+| C13 | The held double-tap key would turn the triangle away after a Shadow Step | B-38a |
 
-### 8.3 Unresolved implementation and game details
+### 8.3 Open
 
-These have no owner decision yet, and the repository does not settle them. Each has a default that the phase named in its row can change, with evidence.
-
-| # | Detail | Default | Decided in |
-|---|---|---|---|
-| U1 | **Do the other DNAs' melee attacks telegraph and can they be parried?** The square's strike is instant today. Changing it changes the square, which the spec keeps as is. | No: only the Triangle's melee basic telegraphs. The owner's decision is needed before parry rules apply to squares | Owner, before F2 |
-| U2 | **Backstab and other per-hit multipliers in one hit** (riposte, charge). | Multiplicative, applied once per hit, last | F5 (test) |
-| U3 | **Does a successful Shadow Step start the dodge cooldown?** | Yes, so it keeps the dash's rhythm | F4 |
-| U4 | **Melee basic and `kits.lance`:** one path with two reaches, or two paths. | One path with its own reach parameter; `kits.lance` unchanged (C2) | F1 |
-| U5 | **Press-time vs release-time** Parry, beyond the window. | Press-time, inside the window (B-49) | F2 (lab) |
-| U6 | **Riposte direction when the source has moved off the line.** | The reversed incoming direction, always (OQ6 with the grid's straight lines) | F3 |
-| U7 | **Telegraph freeze.** Whether the attacker is frozen during the wind-up, and whether the target's dodge can leave the cell. | Frozen attacker; the target can dodge out (B-8) | F1 (lab) |
+None for the owner. Implementation hypotheses, settled by evidence in their phase: the AI's Parry cap (F5), the
+triangle's wind-up length and the square's experiment value (AD1, AD3), the projectile threat horizon (F2).
 
 ## 9. Dependencies and sequence
 
-This slice follows K's K1 checkpoint. It must not absorb G's formations work or R's final balance pass. Where it sits in the ROADMAP is open (§8.2 C1).
-
-Proposed sequence:
-
-1. **K passes:** use the K1-passed kits as the baseline.
-2. **K+ design and lab:** validate Triangle's basic melee attack, telegraph, Parry and Guard interaction first.
-3. **K+ combo experiments:** add manual Riposte, projectile redirection, Shadow Step and global backstab as independently switchable mechanics.
-4. **K+ AI and matchup validation:** only after human mechanics are stable, teach gambits and run matchup sweeps.
-5. **R final balance pass:** measure the final kit values after K+ changes have merged.
-6. **G and P:** formations and friends' playtest follow the ROADMAP dependencies.
-
-The scope must be cut rather than allowing K+ to delay P indefinitely. If necessary, the first checkpoint can validate the Triangle's base combat and Parry, while Shadow Step and global backstab remain independently switchable experiments.
+K (done) → **K+ F1–F6** → R F8a (battle follow-ups of K1) → R F8b (world sweeps, C4) → G F3+ → P. G F1–F2 may run
+next to K+ while they stay in the world. The whole core loop (wind-up and melee basic, guard against melee, Parry and
+Perfect Parry, both Ripostes, Shadow Step, global backstab, the AI that plays them) is in the world before P. A
+mechanic that fails its checkpoint goes back to the owner; it is not switched off silently. The square's wind-up is
+the one experiment that may end off, by the owner's decision at AD3.
 
 ## 10. Approval
 
-**Owner-approved:** the design intent in §2.1, as recorded by the owner in the 2026-11-28 design round and the 2026-11-29 review.  
-**Accepted recommendations:** the resolutions in §8.1 (2026-11-29). They are binding for the implementation.  
-**Hypotheses:** every number in §3 and §6, configurable and validated in the lab.  
-**Still open:** the items in §8.2 (C1 is the owner's to place) and §8.3 (U1 is the owner's before F2).
-
-This document and its plan and tasks are a draft for the owner's approval. No implementation begins until the owner approves them.
+**Owner decisions:** §2.1 (2026-11-28, 2026-11-29) and §2.2 (2026-12-01).  
+**Hypotheses:** every number in §3 and §6.  
+**Next:** the owner approves these documents; then F1.

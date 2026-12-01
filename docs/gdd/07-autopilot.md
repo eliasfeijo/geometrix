@@ -33,11 +33,17 @@
   non-dominated creep follows an ordered condition → action list, like the world autopilot. Presets per DNA
   (frontline, marksman, skirmisher, carrier), editable in the lab. The AI decides with a **reaction time** (250 ms ±
   100 ms, provisional; lab plan, P12). At the lab checkpoint: "it does its job".
-- **The triangle's gambits and the duelist mechanics** (owner's accepted recommendation, 2026-11-29; [arcane duelist
-  spec](../specs/m2-arcane-duelist/spec.md) B-51 to B-54, OQ14): the triangle's gambits join the duelist mechanics only
-  after the human ones pass the lab. They face an attacker, parry an eligible telegraph and use the riposte and the
-  shadow step, all from what a human sees. The parry is attempted at the difficulty's reaction time, so no AI parries
-  with guaranteed perfect timing; the difficulty sets how often it reacts in time.
+- **The triangle's gambits and the duelist mechanics** (owner's accepted recommendation, 2026-11-29, revised in the
+  design review of 2026-12-01; [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) §5.9, OQ14; slice K+ F5):
+  the triangle's gambits join the duelist mechanics only after the human ones pass the lab, and **before P**, so
+  auto-resolve plays the new triangle. They face an attacker, parry an eligible threat and use the riposte and the
+  shadow step, all from what a human sees. The parry rule comes before attacking, since the AI's own taps would waste
+  its one attempt per attack. The AI parries when one of its decisions (every `decisionMs` ± jitter of its difficulty)
+  falls inside the window, so no AI parries with guaranteed perfect timing; if the fastest difficulty parries nearly
+  everything, a cap per difficulty is proposed to the owner with the measurement.
+- **Every DNA reads a wind-up** (agent, approved with the design review, 2026-12-01; slice K+ F5): the cells a melee
+  wind-up threatens count as danger for every DNA's gambits, as incoming shots do, so the sweeps measure what the
+  wind-up really costs the attacker.
 - **Reactions at the junction** (owner, 2026-11-24; [junction spec](../specs/m2-junction/spec.md) D1, D2): the roll
   and its flee leave. A free creep whose reaction rule says **flee** enters the battle with the **carrier** gambits;
   with **fight**, or with no rule, with its DNA's preset. Extortion still ends in pay or refuse. World creeps fight
