@@ -196,8 +196,8 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
   (F3, F4) are what AD2 measures against it. The charge's collision is instant and not parryable (R3); the owner
   answered it with the guard.
 - **Parked or asked** (GDD 06 and 07): the charge holding its course; a round of visual and sound feedback with the
-  choice of libraries; the square AI's predictable opening charge (GDD 07's open questions: F5 or R F8a, for the
-  owner).
+  choice of libraries; the square AI's predictable opening charge (decided later the same day: tuned in F5,
+  judged at AD3; GDD 07).
 - **Interpretations:** F1's 1–8 and F2's 1–10 stay "to validate in the playtest" (owner), back at AD2.
 - **Process:** the owner asked to stop scenarios whose answer is already known (AD1-D re-asked the ■ × ▲ balance).
 
@@ -249,6 +249,8 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
 
 - [ ] Gambits and presets (plan §6, spec §5.9): `parry` above attacking, `riposte`, `shadowStep`; wind-up cells in
       `dangerCells` for every DNA.
+- [ ] The square's opening charge (owner, 2026-12-01; AD1, GDD 07): the AI's square no longer always charges at the
+      start of a fight; it uses the charge "de forma mais inteligente".
 - [ ] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).
 - [ ] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
 - [ ] Sweeps and matrix: the triangle melee vs the shot; `--set dna.square.windupMs=0,450`; backstab alone and
@@ -257,7 +259,8 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
 - [ ] Tests: the AI never presses before a threat's window; it ripostes and steps when valid; its decisions read only
       the view.
 
-**AD3** (owner): the AI's use; **the square's wind-up on or off** (R2); the numbers that go to F6.
+**AD3** (owner): the AI's use; **the square's wind-up on or off** (R2); the square's opening
+charge as tuned (GDD 07); the numbers that go to F6.
 
 ## F6 — The world
 
