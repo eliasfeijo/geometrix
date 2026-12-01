@@ -28,7 +28,7 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
 - [x] Rooted (B-8): `turnToIntent` and the walk skip it, points fill as standing, `face` refused, the intent untouched;
       the dodge, a stun and death cancel it (`windupCancelled`).
 - [x] The impact at `T` (B-9) against the first enemy on the locked line within reach; a dashing creep is missed.
-- [ ] The triangle's melee basic by `dna.triangle` values (B-1, B-5a); the lance's override unchanged.
+- [x] The triangle's melee basic by `dna.triangle` values (B-1, B-5a); the lance's override unchanged.
 - [ ] Events and view for the wind-up; the lab draws its direction, cells and countdown.
 - [ ] Tests:
   - [x] `windupMs` 0 gives today's results (the "K+ off" fixture).
@@ -40,7 +40,7 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
   - [x] A target that walks or dodges out before `T` is missed; one that walks in is hit.
   - [x] The square's tap and released strike wind up with their bar's damage, stun and break; the collision strike
         stays instant.
-  - [ ] The triangle's basic at reach 1; with the lance on, reach 2 as today.
+  - [x] The triangle's basic at reach 1; with the lance on, reach 2 as today.
   - [x] Serialize, restore and replay mid-wind-up give the same hash.
 
 ## F2 — The guard against melee, Parry and Perfect Parry

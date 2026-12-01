@@ -357,3 +357,81 @@ describe("a wind-up across a snapshot (spec S-3)", () => {
     expect(square(state).kit.windup).toBeNull();
   });
 });
+
+describe("the triangle's melee basic by its DNA's data (B-1..B-5a)", () => {
+  /** The triangle (1) at (2, 3) facing right, a square (2) `gap` cells ahead. */
+  function melee(gap: number, edit: Edit = () => {}): BattleState {
+    const params = paramsWith((p) => {
+      p.dna.triangle.projectileCellsPerSecond = 0;
+      p.dna.triangle.range = 1;
+      edit(p);
+    });
+    const setup = setupOf(FIELD, [[member("triangle")], [member("square")]]);
+    const state = humans(createBattle(setup, params));
+    put(state, 1, 2, 3, "right");
+    put(state, 2, 2 + gap, 3, "left");
+    return state;
+  }
+  const strike = { type: "attackOnce", id: 1 };
+
+  test("a blow on the cell in front, with no shot and no stun", () => {
+    const state = melee(1);
+    const events = run(state, 1, [strike]);
+    expect(ticksOf(events, "hit")).toEqual([0]);
+    expect(ticksOf(events, "stunned")).toEqual([]);
+    expect(state.projectiles).toEqual([]);
+    expect(state.participants[1]!.hp).toBe(300 - 20);
+  });
+
+  test("reach 1: an enemy two cells away is missed", () => {
+    const state = melee(2);
+    const events = run(state, 10, [strike]);
+    expect(ticksOf(events, "attacked")).toEqual([0]);
+    expect(ticksOf(events, "hit")).toEqual([]);
+    expect(state.projectiles).toEqual([]);
+  });
+
+  test("with the lance on, reach 2 as today", () => {
+    const state = melee(2, (p) => (p.kits.lance.enabled = 1));
+    const events = run(state, 1, [strike]);
+    expect(ticksOf(events, "hit")).toEqual([0]);
+  });
+
+  test("its wind-up lands 250 ms later, the lance's too", () => {
+    for (const lance of [0, 1]) {
+      const state = melee(1 + lance, (p) => {
+        p.dna.triangle.windupMs = 250;
+        p.kits.lance.enabled = lance;
+      });
+      const events = run(state, 6, [strike]);
+      expect(ticksOf(events, "windup")).toEqual([0]);
+      expect(ticksOf(events, "hit")).toEqual([5]);
+    }
+  });
+
+  test("the gambits fight with it from the next cell", () => {
+    const state = melee(4);
+    for (const p of state.participants) {
+      p.controller = "gambits";
+      p.gambits = [
+        {
+          when: { type: "always" },
+          then: { type: "attack", target: { by: "nearest" } },
+        },
+      ];
+    }
+    let hits = 0;
+    for (let i = 0; i < 200 && state.ended === null; i++) {
+      for (const event of stepBattle(state, [])) {
+        if (event.type !== "hit" || event.by.id !== 1) continue;
+        hits += 1;
+        if (state.participants.length < 2) continue;
+        // Side by side on the 9-wide field: one cell apart, or one row.
+        const [a, b] = state.participants.map((p) => p.cell);
+        expect([1, 9]).toContain(Math.abs(a! - b!));
+      }
+      expect(state.projectiles).toEqual([]);
+    }
+    expect(hits).toBeGreaterThan(0);
+  });
+});
