@@ -75,15 +75,20 @@ export type CapturedShot = {
 /**
  * The one follow-up a participant holds (arcane duelist spec B-50, plan
  * section 4): a melee Riposte against `target`, a captured shot to send
- * back, or a Shadow Step behind `target` (B-30). Live while the state's tick
+ * back, a Shadow Step behind `target` (B-30), or, right after a step, the
+ * instant blow a press makes (owner, AD2). Live while the state's tick
  * is below `expiresTick`; the newest replaces the older.
  */
 export type Opportunity =
   | { kind: "melee"; target: number; expiresTick: number }
   | { kind: "projectile"; shot: CapturedShot; expiresTick: number }
-  | { kind: "shadowStep"; target: number; expiresTick: number };
+  | { kind: "shadowStep"; target: number; expiresTick: number }
+  | { kind: "shadowStrike"; expiresTick: number };
 
-/** The follow-ups a press takes (B-45): the two Ripostes. */
+/**
+ * The follow-ups a press takes (B-45): the two Ripostes and the blow after a
+ * Shadow Step.
+ */
 export type Riposte = Exclude<Opportunity, { kind: "shadowStep" }>;
 
 /** A creep's kit in this battle (kits plan section 4). */

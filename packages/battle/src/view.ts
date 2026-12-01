@@ -59,12 +59,14 @@ export type ViewKit = {
 /**
  * A follow-up as the screens draw it and the gambits read it (B-53): the
  * melee Riposte's target, the way and damage a captured shot would go back
- * with, or the Shadow Step's target (B-30).
+ * with, the Shadow Step's target (B-30), or the instant blow after a step
+ * (owner, AD2).
  */
 export type ViewOpportunity =
   | { kind: "melee"; target: number; expiresTick: number }
   | { kind: "projectile"; dir: Dir; damage: number; expiresTick: number }
-  | { kind: "shadowStep"; target: number; expiresTick: number };
+  | { kind: "shadowStep"; target: number; expiresTick: number }
+  | { kind: "shadowStrike"; expiresTick: number };
 
 /**
  * A wind-up as the screens draw it and the gambits read it (arcane duelist

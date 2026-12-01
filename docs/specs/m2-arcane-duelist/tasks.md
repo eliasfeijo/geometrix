@@ -292,6 +292,10 @@ Interpretations in the code, to validate at AD2:
       the fallback normal dodge; any dodge ends the opportunity.
 - [x] `Hit.dir`; backstab in `applyHits` (B-39–B-43) behind `backstab.enabled`; the `hit` event marks it.
 - [x] Drawing: the Shadow Step and the backstab mark.
+- [x] The instant blow after the Shadow Step (owner, AD2-A, 2026-12-01): for `kits.shadowStep.strikeWindowMs`
+      (1 000 ms) after a step, a press is the basic melee blow at once, with no wind-up, ignoring and restarting the
+      attack's cooldown (as the melee Riposte); the slot's fourth kind, `shadowStrike`; the violet ring wider, outside
+      the body (AD2-A: hidden by a creep standing close).
 - [x] Tests:
   - [x] No opportunity when the dodge is cooling down at the hit; one when it is ready; a dodge used in the window
         ends it.

@@ -272,6 +272,10 @@ function riposte(
   const { kit } = participant;
   const taken = kit.riposting!;
   kit.riposting = null;
+  if (taken.kind === "shadowStrike") {
+    shadowStrike(state, log, hits, participant);
+    return;
+  }
   const { riposte: params } = state.params.kits;
   const scaled = (value: number, permille: number) =>
     Math.floor((value * permille) / 1000);
@@ -321,6 +325,28 @@ function riposte(
     dir,
     kind: "riposte",
   });
+}
+
+/**
+ * Stage 3b, the blow a press makes right after a Shadow Step (owner, AD2): the
+ * basic melee blow, at once, with no wind-up, whatever the attack's cooldown,
+ * which it restarts, as a melee Riposte does (B-19). It strikes in front, on
+ * the clear line within the basic reach, with the guard's rules (B-17d), and
+ * with the target's back to it, the backstab doubles it in stage 6.
+ */
+function shadowStrike(
+  state: BattleState,
+  log: BattleEventLog,
+  hits: Hit[],
+  participant: Participant,
+): void {
+  const { cooldownMs, damage } = state.params.dna[participant.dna];
+  participant.cooldownTicks = msToTicks(state.params, cooldownMs);
+  announceAttack(state, log, participant);
+  const reach = blowReach(state.params, participant);
+  if (reach === null) return;
+  const struck = { damage: participant.damage ?? damage, stunTicks: 0 };
+  strikeLine(state, log, hits, participant, participant.facing, reach, struck);
 }
 
 /**

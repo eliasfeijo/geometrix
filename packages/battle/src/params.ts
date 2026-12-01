@@ -123,11 +123,16 @@ const kits = {
     projectileSpeedPermille: positive,
     projectileRangePermille: positive,
   },
-  /** The step behind the target after a hit (spec section 5.6). */
+  /**
+   * The step behind the target after a hit (spec section 5.6). After a step,
+   * a press within `strikeWindowMs` is an instant basic blow (owner, AD2);
+   * 0 leaves the press as it is.
+   */
   shadowStep: {
     enabled: nonNegative,
     windowMs: positive,
     rangeCells: positive,
+    strikeWindowMs: nonNegative,
   },
 } as const;
 
@@ -324,6 +329,7 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
     ["kits.parry.projectileThreatMs", p.kits.parry.projectileThreatMs],
     ["kits.riposte.windowMs", p.kits.riposte.windowMs],
     ["kits.shadowStep.windowMs", p.kits.shadowStep.windowMs],
+    ["kits.shadowStep.strikeWindowMs", p.kits.shadowStep.strikeWindowMs],
     ["exit.dwellMs", p.exit.dwellMs],
     ["inactivity.timeoutMs", p.inactivity.timeoutMs],
     ...REACTIONS.flatMap((r): [string, number][] => [

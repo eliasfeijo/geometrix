@@ -99,7 +99,8 @@ export function shadowStepCell(
  * the geometry allow it, carried out here; else false, and the caller dodges.
  * The step cancels a wind-up as any dodge, consumes the slot, starts the
  * dodge's cooldown, drops the guard and resets the hold, creates no dash, and
- * clears the walking intent, whose held key points through the target.
+ * clears the walking intent, whose held key points through the target. The
+ * slot then holds the instant blow for `strikeWindowMs` (owner, AD2).
  */
 export function shadowStep(
   state: BattleState,
@@ -114,7 +115,15 @@ export function shadowStep(
   const { kit } = participant;
   const from = participant.cell;
   cancelWindup(log, participant, "dodge");
-  kit.opportunity = null;
+  // A press in the next window is an instant blow (owner, AD2).
+  const strike = msToTicks(
+    state.params,
+    state.params.kits.shadowStep.strikeWindowMs,
+  );
+  kit.opportunity =
+    strike > 0
+      ? { kind: "shadowStrike", expiresTick: state.tick + strike }
+      : null;
   participant.cell = cell;
   participant.facing = target.facing;
   participant.intent.move = null;

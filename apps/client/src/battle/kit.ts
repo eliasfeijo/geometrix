@@ -75,7 +75,9 @@ export function opportunityLeft(
   const { windowMs } =
     opportunity.kind === "shadowStep"
       ? params.kits.shadowStep
-      : params.kits.riposte;
+      : opportunity.kind === "shadowStrike"
+        ? { windowMs: params.kits.shadowStep.strikeWindowMs }
+        : params.kits.riposte;
   const total = msToTicks(params, windowMs);
   if (total === 0) return 0;
   return Math.min(1, Math.max(0, (opportunity.expiresTick - tick) / total));

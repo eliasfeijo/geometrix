@@ -247,7 +247,8 @@ describe("the step (B-33..B-38a)", () => {
     expect(triangle(state).facing).toBe("right");
     expect(triangle(state).kit).toMatchObject({
       dash: null,
-      opportunity: null,
+      // The slot now holds the instant blow (owner, AD2).
+      opportunity: { kind: "shadowStrike", expiresTick: 1 + WINDOW },
       // Counted down once already, in this tick's stage 3a, as a dodge's.
       dodgeCooldownTicks: DODGE_COOLDOWN - 1,
     });
@@ -458,5 +459,76 @@ describe("the step (B-33..B-38a)", () => {
     play(copy, 8, script);
     expect(serializeBattle(copy)).toBe(serializeBattle(state));
     expect(xyOf(state, 1)).toEqual([2, 3]);
+  });
+});
+
+describe("the instant blow after the step (owner, AD2)", () => {
+  /** The triangle hits at 0 and steps behind the square at 2. */
+  function stepped(edit: Edit = () => {}): BattleState {
+    const state = arena(["square"], (p) => {
+      p.backstab.enabled = 1;
+      p.dna.triangle.windupMs = 250;
+      edit(p);
+    });
+    // A wound-up hit at 5, the step at 6.
+    play(state, 7, { 0: tap(1), 6: [dodge(1, "left")] });
+    expect(xyOf(state, 1)).toEqual([2, 3]);
+    return state;
+  }
+
+  test("a press lands at once, inside the cooldown, from behind: ×2", () => {
+    const state = stepped();
+    // The first blow's cooldown (16 ticks from 0) still runs at 8.
+    expect(triangle(state).cooldownTicks).toBeGreaterThan(0);
+    const events = play(state, 9, { 8: tap(1) });
+    expect(of(events, "windup")).toEqual([]);
+    expect(of(events, "hit")).toMatchObject([
+      { tick: 8, target: { id: 2 }, damage: 40, backstab: true },
+    ]);
+    // It restarts the cooldown and is consumed.
+    expect(triangle(state).cooldownTicks).toBe(16);
+    expect(triangle(state).kit.opportunity).toBeNull();
+  });
+
+  test("a target that turned around takes it from the front", () => {
+    const state = stepped();
+    const events = play(state, 9, {
+      7: [{ type: "face", id: 2, dir: "left" }],
+      8: tap(1),
+    });
+    expect(of(events, "hit")).toMatchObject([{ damage: 20 }]);
+    expect(of(events, "hit")[0]).not.toHaveProperty("backstab");
+  });
+
+  test("a press at the window's last tick strikes; past it, a wound-up tap", () => {
+    const last = stepped();
+    const inTime = play(last, 6 + WINDOW, { [5 + WINDOW]: tap(1) });
+    expect(of(inTime, "windup")).toEqual([]);
+    expect(of(inTime, "hit")).toMatchObject([{ tick: 5 + WINDOW }]);
+    const late = stepped();
+    const events = play(late, 6 + WINDOW + 6, { [6 + WINDOW]: tap(1) });
+    expect(of(events, "windup")).toHaveLength(1);
+  });
+
+  test("with strikeWindowMs 0 the step leaves the slot empty", () => {
+    const state = stepped((p) => (p.kits.shadowStep.strikeWindowMs = 0));
+    expect(triangle(state).kit.opportunity).toBeNull();
+    const events = play(state, 9, { 8: tap(1) });
+    expect(of(events, "hit")).toEqual([]);
+  });
+
+  test("a blow the guard faces is blocked, and spent", () => {
+    const state = stepped((p) => (p.kits.guard.blocksMelee = 1));
+    // The square cannot guard: put a triangle's guard on it to test the rule.
+    const square = byId(state, 2);
+    square.kit.skill = "guard";
+    square.facing = "left";
+    square.kit.guard = true;
+    square.kit.pressed = 10;
+    square.kit.held = 5;
+    square.intent.attack = true;
+    const events = play(state, 9, { 8: tap(1) });
+    expect(of(events, "blocked")).toHaveLength(1);
+    expect(triangle(state).kit.opportunity).toBeNull();
   });
 });

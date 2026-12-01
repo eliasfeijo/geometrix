@@ -174,7 +174,12 @@
         "projectileSpeedPermille": 2000,
         "projectileRangePermille": 2000
       },
-      "shadowStep": { "enabled": 0, "windowMs": 1000, "rangeCells": 2 }
+      "shadowStep": {
+        "enabled": 0,
+        "windowMs": 1000,
+        "rangeCells": 2,
+        "strikeWindowMs": 1000
+      }
     }
   },
   "ticks": 167,
@@ -296,5 +301,5 @@
       "commands": [{ "type": "intent", "id": 1, "move": null, "attack": false }]
     }
   ],
-  "finalHash": "b33e3af66c803e14922e700dc61ae637fe500a622dfe0252eb44f0539d1c7cfd"
+  "finalHash": "2fd2fb34197b22b49e271c9d3aa0ac77b018801186d0fa17b809b261880d6756"
 }

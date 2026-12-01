@@ -99,9 +99,12 @@ export function pressRiposte(
 ): boolean {
   const { kit } = participant;
   const { opportunity } = kit;
-  if (opportunity === null || !riposteOn(state, participant)) return false;
+  if (opportunity === null) return false;
   // A Shadow Step is the dodge's, not the press's (B-45, B-47).
   if (opportunity.kind === "shadowStep") return false;
+  if (opportunity.kind !== "shadowStrike" && !riposteOn(state, participant)) {
+    return false;
+  }
   kit.opportunity = null;
   if (
     opportunity.kind === "melee" &&
@@ -109,6 +112,7 @@ export function pressRiposte(
   ) {
     return false;
   }
+  // The blow after a Shadow Step needs no target: it strikes in front.
   kit.riposting = opportunity;
   return true;
 }

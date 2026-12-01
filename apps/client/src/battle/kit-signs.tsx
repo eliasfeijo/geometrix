@@ -8,8 +8,9 @@
 // The Riposte open to a press (arcane duelist spec B-50): a gold ring around
 // the triangle that empties as the window runs out; a captured shot held on
 // the side it will go back to; the melee Riposte's target in gold corners.
-// The Shadow Step open to a dodge (B-30): the same ring in violet, and a
-// dashed triangle on the cell behind its target, where the step lands.
+// The Shadow Step open to a dodge (B-30), and the instant blow after it: a
+// wider ring in violet; for the step also a dashed triangle on the cell
+// behind its target, where the step lands.
 
 import type { BattleParams, Dir, ViewParticipant } from "@geometrix/battle";
 import { arcDash } from "../map/shapes.ts";
@@ -186,7 +187,12 @@ export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
   const opportunity = opportunityLeft(p, tick, params);
   const held =
     p.kit.opportunity?.kind === "projectile" ? p.kit.opportunity : null;
-  const shadow = p.kit.opportunity?.kind === "shadowStep";
+  // The Shadow Step and the blow after it: violet, outside the body and the
+  // wind-up's ring, so a creep standing close does not hide it (AD2).
+  const shadow =
+    p.kit.opportunity?.kind === "shadowStep" ||
+    p.kit.opportunity?.kind === "shadowStrike";
+  const ringR = shadow ? 0.84 : 0.58;
 
   return (
     <g pointer-events="none">
@@ -209,11 +215,11 @@ export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
           data-kind={p.kit.opportunity?.kind}
           cx={cx}
           cy={cy}
-          r={0.58}
+          r={ringR}
           fill="none"
           stroke={shadow ? COLORS.shadow : COLORS.opportunity}
-          stroke-width={shadow ? 0.1 : 0.12}
-          stroke-dasharray={arcDash(0.58, opportunity)}
+          stroke-width={shadow ? 0.16 : 0.12}
+          stroke-dasharray={arcDash(ringR, opportunity)}
           transform={`rotate(-90 ${cx} ${cy})`}
         />
       )}
