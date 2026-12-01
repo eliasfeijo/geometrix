@@ -644,9 +644,10 @@ guard, too strong in play or not; the triangle losing to the square's stun when 
 
 - [x] Remove the lance's code (R20): the param, `blowReach`, the AI's `attackOf`, the lab's box, its tests.
       `BATTLE_VERSION` 13 (the params lost a leaf); the fixed hashes re-pinned.
-- [ ] Protocol: the frame's new fields, `PROTOCOL_VERSION` (the next free).
+- [x] Protocol: the frame's new fields, `PROTOCOL_VERSION` 11 (the frame carries the view by value: the fields were
+      already in it; the version tells an old client to reload).
 - [ ] The world's battle screen: drawing and feedback (plan §7).
-- [ ] `params/battle.json`: the mechanics that passed, on; the triangle's melee basic; the square's wind-up as AD3
+- [x] `params/battle.json`: the mechanics that passed, on; the triangle's melee basic; the square's wind-up as AD3
       decided.
 - [ ] `geo net` with a watcher, `geo verify --seed 42`, `npm run soak`, `geo battle verify`.
 - [ ] GDD 06 and 07 with the final behavior; the PLAYTEST script.
