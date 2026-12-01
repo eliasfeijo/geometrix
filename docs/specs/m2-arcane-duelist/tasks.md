@@ -204,7 +204,7 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
 
 ## F3 — Riposte
 
-- [ ] The Parry's cues (AD1): the ordinary parry drawn more visibly; a sign for a press that wasted its attempt (the
+- [x] The Parry's cues (AD1): the ordinary parry drawn more visibly; a sign for a press that wasted its attempt (the
       battle says so: an event or a view field, B-48); a scripted test of spamming Space (AD1's possible input issue).
 - [ ] `Kit.opportunity` (the slot, B-50) and its expiry at `o + 20`.
 - [ ] Melee Riposte (B-18–B-22): on the press tick, damage `floor(basic × meleeDamagePermille / 1000)`, ignoring and

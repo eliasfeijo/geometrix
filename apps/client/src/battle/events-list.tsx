@@ -40,6 +40,8 @@ export function eventText(
       return `${who(event.participant)} apara ${who(event.from)}`;
     case "perfectParry":
       return `${who(event.participant)} apara ${who(event.from)}: perfeito!`;
+    case "parryBurned":
+      return `${who(event.participant)} aperta cedo demais para aparar`;
     case "reflected":
       return `${who(event.participant)} reflete o tiro de ${who(event.from)}`;
     case "fan":

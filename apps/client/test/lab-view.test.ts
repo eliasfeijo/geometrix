@@ -195,6 +195,9 @@ describe("the events list (spec D19)", () => {
     expect(eventText({ ...parry, type: "perfectParry" })).toBe(
       "Brasa (B ●) apara Ária (A ■): perfeito!",
     );
+    expect(eventText({ ...parry, type: "parryBurned" })).toBe(
+      "Brasa (B ●) aperta cedo demais para aparar",
+    );
   });
 });
 

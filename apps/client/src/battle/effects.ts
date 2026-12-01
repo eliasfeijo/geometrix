@@ -45,6 +45,13 @@ export type Effect =
       at: number;
     }
   | {
+      /** `id` pressed to parry too early: that attempt is gone (AD1). */
+      kind: "early";
+      id: number;
+      cell: number;
+      at: number;
+    }
+  | {
       kind: "death";
       id: number;
       side: number;
@@ -73,6 +80,7 @@ export const EFFECT_MS: Record<Effect["kind"], number> = {
   miss: 600,
   block: 500,
   parry: 800,
+  early: 900,
   death: 1400,
   escape: 1400,
 };
@@ -149,6 +157,13 @@ export function effectsOf(
         id: event.participant.id,
         cell: event.cell,
         perfect: event.type === "perfectParry",
+        at,
+      });
+    } else if (event.type === "parryBurned") {
+      effects.push({
+        kind: "early",
+        id: event.participant.id,
+        cell: event.cell,
         at,
       });
     } else if (event.type === "missed") {

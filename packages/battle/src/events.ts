@@ -87,6 +87,18 @@ export type BattleEventBody =
     }
   | {
       /**
+       * A press of `participant` made before the window of the threat it
+       * chose: that attempt is burned and the threat cannot be parried any
+       * more (arcane duelist spec B-13; AD1: the screen says the press came
+       * too early). `threat` is the wind-up's or the projectile's id.
+       */
+      type: "parryBurned";
+      participant: ParticipantRef;
+      threat: number;
+      cell: number;
+    }
+  | {
+      /**
        * A charged strike going out (kits spec D18), after its `attacked`;
        * a tap emits none. `chargePermille`: how full the bar was.
        */

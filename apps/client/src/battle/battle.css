@@ -66,8 +66,12 @@
   stroke-width: 0.18px;
 }
 
-/* A Perfect Parry's word over the triangle (arcane duelist spec B-17). */
-.battle-perfect {
+/*
+ * A Parry's word over the triangle (arcane duelist spec B-17), and the one for
+ * a press made too early (AD1).
+ */
+.battle-perfect,
+.battle-early {
   font-family: var(--font-game);
   font-size: 0.6px;
   font-weight: 700;
@@ -76,6 +80,10 @@
   paint-order: stroke;
   stroke: #0d0f12;
   stroke-width: 0.16px;
+}
+
+.battle-early {
+  fill: #c9d1dc;
 }
 
 .battle-events {

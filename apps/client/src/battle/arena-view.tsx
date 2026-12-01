@@ -439,22 +439,28 @@ function EffectMark({
     );
   }
   if (effect.kind === "parry") {
-    // A diamond that opens with four sparks; a Perfect one adds a star burst
-    // of eight rays and its word over the creep (B-17: not colour alone).
-    const r = 0.5 + 0.45 * p;
-    const fade = p < 0.5 ? 1 : 1 - (p - 0.5) / 0.5;
+    // A diamond that opens with its sparks and its word over the creep, filled
+    // at first so the ordinary Parry is not missed (AD1); a Perfect one has a
+    // star burst of eight rays and its own word (B-17: not colour alone).
+    const r = 0.6 + 0.5 * p;
+    const fade = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4;
+    const flash = Math.max(0, 1 - p * 3);
     const rays = effect.perfect ? 8 : 4;
-    const inner = 0.55 + 0.2 * p;
-    const outer = inner + (effect.perfect ? 0.55 : 0.3);
+    const inner = 0.65 + 0.25 * p;
+    const outer = inner + (effect.perfect ? 0.55 : 0.45);
+    const diamond = `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`;
     return (
       <g class="battle-effect" data-kind={effect.kind} opacity={fade}>
+        {flash > 0 && (
+          <polygon points={diamond} fill="#ffffff" fill-opacity={0.6 * flash} />
+        )}
         <polygon
-          points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
+          points={diamond}
           fill="none"
           stroke="#ffffff"
-          stroke-width={effect.perfect ? 0.16 : 0.1}
+          stroke-width={0.16}
         />
-        <g stroke="#ffffff" stroke-width={0.09} stroke-linecap="round">
+        <g stroke="#ffffff" stroke-width={0.13} stroke-linecap="round">
           {Array.from({ length: rays }, (_, i) => {
             const a = (Math.PI * 2 * i) / rays + Math.PI / rays;
             const [ux, uy] = [Math.cos(a), Math.sin(a)];
@@ -469,16 +475,48 @@ function EffectMark({
             );
           })}
         </g>
-        {effect.perfect && (
-          <text
-            class="battle-perfect"
-            x={cx}
-            y={cy - 1.2 - 0.4 * p}
-            text-anchor="middle"
-          >
-            PERFEITO
-          </text>
-        )}
+        <text
+          class="battle-perfect"
+          x={cx}
+          y={cy - 1.2 - 0.4 * p}
+          text-anchor="middle"
+        >
+          {effect.perfect ? "PERFEITO" : "APAROU"}
+        </text>
+      </g>
+    );
+  }
+  if (effect.kind === "early") {
+    // A broken diamond that falls apart, and its word: the press came too
+    // early and burned its attempt (AD1).
+    const fade = p < 0.5 ? 1 : 1 - (p - 0.5) / 0.5;
+    const fall = 0.35 * p;
+    const half = 0.62;
+    return (
+      <g class="battle-effect" data-kind={effect.kind} opacity={fade}>
+        <g
+          fill="none"
+          stroke="#c9d1dc"
+          stroke-width={0.12}
+          stroke-dasharray="0.22 0.14"
+        >
+          <polyline
+            points={`${cx - 0.1},${cy - half} ${cx - half},${cy} ${cx - 0.1},${cy + half}`}
+            transform={`translate(${-fall} ${fall})`}
+          />
+          <polyline
+            points={`${cx + 0.1},${cy - half} ${cx + half},${cy} ${cx + 0.1},${cy + half}`}
+            transform={`translate(${fall} ${fall})`}
+          />
+        </g>
+        <text
+          class="battle-early"
+          x={cx}
+          y={cy - 1.15 + fall}
+          text-anchor="middle"
+        >
+          CEDO
+        </text>
       </g>
     );
   }

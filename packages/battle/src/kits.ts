@@ -261,7 +261,7 @@ export function stepKits(state: BattleState, log: BattleEventLog): void {
     if (
       press &&
       parryOn(state, participant) &&
-      pressParry(state, participant)
+      pressParry(state, log, participant)
     ) {
       if (intent.attack) kit.parryPress = true;
       else intent.attackLatch = false;

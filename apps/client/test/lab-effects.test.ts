@@ -89,6 +89,14 @@ describe("the signals of the attack (spec L-8, plan C6)", () => {
         { ...base, type: "blocked", index: 0 },
         { ...parry, type: "parried", index: 1 },
         { ...parry, type: "perfectParry", index: 2 },
+        {
+          type: "parryBurned",
+          participant: a,
+          threat: 7,
+          cell: 31,
+          tick: 9,
+          index: 3,
+        },
       ],
       5,
       params,
@@ -97,6 +105,7 @@ describe("the signals of the attack (spec L-8, plan C6)", () => {
       { kind: "block", id: 1, cell: 31, at: 5 },
       { kind: "parry", id: 1, cell: 31, perfect: false, at: 5 },
       { kind: "parry", id: 1, cell: 31, perfect: true, at: 5 },
+      { kind: "early", id: 1, cell: 31, at: 5 },
     ]);
   });
 
