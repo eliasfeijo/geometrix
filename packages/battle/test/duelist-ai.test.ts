@@ -125,12 +125,18 @@ describe("the Parry (B-51, B-52)", () => {
     expect(decide(state, { type: "parry" })).toBeNull();
   });
 
-  test("a threat it attempted before is left alone", () => {
+  test("a threat it attempted is not pressed again, and it holds its cell", () => {
     const state = windingUp();
     state.tick = state.participants[1]!.kit.windup!.impactTick - 1;
     state.participants[0]!.kit.attempts = [
       { threat: 90, live: true, perfect: false },
     ];
+    // Only stands still: a step or a dodge now would waste the Parry.
+    expect(decide(state, { type: "parry" })).toEqual([
+      { type: "intent", id: 1, move: null, attack: false },
+    ]);
+    // Once the blow has landed there is nothing to hold for.
+    state.tick = state.participants[1]!.kit.windup!.impactTick + 1;
     expect(decide(state, { type: "parry" })).toBeNull();
   });
 

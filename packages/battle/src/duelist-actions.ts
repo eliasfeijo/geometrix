@@ -55,7 +55,7 @@ type Seen = { id: number; impactTick: number; dir: Dir; melee: boolean };
  * enemy's wind-up whose line holds its cell, and an enemy's basic shot on
  * its line within the horizon, none attempted before.
  */
-function seenThreats(mind: Mind): Seen[] {
+function seenThreats(mind: Mind, attempted = false): Seen[] {
   const { state, view, self } = mind;
   const { projectileThreatMs } = state.params.kits.parry;
   const horizon = msToTicks(state.params, projectileThreatMs);
@@ -82,9 +82,9 @@ function seenThreats(mind: Mind): Seen[] {
       melee: false,
     });
   }
-  const attempted =
+  const tried =
     self.kit.attempts === "" ? [] : self.kit.attempts.split(",").map(Number);
-  return threats.filter((t) => !attempted.includes(t.id));
+  return threats.filter((t) => tried.includes(t.id) === attempted);
 }
 
 /** The commands that turn self to `dir`, none if it faces it already. */
@@ -101,12 +101,21 @@ function turn(mind: Mind, dir: Dir): BattleCommand[] | null {
  * window would burn the attempt, so against a wind-up it waits, facing it,
  * with no tap; a shot that is not yet in the window is left to the guard
  * and the other rules. Pressing is all the AI does: whether a decision falls
- * in the window is its reaction's luck, never a perfect timing.
+ * in the window is its reaction's luck, never a perfect timing. With a live
+ * attempt on a threat still to land it holds its cell, facing it, and does
+ * nothing else: a step or a dodge before the impact would waste the Parry
+ * (the measured fault of the first version: a hard AI pressed in the window
+ * and then stepped out of the line).
  */
 export function parry(mind: Mind): Commands {
   if (!parryOn(mind.state, mind.participant)) return null;
   const threats = seenThreats(mind);
-  if (threats.length === 0) return null;
+  if (threats.length === 0) {
+    const pending = seenThreats(mind, true).filter(
+      (t) => t.impactTick >= mind.view.tick,
+    );
+    return pending.length === 0 ? null : [still(mind)];
+  }
   const first = threats.reduce((a, b) =>
     b.impactTick < a.impactTick ||
     (b.impactTick === a.impactTick && b.id < a.id)
