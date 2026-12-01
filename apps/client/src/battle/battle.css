@@ -67,11 +67,12 @@
 }
 
 /*
- * A Parry's word over the triangle (arcane duelist spec B-17), and the one for
- * a press made too early (AD1).
+ * A Parry's word over the triangle (arcane duelist spec B-17), the one for a
+ * press made too early (AD1) and the Riposte's.
  */
 .battle-perfect,
-.battle-early {
+.battle-early,
+.battle-riposte {
   font-family: var(--font-game);
   font-size: 0.6px;
   font-weight: 700;
@@ -84,6 +85,11 @@
 
 .battle-early {
   fill: #c9d1dc;
+}
+
+/* The Riposte's word (arcane duelist spec B-19, B-29), in the slot's gold. */
+.battle-riposte {
+  fill: #ffd600;
 }
 
 .battle-events {

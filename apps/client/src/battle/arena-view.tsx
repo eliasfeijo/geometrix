@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { COLORS } from "../map/colors.ts";
 import { DnaShape } from "../map/creep-shape.tsx";
 import { arcDash } from "../map/shapes.ts";
-import { KitMarks, WindupCells } from "./kit-signs.tsx";
+import { KitMarks, RiposteTargets, WindupCells } from "./kit-signs.tsx";
 import { effectProgress, liveEffects, type Effect } from "./effects.ts";
 import { cellPoint, glideProgress, positions } from "./interpolate.ts";
 import {
@@ -521,47 +521,54 @@ function EffectMark({
     );
   }
   if (effect.kind === "riposte") {
-    // A short bright slash on the target's cell with the text "RIPOSTE"
-    // (arcane duelist spec B-18, B-29).
+    // The Riposte (arcane duelist spec B-19, B-29) and its word, above the
+    // Parry's: melee, a cross of two slashes on the cell struck; the shot sent
+    // back, a chevron leaving the triangle its way.
     const [dx, dy] = STEP[effect.dir];
     const fade = p < 0.5 ? 1 : 1 - (p - 0.5) / 0.5;
-    const slashLen = 0.5 + 0.3 * p;
-    const x1 = cx - dx * slashLen;
-    const y1 = cy - dy * slashLen;
-    const x2 = cx + dx * slashLen;
-    const y2 = cy + dy * slashLen;
+    const melee = effect.riposteKind === "melee";
+    const fx = cx + dx * (melee ? 1 : 0.75 + 0.5 * p);
+    const fy = cy + dy * (melee ? 1 : 0.75 + 0.5 * p);
+    const arm = 0.35 + 0.15 * p;
     return (
       <g class="battle-effect" data-kind={effect.kind} opacity={fade}>
-        <line
-          x1={x1}
-          y1={y1}
-          x2={x2}
-          y2={y2}
-          stroke="#ffffff"
-          stroke-width={0.2}
-          stroke-linecap="round"
-        />
+        <g stroke="#ffffff" stroke-width={0.17} stroke-linecap="round">
+          {melee ? (
+            <>
+              <line x1={fx - arm} y1={fy - arm} x2={fx + arm} y2={fy + arm} />
+              <line x1={fx - arm} y1={fy + arm} x2={fx + arm} y2={fy - arm} />
+            </>
+          ) : (
+            <polyline
+              fill="none"
+              points={`${fx - dx * arm - dy * arm},${fy - dy * arm - dx * arm} ${fx},${fy} ${fx - dx * arm + dy * arm},${fy - dy * arm + dx * arm}`}
+            />
+          )}
+        </g>
         <text
-          class="battle-perfect"
+          class="battle-riposte"
           x={cx}
-          y={cy - 1.2 - 0.4 * p}
+          y={cy - 1.75 - 0.3 * p}
           text-anchor="middle"
         >
-          RIPOSTE
+          RIPOSTA
         </text>
       </g>
     );
   }
   if (effect.kind === "captured") {
-    // A small diamond held on the triangle's cell (arcane duelist spec B-23).
-    const r = 0.25 + 0.15 * p;
-    const fade = p < 0.5 ? 1 : 1 - (p - 0.5) / 0.5;
+    // The shot drawn in (B-23): a ring closing on the triangle, where the
+    // held shot then shows (kit-signs.tsx).
+    const r = 0.95 - 0.6 * p;
     return (
-      <g class="battle-effect" data-kind={effect.kind} opacity={fade}>
-        <polygon
-          points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
-          fill="#c9d1dc"
-          stroke="none"
+      <g class="battle-effect" data-kind={effect.kind} opacity={1 - p * p}>
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
+          stroke={COLORS.opportunity}
+          stroke-width={0.12}
         />
       </g>
     );
@@ -795,8 +802,6 @@ export function ArenaView(props: Props) {
               cy={cy}
               dx={dx}
               dy={dy}
-              width={arena.width}
-              participants={current.participants}
             />
             {/* The HP bar, a little wider than the cell. */}
             <rect
@@ -838,6 +843,10 @@ export function ArenaView(props: Props) {
           </g>
         );
       })}
+      <RiposteTargets
+        participants={current.participants}
+        drawn={drawn.participants}
+      />
       {effects.map((effect, i) => {
         const at = effectAt(effect);
         if (at === null) return null;

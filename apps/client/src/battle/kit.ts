@@ -59,10 +59,11 @@ export function windupLeft(
 }
 
 /**
- * How much of the Riposte opportunity window is still open when the view of
- * `tick` is drawn (arcane duelist spec B-50): 1 on the first view after it
- * opened, down to one tick's share on the last one before it expires; 0 with
- * none.
+ * The share of the Riposte's window a press can still use when the view of
+ * `tick` is drawn (arcane duelist spec B-50): the ticks `tick` to
+ * `expiresTick − 1` over the window, so 19/20 on the first view after a
+ * 20-tick window opened (its own tick is over), one tick's share on the last;
+ * 0 with none.
  */
 export function opportunityLeft(
   p: ViewParticipant,

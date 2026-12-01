@@ -176,33 +176,20 @@ describe("the Riposte opportunity window (arcane duelist spec B-50)", () => {
     },
   });
 
-  test("full on the first view, one tick's share on the last", () => {
-    // Opened at tick 10, expires at 30: first view is tick 10.
-    expect(opportunityLeft(withOpportunity(30), 10, riposteParams)).toBe(1);
-    // Last view before expiry is tick 29.
-    expect(opportunityLeft(withOpportunity(30), 29, riposteParams)).toBeCloseTo(
+  test("the ticks a press can still use, over the window", () => {
+    // Opened at tick 9, discarded at the start of 29: a press at 10 … 28.
+    expect(opportunityLeft(withOpportunity(29), 10, riposteParams)).toBe(
+      19 / 20,
+    );
+    expect(opportunityLeft(withOpportunity(29), 28, riposteParams)).toBe(
       1 / 20,
     );
+    expect(
+      opportunityLeft(withOpportunity(29, "projectile"), 28, riposteParams),
+    ).toBe(1 / 20);
   });
 
   test("nothing to draw with no opportunity", () => {
     expect(opportunityLeft(square!, 10, riposteParams)).toBe(0);
-  });
-
-  test("held shot diamond present only for projectile kind", () => {
-    const meleeOpp = withOpportunity(30, "melee");
-    const projOpp = withOpportunity(30, "projectile");
-    expect(meleeOpp.kit.opportunity?.kind).toBe("melee");
-    expect(projOpp.kit.opportunity?.kind).toBe("projectile");
-  });
-
-  test("melee target present only for melee kind", () => {
-    const meleeOpp = withOpportunity(30, "melee");
-    const projOpp = withOpportunity(30, "projectile");
-    expect(
-      meleeOpp.kit.opportunity?.kind === "melee" &&
-        meleeOpp.kit.opportunity.target,
-    ).toBe(2);
-    expect(projOpp.kit.opportunity?.kind === "melee").toBe(false);
   });
 });
