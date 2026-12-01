@@ -241,6 +241,12 @@ describe("arcane duelist params (K+ spec section 6)", () => {
         p.kits.shadowStep.enabled = 1;
       }),
     ).toThrow("kits.shadowStep.enabled: requires kits.dodge.enabled");
+    // The circle's 12 cells/s at 83‰ would come back with none.
+    expect(
+      refusals((p) => (p.kits.riposte.projectileSpeedPermille = 83)),
+    ).toThrow(
+      "kits.riposte.projectileSpeedPermille: returns dna.circle's shot with no speed",
+    );
     for (const edit of [
       (p: Mutable<BattleParams>) => (p.kits.parry.enabled = 2),
       (p: Mutable<BattleParams>) => (p.kits.riposte.enabled = 2),

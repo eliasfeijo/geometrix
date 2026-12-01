@@ -206,10 +206,10 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
 
 - [x] The Parry's cues (AD1): the ordinary parry drawn more visibly; a sign for a press that wasted its attempt (the
       battle says so: an event or a view field, B-48); a scripted test of spamming Space (AD1's possible input issue).
-- [ ] `Kit.opportunity` (the slot, B-50) and its expiry at `o + 20`.
-- [ ] Melee Riposte (B-18–B-22): on the press tick, damage `floor(basic × meleeDamagePermille / 1000)`, ignoring and
+- [x] `Kit.opportunity` (the slot, B-50) and its expiry at `o + 20`.
+- [x] Melee Riposte (B-18–B-22): on the press tick, damage `floor(basic × meleeDamagePermille / 1000)`, ignoring and
       restarting the attack's cooldown; the target revalidated (enemy, in reach in front).
-- [ ] Projectile capture (B-23) and return (B-24–B-29a): from the triangle's current cell, `opposite(incoming)`, new
+- [x] Projectile capture (B-23) and return (B-24–B-29a): from the triangle's current cell, `opposite(incoming)`, new
       id, the multipliers floored, `riposted` set, the triangle turned to it.
 - [ ] Events (`captured`, `riposte`) and drawing (the held shot, the window).
 - [ ] Riposte uses in the CLI counters.
@@ -219,7 +219,7 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
   - [x] Invalid target (moved away, dead, gone): discarded, and the press goes on as a Parry attempt or a normal press.
   - [x] The returned shot keeps the captured source data with the multipliers; it hits nobody while held; it misses a
         source that left the line; another triangle cannot capture it; a guard reflects or blocks it.
-  - [ ] Riposte priority over a Parry threat in the same press.
+  - [x] Riposte priority over a Parry threat in the same press.
 
 **F3 handoff (2026-12-01, stopped for session usage; F3 is NOT closed).**
 

@@ -206,6 +206,48 @@ describe("the melee Riposte (B-18..B-22)", () => {
       { participant: { id: 2 }, from: { id: 1 } },
     ]);
     expect(of(events, "hit")).toEqual([]);
+    // Blocked is spent all the same (B-21): the next press is a plain tap.
+    expect(triangle(state).kit.opportunity).toBeNull();
+    const after = play(state, 30, { 28: tap(1) });
+    expect(of(after, "riposte")).toEqual([]);
+    expect(of(after, "windup")).toMatchObject([{ participant: { id: 1 } }]);
+  });
+
+  test("a newer melee Parry discards the held shot (B-28, B-50)", () => {
+    // The circle's shot reaches the triangle at 8, the square's blow at 9:
+    // a press at 7 takes the shot, one at 8 the blow.
+    const state = arena(["circle", "square"], () => {}, [
+      [0, 3],
+      [3, 3],
+    ]);
+    play(state, 5, { 0: tap(3), 4: tap(2) });
+    expect(projectileImpact(state, state.projectiles[0]!, 31)).toBe(8);
+    const events = play(state, 10, { 7: tap(1), 8: tap(1) });
+    expect(of(events, "captured")).toMatchObject([{ tick: 8 }]);
+    expect(of(events, "perfectParry")).toMatchObject([
+      { tick: 8 },
+      { tick: 9, from: { id: 3 } },
+    ]);
+    expect(triangle(state).kit.opportunity).toMatchObject({
+      kind: "melee",
+      target: 3,
+    });
+    const after = play(state, 30, { 10: tap(1) });
+    expect(of(after, "riposte")).toMatchObject([{ kind: "melee" }]);
+    expect(state.projectiles).toEqual([]);
+  });
+
+  test("the view drops the slot on the step that ends its window", () => {
+    const state = arena(["square"]);
+    play(state, WINDUP + WINDOW - 1, MELEE_PARRY);
+    expect(battleView(state).participants[0]!.kit.opportunity).toMatchObject({
+      kind: "melee",
+      target: 2,
+    });
+    play(state, WINDUP + WINDOW);
+    // Still in the state until the next tick's start, but no press takes it.
+    expect(triangle(state).kit.opportunity).not.toBeNull();
+    expect(battleView(state).participants[0]!.kit.opportunity).toBeNull();
   });
 
   test("the Riposte press fires no basic attack; held, it guards", () => {

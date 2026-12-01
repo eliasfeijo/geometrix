@@ -115,12 +115,19 @@ function viewWindup(
   };
 }
 
+/**
+ * The slot as a press could still take it: one whose window is over is
+ * discarded at the start of the next tick (spec section 5.0), so the view
+ * after the step that ended it, the screens' last, no longer shows it.
+ */
 function viewOpportunity(
   state: BattleState,
   participant: Participant,
 ): ViewOpportunity | null {
   const { opportunity } = participant.kit;
-  if (opportunity === null) return null;
+  if (opportunity === null || opportunity.expiresTick <= state.tick) {
+    return null;
+  }
   if (opportunity.kind === "melee") return { ...opportunity };
   const { shot, expiresTick } = opportunity;
   const { projectileDamagePermille } = state.params.kits.riposte;

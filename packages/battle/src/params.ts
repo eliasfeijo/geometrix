@@ -285,6 +285,16 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
   if (CELL_COST % ticksPerSecond !== 0) {
     issues.push(`tick.ticksPerSecond: must divide CELL_COST (${CELL_COST})`);
   }
+  // A returned shot that floors to no speed would never move nor end.
+  const { projectileSpeedPermille } = p.kits.riposte;
+  for (const d of DNAS) {
+    const speed = p.dna[d].projectileCellsPerSecond;
+    if (speed > 0 && speed * projectileSpeedPermille < 1000) {
+      issues.push(
+        `kits.riposte.projectileSpeedPermille: returns dna.${d}'s shot with no speed`,
+      );
+    }
+  }
   const tickMs = 1000 / ticksPerSecond;
   const durations: [string, number][] = [
     ...DNAS.map((d): [string, number] => [
