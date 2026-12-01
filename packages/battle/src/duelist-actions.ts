@@ -83,7 +83,9 @@ function seenThreats(mind: Mind, attempted = false): Seen[] {
     });
   }
   const tried =
-    self.kit.attempts === "" ? [] : self.kit.attempts.split(",").map(Number);
+    self.kit.attempts === undefined
+      ? []
+      : self.kit.attempts.split(",").map(Number);
   return threats.filter((t) => tried.includes(t.id) === attempted);
 }
 
@@ -284,7 +286,7 @@ export function runStraightCharge(mind: Mind, by: Target): Commands {
   const { state, self, participant } = mind;
   const { kit } = participant;
   const { params, arena } = state;
-  const running = self.kit.chargeDir;
+  const running = self.kit.chargeDir ?? null;
   if (running !== null) {
     const ahead = firstOnLine(mind, running);
     if (ahead.enemy !== null || keepsRunning(mind, running, ahead.line)) {

@@ -521,3 +521,29 @@ describe("what the AI sees of a shot (B-53)", () => {
     }
   });
 });
+
+describe("the duelist's decisions read only the view (B-53)", () => {
+  test("what the view leaves out does not change them", () => {
+    const base = windingUp();
+    base.tick = base.participants[1]!.kit.windup!.impactTick - 2;
+    const actions: Action[] = [
+      { type: "parry" },
+      { type: "riposte" },
+      { type: "shadowStep" },
+      { type: "charge", target: { by: "nearest" } },
+    ];
+    const before = actions.map((a) => decide(base, a));
+    const other = structuredClone(base);
+    for (const p of other.participants) {
+      // Hidden from the view: movement points, intents, the AI's memory.
+      p.movePoints = 1;
+      p.intent.move = "up";
+      p.intent.attackLatch = true;
+      p.ai.nextDecisionTick = 999;
+    }
+    other.participants[1]!.ai.target = 1;
+    // Another participant's memory changed nothing for self: the target.
+    other.participants[0]!.ai.target = null;
+    expect(actions.map((a) => decide(other, a))).toEqual(before);
+  });
+});

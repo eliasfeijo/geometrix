@@ -31,8 +31,6 @@ const participant = (id: number, cell: number): ViewParticipant => ({
     dodgeCooldownTicks: 0,
     skillCooldownTicks: 0,
     charging: false,
-    chargeDir: null,
-    attempts: "",
     windup: null,
     opportunity: null,
   },
@@ -126,8 +124,6 @@ describe("battle view deltas (junction F4)", () => {
       dodgeCooldownTicks: 20,
       skillCooldownTicks: 5,
       charging: true,
-      chargeDir: null,
-      attempts: "",
     };
     const next: BattleView = {
       ...start,

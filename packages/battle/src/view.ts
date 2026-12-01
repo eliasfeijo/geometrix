@@ -52,14 +52,18 @@ export type ViewKit = {
   dodgeCooldownTicks: number;
   skillCooldownTicks: number;
   charging: boolean;
-  /** The locked course of a straight charge running (R25), or null. */
-  chargeDir: Dir | null;
+  /**
+   * The locked course of a straight charge running (R25); left out when
+   * there is none, to keep every frame's kit short.
+   */
+  chargeDir?: Dir;
   /**
    * The threats its Parry has attempted, live or burned (B-13): their ids,
-   * comma separated, in order. A string, so the kit still compares by value
-   * in the network's delta (an array would differ every tick).
+   * comma separated, in order; left out when there are none. A string, so
+   * the kit still compares by value in the network's delta (an array would
+   * differ every tick).
    */
-  attempts: string;
+  attempts?: string;
   /** The melee blow winding up, or null (arcane duelist spec B-7). */
   windup: ViewWindup | null;
   /**
@@ -220,8 +224,10 @@ export function battleView(state: BattleState): BattleView {
           : p.kit.held > 0 &&
             p.kit.charged > 0 &&
             p.kit.charged < chargeMaxTicks(state.params),
-        chargeDir: p.kit.chargeDir,
-        attempts: p.kit.attempts.map((a) => a.threat).join(","),
+        ...(p.kit.chargeDir !== null && { chargeDir: p.kit.chargeDir }),
+        ...(p.kit.attempts.length > 0 && {
+          attempts: p.kit.attempts.map((a) => a.threat).join(","),
+        }),
         windup: viewWindup(state, p),
         opportunity: viewOpportunity(state, p),
       },
