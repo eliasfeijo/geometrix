@@ -14,6 +14,7 @@ import {
 } from "@geometrix/battle";
 import {
   KIT_SWITCH_LABELS,
+  KIT_SWITCH_NEEDS,
   KIT_SWITCHES,
   WINDUP_CHOICES,
   WINDUP_DNAS,
@@ -257,6 +258,11 @@ export function SetupForm({
                 id={`setup-kit-${key}`}
                 type="checkbox"
                 checked={draft.kits[key]}
+                // The Riposte without the Parry is off (switchedParams).
+                disabled={
+                  KIT_SWITCH_NEEDS[key] !== undefined &&
+                  draft.kits[KIT_SWITCH_NEEDS[key]] !== true
+                }
                 onChange={(e) =>
                   onChange({
                     ...draft,

@@ -78,6 +78,7 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
       windupMs: { square: 450, triangle: 250 },
     });
     expect(on.kits.parry.enabled).toBe(1);
+    expect(on.kits.riposte.enabled).toBe(1);
     expect(on.kits.guard.blocksMelee).toBe(1);
     expect(on.dna.triangle).toMatchObject({
       projectileCellsPerSecond: 0,
@@ -92,6 +93,19 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
     expect(off.kits.guard.blocksMelee).toBe(0);
     expect(off.dna.triangle).toEqual(LAB_PARAMS.dna.triangle);
     expect(off.dna.square).toEqual(LAB_PARAMS.dna.square);
+  });
+
+  test("the Riposte needs the Parry (F3)", () => {
+    const noParry = { ...allKits(true), parry: false };
+    expect(switchedParams(LAB_PARAMS, noParry).kits.riposte.enabled).toBe(0);
+    const noRiposte = { ...allKits(true), riposte: false };
+    const params = switchedParams(LAB_PARAMS, noRiposte);
+    expect(params.kits).toMatchObject({
+      parry: { enabled: 1 },
+      riposte: { enabled: 0 },
+    });
+    expect(parseBattleParams(params)).toEqual(params);
+    expect(matchupOf(setup, "pedras", noRiposte)).toMatch(/ · sem riposta ▲$/);
   });
 
   test("the lab opens with the triangle's 250 ms and the square's none", () => {
@@ -113,6 +127,7 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
     } as unknown as ReturnType<typeof allKits>;
     const params = switchedParams(LAB_PARAMS, old);
     expect(params.kits.parry.enabled).toBe(0);
+    expect(params.kits.riposte.enabled).toBe(0);
     expect(params.dna.triangle).toEqual(LAB_PARAMS.dna.triangle);
   });
 
