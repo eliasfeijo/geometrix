@@ -37,6 +37,11 @@ export const COLORS = {
   wandererText: "#ece4cf",
   /** A Riposte open to a press (arcane duelist spec B-50): gold. */
   opportunity: "#ffd600",
+  /**
+   * A Shadow Step open to a dodge (arcane duelist spec B-30) and a backstab
+   * (B-43): violet, apart from the Riposte's gold.
+   */
+  shadow: "#c38bff",
 } as const;
 
 /** A team's color; null is the wanderers' side. */

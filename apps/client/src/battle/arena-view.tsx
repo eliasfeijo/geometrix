@@ -16,7 +16,12 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { COLORS } from "../map/colors.ts";
 import { DnaShape } from "../map/creep-shape.tsx";
 import { arcDash } from "../map/shapes.ts";
-import { KitMarks, RiposteTargets, WindupCells } from "./kit-signs.tsx";
+import {
+  KitMarks,
+  RiposteTargets,
+  ShadowStepTargets,
+  WindupCells,
+} from "./kit-signs.tsx";
 import { effectProgress, liveEffects, type Effect } from "./effects.ts";
 import { cellPoint, glideProgress, positions } from "./interpolate.ts";
 import {
@@ -417,6 +422,52 @@ function EffectMark({
         >
           {`−${effect.damage}`}
         </text>
+        {effect.backstab && (
+          // A backstab (arcane duelist spec B-43): its word over the number.
+          <text
+            class="battle-backstab"
+            x={cx + sx}
+            y={rise - 0.75}
+            text-anchor="middle"
+            opacity={fade}
+          >
+            COSTAS
+          </text>
+        )}
+      </g>
+    );
+  }
+  if (effect.kind === "shadowStep") {
+    // The Shadow Step (arcane duelist spec B-34): three afterimages of the
+    // triangle from the cell it left towards where it stands, the far one
+    // faintest, and a ring opening where it landed.
+    const from = cellPoint(width, effect.from);
+    const to = cellPoint(width, effect.cell);
+    const r = 0.42;
+    return (
+      <g class="battle-effect" data-kind={effect.kind} opacity={1 - p}>
+        {[0, 1 / 3, 2 / 3].map((f) => {
+          const x = from.x + 0.5 + (to.x - from.x) * f;
+          const y = from.y + 0.5 + (to.y - from.y) * f;
+          return (
+            <polygon
+              key={f}
+              points={`${x},${y - r} ${x + r * 0.87},${y + r * 0.5} ${x - r * 0.87},${y + r * 0.5}`}
+              fill="none"
+              stroke={COLORS.shadow}
+              stroke-width={0.08}
+              stroke-opacity={0.35 + 0.5 * f}
+            />
+          );
+        })}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={0.5 + 0.4 * p}
+          fill="none"
+          stroke={COLORS.shadow}
+          stroke-width={0.12}
+        />
       </g>
     );
   }
@@ -844,6 +895,10 @@ export function ArenaView(props: Props) {
         );
       })}
       <RiposteTargets
+        participants={current.participants}
+        drawn={drawn.participants}
+      />
+      <ShadowStepTargets
         participants={current.participants}
         drawn={drawn.participants}
       />

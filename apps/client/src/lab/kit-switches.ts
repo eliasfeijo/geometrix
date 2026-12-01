@@ -6,7 +6,9 @@
 // The arcane duelist's (spec section 6, plan section 9 F2): the Parry, the
 // guard's melee block, the triangle's melee basic (params/battle.json keeps
 // its shot until F6) and the melee wind-up of the square and the triangle,
-// for checkpoint AD1. The Riposte (F3), which needs the Parry.
+// for checkpoint AD1. The Riposte (F3), which needs the Parry. The Shadow
+// Step (F4), which needs the dodge, and the backstab, a global rule with a
+// box of its own, for checkpoint AD2.
 
 import type { BattleParams } from "@geometrix/battle";
 
@@ -19,6 +21,8 @@ export const KIT_SWITCHES = [
   "reflect",
   "parry",
   "riposte",
+  "shadowStep",
+  "backstab",
   "blockMelee",
   "triangleMelee",
 ] as const;
@@ -40,6 +44,7 @@ export type KitSwitches = Record<KitSwitch, boolean> & {
 /** A switch that does nothing without another (params' checkKits). */
 export const KIT_SWITCH_NEEDS: Partial<Record<KitSwitch, KitSwitch>> = {
   riposte: "parry",
+  shadowStep: "dodge",
 };
 
 export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
@@ -51,6 +56,8 @@ export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
   reflect: "reflexo ▲",
   parry: "aparar ▲",
   riposte: "riposta ▲",
+  shadowStep: "passo sombrio ▲",
+  backstab: "golpe pelas costas",
   blockMelee: "guarda bloqueia corpo a corpo ▲",
   triangleMelee: "▲ corpo a corpo",
 };
@@ -85,6 +92,8 @@ export function allKits(on: boolean): KitSwitches {
     reflect: on,
     parry: on,
     riposte: on,
+    shadowStep: on,
+    backstab: on,
     blockMelee: on,
     triangleMelee: on,
   };
@@ -93,7 +102,8 @@ export function allKits(on: boolean): KitSwitches {
 /**
  * `params` with the switches applied. The reflection has no switch of its own
  * in the params: off, the guard reflects 0‰, which only blocks. The Riposte
- * needs the Parry: off with it, whatever its own box says.
+ * needs the Parry and the Shadow Step the dodge: off with it, whatever its
+ * own box says.
  */
 export function switchedParams(
   params: BattleParams,
@@ -132,7 +142,13 @@ export function switchedParams(
         ...kits.riposte,
         enabled: switches.parry === true && switches.riposte === true ? 1 : 0,
       },
+      shadowStep: {
+        ...kits.shadowStep,
+        enabled:
+          switches.dodge === true && switches.shadowStep === true ? 1 : 0,
+      },
     },
+    backstab: { ...params.backstab, enabled: enabled("backstab") },
   };
 }
 

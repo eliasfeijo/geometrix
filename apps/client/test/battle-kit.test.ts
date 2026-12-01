@@ -95,6 +95,22 @@ describe("the lab's kit switches (kits spec U-3, D24)", () => {
     expect(off.dna.square).toEqual(LAB_PARAMS.dna.square);
   });
 
+  test("the Shadow Step needs the dodge; the backstab has its own box (F4)", () => {
+    const on = switchedParams(LAB_PARAMS, allKits(true));
+    expect(on.kits.shadowStep.enabled).toBe(1);
+    expect(on.backstab.enabled).toBe(1);
+    expect(parseBattleParams(on)).toEqual(on);
+    const noDodge = switchedParams(LAB_PARAMS, {
+      ...allKits(true),
+      dodge: false,
+    });
+    expect(noDodge.kits.shadowStep.enabled).toBe(0);
+    expect(parseBattleParams(noDodge)).toEqual(noDodge);
+    const off = switchedParams(LAB_PARAMS, allKits(false));
+    expect(off.kits.shadowStep.enabled).toBe(0);
+    expect(off.backstab.enabled).toBe(0);
+  });
+
   test("the Riposte needs the Parry (F3)", () => {
     const noParry = { ...allKits(true), parry: false };
     expect(switchedParams(LAB_PARAMS, noParry).kits.riposte.enabled).toBe(0);
@@ -202,6 +218,28 @@ describe("the Riposte opportunity window (arcane duelist spec B-50)", () => {
     expect(
       opportunityLeft(withOpportunity(29, "projectile"), 28, riposteParams),
     ).toBe(1 / 20);
+  });
+
+  test("a Shadow Step counts over its own window", () => {
+    const stepParams = {
+      ...riposteParams,
+      kits: {
+        ...riposteParams.kits,
+        shadowStep: { ...params.kits.shadowStep, windowMs: 500 },
+      },
+    };
+    const step = {
+      ...square!,
+      kit: {
+        ...square!.kit,
+        opportunity: {
+          kind: "shadowStep" as const,
+          target: 2,
+          expiresTick: 20,
+        },
+      },
+    };
+    expect(opportunityLeft(step, 11, stepParams)).toBe(9 / 10);
   });
 
   test("nothing to draw with no opportunity", () => {

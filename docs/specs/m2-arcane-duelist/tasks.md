@@ -291,7 +291,7 @@ Interpretations in the code, to validate at AD2:
       intent cleared, the dodge's cooldown (with the load stretch), guard dropped and hold reset, **no `kit.dash`**;
       the fallback normal dodge; any dodge ends the opportunity.
 - [x] `Hit.dir`; backstab in `applyHits` (B-39–B-43) behind `backstab.enabled`; the `hit` event marks it.
-- [ ] Drawing: the Shadow Step and the backstab mark.
+- [x] Drawing: the Shadow Step and the backstab mark.
 - [x] Tests:
   - [x] No opportunity when the dodge is cooling down at the hit; one when it is ready; a dodge used in the window
         ends it.

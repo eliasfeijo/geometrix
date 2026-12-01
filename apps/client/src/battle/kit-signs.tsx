@@ -8,6 +8,8 @@
 // The Riposte open to a press (arcane duelist spec B-50): a gold ring around
 // the triangle that empties as the window runs out; a captured shot held on
 // the side it will go back to; the melee Riposte's target in gold corners.
+// The Shadow Step open to a dodge (B-30): the same ring in violet, and a
+// dashed triangle on the cell behind its target, where the step lands.
 
 import type { BattleParams, Dir, ViewParticipant } from "@geometrix/battle";
 import { arcDash } from "../map/shapes.ts";
@@ -116,6 +118,66 @@ export function RiposteTargets(props: {
   );
 }
 
+/** A cell's step, for the cell behind a facing. */
+const BEHIND: Record<Dir, [number, number]> = {
+  up: [0, 1],
+  down: [0, -1],
+  left: [1, 0],
+  right: [-1, 0],
+};
+
+/**
+ * The Shadow Step's targets (B-30, B-34): a dashed violet triangle on the
+ * cell right behind each, where it is drawn now, with a pointer at its back.
+ * It shows where the step would land, not whether it can: the battle
+ * decides (B-35, B-48).
+ */
+export function ShadowStepTargets(props: {
+  participants: readonly ViewParticipant[];
+  drawn: ReadonlyMap<number, Point>;
+}) {
+  const marks = props.participants.flatMap((p) => {
+    const { opportunity } = p.kit;
+    if (opportunity?.kind !== "shadowStep") return [];
+    const target = props.participants.find((t) => t.id === opportunity.target);
+    const at = props.drawn.get(opportunity.target);
+    if (target === undefined || at === undefined) return [];
+    return [{ key: p.id, at, facing: target.facing }];
+  });
+  if (marks.length === 0) return null;
+  return (
+    <g class="battle-shadow-targets" pointer-events="none">
+      {marks.map(({ key, at, facing }) => {
+        const [bx, by] = BEHIND[facing];
+        const [fx, fy] = STEP[facing];
+        const cx = at.x + 0.5 + bx;
+        const cy = at.y + 0.5 + by;
+        const r = 0.4;
+        const tip = `${cx + fx * 0.62},${cy + fy * 0.62}`;
+        return (
+          <g
+            key={key}
+            fill="none"
+            stroke={COLORS.shadow}
+            stroke-width={0.08}
+            stroke-linejoin="round"
+          >
+            <polygon
+              points={`${cx},${cy - r} ${cx + r * 0.87},${cy + r * 0.5} ${cx - r * 0.87},${cy + r * 0.5}`}
+              stroke-dasharray="0.16 0.1"
+            />
+            <polyline
+              points={`${cx + fx * 0.42 - fy * 0.16},${cy + fy * 0.42 - fx * 0.16} ${tip} ${cx + fx * 0.42 + fy * 0.16},${cy + fy * 0.42 + fx * 0.16}`}
+              stroke-width={0.1}
+              stroke-linecap="round"
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
   const { bar } = kitSigns(p, params);
   const r = 0.7;
@@ -124,6 +186,7 @@ export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
   const opportunity = opportunityLeft(p, tick, params);
   const held =
     p.kit.opportunity?.kind === "projectile" ? p.kit.opportunity : null;
+  const shadow = p.kit.opportunity?.kind === "shadowStep";
 
   return (
     <g pointer-events="none">
@@ -143,12 +206,13 @@ export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
       {opportunity > 0 && (
         <circle
           class="battle-kit-opportunity"
+          data-kind={p.kit.opportunity?.kind}
           cx={cx}
           cy={cy}
           r={0.58}
           fill="none"
-          stroke={COLORS.opportunity}
-          stroke-width={0.12}
+          stroke={shadow ? COLORS.shadow : COLORS.opportunity}
+          stroke-width={shadow ? 0.1 : 0.12}
           stroke-dasharray={arcDash(0.58, opportunity)}
           transform={`rotate(-90 ${cx} ${cy})`}
         />
