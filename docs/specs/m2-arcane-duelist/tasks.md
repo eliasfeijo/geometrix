@@ -214,10 +214,10 @@ the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up
 - [ ] Events (`captured`, `riposte`) and drawing (the held shot, the window).
 - [ ] Riposte uses in the CLI counters.
 - [ ] Tests:
-  - [ ] Expiry: a press at `o + 19` ripostes, at `o + 20` is a normal press.
-  - [ ] Consumed once, hit or not; a newer opportunity replaces the older (the held shot discarded).
-  - [ ] Invalid target (moved away, dead, gone): discarded, and the press goes on as a Parry attempt or a normal press.
-  - [ ] The returned shot keeps the captured source data with the multipliers; it hits nobody while held; it misses a
+  - [x] Expiry: a press at `o + 19` ripostes, at `o + 20` is a normal press.
+  - [x] Consumed once, hit or not; a newer opportunity replaces the older (the held shot discarded).
+  - [x] Invalid target (moved away, dead, gone): discarded, and the press goes on as a Parry attempt or a normal press.
+  - [x] The returned shot keeps the captured source data with the multipliers; it hits nobody while held; it misses a
         source that left the line; another triangle cannot capture it; a guard reflects or blocks it.
   - [ ] Riposte priority over a Parry threat in the same press.
 
