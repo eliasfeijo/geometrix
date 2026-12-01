@@ -159,4 +159,47 @@ describe("battle view deltas (junction F4)", () => {
       expect(previous).toEqual(next);
     }
   });
+
+  test("a wind-up rebuilt with the same content is not sent again (K+ F6)", () => {
+    const sent = emptyBattleSent();
+    const windup = () => ({
+      id: 9,
+      dir: "right" as const,
+      impactTick: 70,
+      cells: [101, 102],
+    });
+    const kit = (w: ReturnType<typeof windup> | null) => ({
+      ...start.participants[0]!.kit,
+      windup: w,
+    });
+    const view = (tick: number, w: ReturnType<typeof windup> | null) => ({
+      ...start,
+      tick,
+      participants: [
+        { ...participant(1, 100), kit: kit(w) },
+        start.participants[1]!,
+      ],
+    });
+    diffBattleView(sent, start);
+    // It starts: the kit goes out once.
+    const opened = wire(diffBattleView(sent, view(61, windup())));
+    expect(opened.participants).toEqual({
+      upsert: [{ id: 1, kit: kit(windup()) }],
+    });
+    // The next view rebuilds the object: nothing but the tick.
+    expect(diffBattleView(sent, view(62, windup()))).toEqual({ tick: 62 });
+    // The sent copy is its own: the view's object changing later does not
+    // change what the next diff compares against.
+    const live = view(63, windup());
+    live.participants[0]!.kit.windup!.cells.push(103);
+    const changed = wire(diffBattleView(sent, live));
+    expect(changed.participants).toEqual({
+      upsert: [{ id: 1, kit: live.participants[0]!.kit }],
+    });
+    // It ends.
+    const closed = wire(diffBattleView(sent, view(64, null)));
+    expect(closed.participants).toEqual({
+      upsert: [{ id: 1, kit: kit(null) }],
+    });
+  });
 });

@@ -46,7 +46,9 @@ const KINDS = {
     carry: "value",
     // The kits' bar, guard, stun and cooldowns (kits plan section 9): compared
     // by value, so a held bar sends a change every tick for its holder only.
-    kit: "value",
+    // Deep since K+ F6: the wind-up and the follow-up are objects rebuilt in
+    // every view, and a kit holding one would otherwise go out every tick.
+    kit: "deep",
   },
   projectiles: {},
   piles: {},

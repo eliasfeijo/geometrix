@@ -44,6 +44,11 @@
 - **Every DNA reads a wind-up** (agent, approved with the design review, 2026-12-01; slice K+ F5): the cells a melee
   wind-up threatens count as danger for every DNA's gambits, as incoming shots do, so the sweeps measure what the
   wind-up really costs the attacker.
+- **The duelist's AI in the world** (slice K+'s F6, 2026-12-01): the presets of the world's battles play the
+  mechanics above as the lab's: the skirmisher's eight rules (flee, riposte, parry, guard, dodge, shadow step, keep
+  distance, attack), the square's straight charge only against a target hard to escape. The hard triangle's Parry rate
+  stays uncapped (owner, AD3: the AI ▲ was fun and fair); whether a standing target in the open is hard to escape for
+  the charge is still open (spec §5 interpretation 6).
 - **Reactions at the junction** (owner, 2026-11-24; [junction spec](../specs/m2-junction/spec.md) D1, D2): the roll
   and its flee leave. A free creep whose reaction rule says **flee** enters the battle with the **carrier** gambits;
   with **fight**, or with no rule, with its DNA's preset. Extortion still ends in pay or refuse. World creeps fight

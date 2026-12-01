@@ -161,7 +161,7 @@
   review 2026-12-01; slice **K+**, [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) §2; numbers provisional,
   in the params):
   - the triangle is a demanding, high-skill DNA: a defensive fighter who turns precise defense into a powerful offense;
-    its basic attack becomes a **melee blow** (its DNA's attack data; the lance stays a separate switch, off);
+    its basic attack becomes a **melee blow** (its DNA's attack data; the lance was deprecated at AD2 and its code removed in F6);
   - **the wind-up:** a melee blow can show a wind-up before it lands, with its direction and its impact, **per DNA**
     (0 keeps today's instant blow): short on the triangle; on the square's tap and released strike as a **controlled
     experiment**, decided before P. The charge's collision strike stays instant. While winding up the attacker is
@@ -240,6 +240,13 @@
   dodging out; the combo works at 100 and 200 ms of RTT, rarely at 300); the triangle against the AI square and the
   square against the AI triangle are balanced, and the triangle's strength is judged again with the circle, 3 × 3,
   3 × 3 × 3 and the friends' playtest.
+- **K+ in the world** (slice K+'s F6, 2026-12-01; what AD1–AD3 decided, now in `params/battle.json`; numbers
+  provisional): the wind-ups (■ 450 ms, ▲ 250 ms), the triangle's melee basic (range 1, no shot), the guard's melee
+  block, the Parry and the Perfect Parry, both Ripostes, the Shadow Step (root 150 ms), the global backstab and the
+  square's straight charge are **on** in every battle of the world, human or auto-resolved; the circle is unchanged.
+  The lance's code is gone. The world's battle screen draws them with what the lab draws (the wind-up's cells and
+  ring, the Parry, the Riposte window, the step's landing, the backstab mark); the client decides nothing and does not
+  anticipate by RTT. The triangle's strength against the circle, in teams and with humans is left to P.
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).
