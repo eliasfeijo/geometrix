@@ -10,14 +10,7 @@ import { createBattle } from "../src/setup.ts";
 import type { BattleState, Participant } from "../src/state.ts";
 import { stepBattle } from "../src/step.ts";
 import { battleView } from "../src/view.ts";
-import {
-  FIELD,
-  humans,
-  member,
-  paramsWith,
-  put,
-  setupOf,
-} from "./helpers.ts";
+import { FIELD, humans, member, paramsWith, put, setupOf } from "./helpers.ts";
 
 type Edit = Parameters<typeof paramsWith>[0];
 
@@ -74,9 +67,7 @@ const tap = (id: number) => [
   intent(id, false),
 ];
 const of = <T extends BattleEvent["type"]>(events: BattleEvent[], type: T) =>
-  events.filter(
-    (e): e is Extract<BattleEvent, { type: T }> => e.type === type,
-  );
+  events.filter((e): e is Extract<BattleEvent, { type: T }> => e.type === type);
 
 function play(
   state: BattleState,
