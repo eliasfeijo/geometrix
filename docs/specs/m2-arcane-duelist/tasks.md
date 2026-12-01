@@ -30,7 +30,7 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
 - [x] The impact at `T` (B-9) against the first enemy on the locked line within reach; a dashing creep is missed.
 - [x] The triangle's melee basic by `dna.triangle` values (B-1, B-5a); the lance's override unchanged.
 - [x] Events and view for the wind-up; the lab draws its direction, cells and countdown.
-- [ ] Tests:
+- [x] Tests:
   - [x] `windupMs` 0 gives today's results (the "K+ off" fixture).
   - [x] Impact exactly at `S + windupTicks`; the cooldown counted from `S`.
   - [x] A held direction during the wind-up: no turn, no step; after `T` it walks on (no step queued while rooted, no
@@ -42,6 +42,51 @@ phase ends with `npm run check` green, `geo battle verify` deterministic and the
         stays instant.
   - [x] The triangle's basic at reach 1; with the lance on, reach 2 as today.
   - [x] Serialize, restore and replay mid-wind-up give the same hash.
+
+**F1 record (2026-12-01).** `npm run check` green (145 files, 3,276 tests), `geo battle verify` deterministic, the
+kits-off fixture unchanged and the new **"K+ off" fixture** (`apps/cli/test/kplus-off.test.ts`, recorded first: the
+same sample with K's kits as `params/battle.json` has them, the lance off) unchanged. `geo battle sweep` (every kit
+forced on, 9,200 battles) gives the **same report as `main`** line for line, apart from the run's id and time; the
+3 × 3 cost 46.0 and 48.2 ms per 2,400 ticks (target 50); whole sweep 46.4 and 48.8 s against `main`'s 48.0 and 47.5 s
+on the same quiet machine (noise). Seen in the real lab (Playwright, with the wind-ups switched on in a throwaway
+params file): the ring and the threatened cells render; whether they read well is AD1's.
+
+What F2 onwards needs to know:
+- **`BATTLE_VERSION` 8** (the kit's serialized shape gained `windup`; a 7 snapshot or log is refused).
+  `fixtures/lab-battle.json` was re-pinned (the new leaves off, version 8, new hash: the same commands). The junction's
+  6 h world hash moved only with the params' text (checked: with the new leaves stripped it hashes as before).
+  `PROTOCOL_VERSION` untouched: the frame sends the kit by value, so `kit.windup` (null in the world) already goes in
+  it; F6 bumps the version with the rest of the frame.
+- `combat.ts`: `blowReach` (the melee reach, the lance's override included; null for a shot), `windupTicks`,
+  `strikeLine` (one melee blow on the line), `landWindup` (stage 3b, first in each participant's turn).
+  `kits.ts`: `cancelWindup(log, participant, reason)`; `startDash` calls it, `applyHits` calls it on a stun and on
+  death. `Kit.windup` = `{ id, dir, impactTick, damage, stunTicks, breakGuard }`, id from `nextId`.
+- `view.ts`: `ViewKit.windup` = `{ id, dir, impactTick, cells }`, `cells` the clear line within reach (what F5's
+  `dangerCells` can read). Client: `windupLeft` (`battle/kit.ts`), `WindupCells` and the ring in `kit-signs.tsx`.
+- Events: `windup` (start, with `strike` for a released bar), `attacked` with `windup: id` at the impact,
+  `windupCancelled` (`dodge`, `stun`, `death`).
+- Every new switch is off and every `windupMs` 0 in both params files; the lab cannot set them yet (F2's task).
+  `params/battle.json` keeps the triangle's shot (F6). `apps/cli/src/kit-uses.ts` `withKits` does not touch the K+
+  switches: once F6 turns `shadowStep` on, `--kits off` (dodge 0) would break its "requires dodge" check — F5 extends
+  it.
+- `apps/cli/test/sample-results.ts` holds the sample both fixtures play.
+
+Interpretations, to validate in the playtest:
+1. A wound-up blow's `attacked` (the client's swing) goes out **at the impact**; at the start only `windup` (and the
+   charged strike's `strike`, which carries the bar released then).
+2. No other attack starts while winding up: a cooldown shorter than the wind-up waits for the impact; on the impact
+   tick a new attack may start if the cooldown allows.
+3. "Acts again from the impact tick on" (B-8): on the impact tick, after the blow, the attacker turns to its held
+   direction and may step that same tick.
+4. A guard raised during a wind-up does not cancel it, nor the other way round (until F2's Parry, which cancels it).
+5. Escaping (edge or idle) while winding up takes the wind-up with the participant, with no `windupCancelled`; death
+   emits it (`reason: "death"`) right before `died`.
+6. The reach is read again at the impact (same participant and params), not stored in the wind-up.
+7. The countdown ring is full on the first view after the start and shows one tick's share on the last view before
+   the impact.
+8. The new params' fixed values outside spec §6's table: `windupMs` is 0 for every DNA in both files (the spec's
+   triangle 250 and square 450 are the experiment values, for the lab from F2); `backstab.damagePermille` and the
+   Riposte multipliers only need to be ≥ 1 (no ≥ 1000 rule was asked).
 
 ## F2 — The guard against melee, Parry and Perfect Parry
 
