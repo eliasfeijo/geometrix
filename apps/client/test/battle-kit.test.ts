@@ -236,6 +236,7 @@ describe("the Riposte opportunity window (arcane duelist spec B-50)", () => {
           kind: "shadowStep" as const,
           target: 2,
           expiresTick: 20,
+          landing: null,
         },
       },
     };

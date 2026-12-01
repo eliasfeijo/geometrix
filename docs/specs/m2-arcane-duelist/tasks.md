@@ -422,7 +422,7 @@ in a fresh session (the owner's rule: a checkpoint's rule changes are not built 
       wind-up of the triangle's whose impact is after this tick; a blow landing this tick is never erased, whatever
       the ids. Tests with both id orders; the stage-6 cases (two creeps killing each other both die, an attacker
       dying in the tick still lands) pinned by test.
-- [ ] The Shadow Step as a teleport (R22): any damage the triangle deals on a survivor opens it (the guard's reflection
+- [x] The Shadow Step as a teleport (R22): any damage the triangle deals on a survivor opens it (the guard's reflection
       too); the double tap counts when its direction brings the triangle nearer the target on that axis; no range and
       no path check (`rangeCells` removed); the cell behind the target, else its two sides (the nearer to the
       triangle; then a fixed order), facing the target from a side; never off the arena, rock or a creep; with no

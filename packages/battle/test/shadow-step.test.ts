@@ -1,5 +1,5 @@
 // The triangle's Shadow Step (arcane duelist spec section 5.6, B-30..B-38a,
-// B-50), on text arenas.
+// B-50; the teleport of R22), on text arenas.
 
 import { describe, expect, test } from "vitest";
 import type { BattleEvent } from "../src/events.ts";
@@ -105,10 +105,29 @@ describe("the opportunity (B-30, B-31, B-32, R12)", () => {
       target: 2,
       expiresTick: WINDOW,
     });
+    // The view says where a step would land now (R22).
     expect(battleView(state).participants[0]!.kit.opportunity).toEqual({
       kind: "shadowStep",
       target: 2,
       expiresTick: WINDOW,
+      landing: { cell: 3 * 9 + 2, facing: "right" },
+    });
+  });
+
+  test("the guard's reflection that hits opens it (R22)", () => {
+    // A circle at (1, 3) shoots at the triangle's raised guard; the shot
+    // goes back as the triangle's and hits it.
+    const state = arena(["circle"], () => {}, [[1, 3]]);
+    const guard = [{ type: "intent", id: 1, move: null, attack: true }];
+    play(state, 4, { 0: guard });
+    const events = play(state, 20, { 4: tap(2) });
+    expect(of(events, "reflected")).toHaveLength(1);
+    expect(of(events, "hit")).toMatchObject([
+      { by: { id: 1 }, target: { id: 2 } },
+    ]);
+    expect(triangle(state).kit.opportunity).toMatchObject({
+      kind: "shadowStep",
+      target: 2,
     });
   });
 
@@ -288,57 +307,157 @@ describe("the step (B-33..B-38a)", () => {
     expect(triangle(state).facing).toBe("left");
   });
 
+  /** The rock arena: a rock at (4, 3). */
+  const ROCK = [
+    ".........",
+    ".........",
+    ".1.....2.",
+    ".1..#..2.",
+    ".1.....2.",
+    ".........",
+    ".........",
+  ];
+
   test.each([
-    ["on rock", [".........", ".........", ".1.....2.", "#1.....2."]],
-    ["off the arena", FIELD],
-    ["taken", FIELD],
-  ])("D %s: a normal dodge (B-36)", (name, rows) => {
-    const full = [...rows, ...FIELD.slice(rows.length)];
-    const state = opened(
-      arena(
-        ["square", "circle"],
-        () => {},
-        [
-          [1, 3],
-          [6, 6],
-        ],
-        full,
-      ),
-    );
-    put(state, 1, 2, 3, "left");
-    if (name === "off the arena") put(state, 2, 0, 3, "right");
-    if (name === "taken") put(state, 3, 0, 3, "up");
+    ["a creature", FIELD],
+    ["rock", ROCK],
+  ])(
+    "far away, past %s: it teleports, with no reach and no path (R22)",
+    (_, rows) => {
+      // The square at (2, 3) facing right; between it and the triangle at
+      // (7, 3), a circle at (5, 3) (and on ROCK, the rock at (4, 3)).
+      const state = opened(
+        arena(
+          ["square", "circle"],
+          () => {},
+          [
+            [2, 3],
+            [5, 3],
+          ],
+          rows,
+        ),
+      );
+      put(state, 1, 7, 3, "left");
+      const events = play(state, 1, { 0: [dodge(1, "left")] });
+      expect(of(events, "shadowStep")).toMatchObject([
+        { from: 3 * 9 + 7, cell: 3 * 9 + 1, dir: "right" },
+      ]);
+      expect(xyOf(state, 1)).toEqual([1, 3]);
+    },
+  );
+
+  test.each([
+    ["left", true],
+    ["up", true],
+    ["right", false],
+    ["down", false],
+  ])(
+    "a target up and to the left, a dodge %s: a step %s (roughly towards it, R22)",
+    (dir, step) => {
+      const state = opened(arena(["square"], () => {}, [[3, 3]]));
+      put(state, 1, 6, 5, "left");
+      const events = play(state, 1, { 0: [dodge(1, dir)] });
+      expect(of(events, "shadowStep")).toHaveLength(step ? 1 : 0);
+      expect(of(events, "dodge")).toHaveLength(step ? 0 : 1);
+    },
+  );
+
+  test("straight above it, a dodge sideways is a normal dodge (R22)", () => {
+    const state = opened(arena(["square"], () => {}, [[3, 3]]));
+    put(state, 1, 3, 6, "up");
     const events = play(state, 1, { 0: [dodge(1, "left")] });
     expect(of(events, "shadowStep")).toEqual([]);
     expect(of(events, "dodge")).toMatchObject([{ dir: "left" }]);
-    expect(triangle(state).kit.dash).not.toBeNull();
-    expect(triangle(state).kit.opportunity).toBeNull();
   });
 
-  test("a creature or rock on the path: a normal dodge (B-35)", () => {
-    const blocked = opened(
-      arena(["square", "circle"], () => {}, [
-        [3, 3],
-        [4, 3],
-      ]),
+  /**
+   * The square at (3, 3) facing right, so behind it is (2, 3) and its sides
+   * (3, 2) and (3, 4); the circle (3) and the second square (4) placed by
+   * `blockers` (off the way at (8, 0) and (8, 6) when not needed).
+   */
+  function sides(
+    blockers: [number, number][],
+    rows: string[] = FIELD,
+  ): BattleState {
+    const parked: [number, number][] = [
+      [8, 0],
+      [8, 6],
+    ];
+    return opened(
+      arena(
+        ["square", "circle", "square"],
+        () => {},
+        [[3, 3], ...[0, 1].map((i) => blockers[i] ?? parked[i]!)],
+        rows,
+      ),
     );
+  }
+
+  test("behind taken: the side nearer the triangle, facing the target (R22)", () => {
+    const state = sides([[2, 3]]);
+    put(state, 1, 5, 4, "left");
+    const events = play(state, 1, { 0: [dodge(1, "left")] });
+    expect(of(events, "shadowStep")).toMatchObject([
+      { cell: 4 * 9 + 3, dir: "up" },
+    ]);
+    expect(xyOf(state, 1)).toEqual([3, 4]);
+    expect(triangle(state).facing).toBe("up");
+  });
+
+  test("both sides as near: the fixed order, the upper one first (R22)", () => {
+    const state = sides([[2, 3]]);
+    const events = play(state, 1, { 0: [dodge(1, "left")] });
+    expect(of(events, "shadowStep")).toMatchObject([
+      { cell: 2 * 9 + 3, dir: "down" },
+    ]);
+  });
+
+  test("behind on rock or off the arena: a side (R22)", () => {
+    const rock = [...FIELD];
+    rock[3] = ".1#....2.";
+    const onRock = sides([], rock);
+    expect(
+      of(play(onRock, 1, { 0: [dodge(1, "left")] }), "shadowStep"),
+    ).toMatchObject([{ cell: 2 * 9 + 3 }]);
+    const edge = opened(arena(["square"], () => {}, [[0, 3]]));
+    expect(
+      of(play(edge, 1, { 0: [dodge(1, "left")] }), "shadowStep"),
+    ).toMatchObject([{ cell: 2 * 9 + 0, dir: "down" }]);
+  });
+
+  test("the side the triangle stands on: it only turns to face (R22)", () => {
+    const state = sides([[2, 3]]);
+    put(state, 1, 3, 4, "left");
+    const events = play(state, 1, { 0: [dodge(1, "up")] });
+    expect(of(events, "shadowStep")).toMatchObject([
+      { from: 4 * 9 + 3, cell: 4 * 9 + 3, dir: "up" },
+    ]);
+    expect(triangle(state).facing).toBe("up");
+  });
+
+  test("behind and both sides taken: a normal dodge, never the front (R22, B-36)", () => {
+    const taken: [number, number][] = [
+      [2, 3],
+      [3, 2],
+    ];
+    // Behind and the upper side taken: the lower side, (3, 4), is left.
+    const open = sides(taken);
+    expect(battleView(open).participants[0]!.kit.opportunity).toMatchObject({
+      landing: { cell: 4 * 9 + 3, facing: "up" },
+    });
+    // With a rock on (3, 4) too, only the front, (4, 3), is free.
+    const rocks = [...FIELD];
+    rocks[4] = ".1.#...2.";
+    const blocked = sides(taken, rocks);
     put(blocked, 1, 5, 3, "left");
+    expect(battleView(blocked).participants[0]!.kit.opportunity).toMatchObject({
+      landing: null,
+    });
     const events = play(blocked, 1, { 0: [dodge(1, "left")] });
     expect(of(events, "shadowStep")).toEqual([]);
-    expect(of(events, "dodge")).toHaveLength(1);
-    const rock = [
-      ".........",
-      ".........",
-      ".1.....2.",
-      ".1..#..2.",
-      ".1.....2.",
-      ".........",
-      ".........",
-    ];
-    const walled = opened(arena(["square"], () => {}, [[3, 3]], rock));
-    put(walled, 1, 5, 3, "left");
-    const past = play(walled, 1, { 0: [dodge(1, "left")] });
-    expect(of(past, "shadowStep")).toEqual([]);
+    expect(of(events, "dodge")).toMatchObject([{ dir: "left" }]);
+    expect(triangle(blocked).kit.dash).not.toBeNull();
+    expect(triangle(blocked).kit.opportunity).toBeNull();
   });
 
   test("the target's own cell is passed: the step lands past it (C6)", () => {
@@ -350,14 +469,11 @@ describe("the step (B-33..B-38a)", () => {
     expect(xyOf(state, 1)).toEqual([2, 3]);
   });
 
-  test.each([
-    ["the wrong way", "right", [3, 3]],
-    ["out of range", "left", [1, 3]],
-  ])("%s: a normal dodge (B-33)", (_, dir, at) => {
-    const state = opened(arena(["square"], () => {}, [at as [number, number]]));
-    const events = play(state, 1, { 0: [dodge(1, dir)] });
+  test("the wrong way: a normal dodge (B-33)", () => {
+    const state = opened(arena(["square"]));
+    const events = play(state, 1, { 0: [dodge(1, "right")] });
     expect(of(events, "shadowStep")).toEqual([]);
-    expect(of(events, "dodge")).toMatchObject([{ dir }]);
+    expect(of(events, "dodge")).toMatchObject([{ dir: "right" }]);
   });
 
   test("the dodge's own refusals come first (B-33)", () => {

@@ -177,7 +177,6 @@
       "shadowStep": {
         "enabled": 0,
         "windowMs": 1000,
-        "rangeCells": 2,
         "strikeWindowMs": 1000
       }
     }
@@ -301,5 +300,5 @@
       "commands": [{ "type": "intent", "id": 1, "move": null, "attack": false }]
     }
   ],
-  "finalHash": "ba4b5f28333aec410caba924aff2f43c666e29861df6a1242b929d32f325bdba"
+  "finalHash": "51f9d6fd49599e7788a2109ff83f419092da0a9029593f717a508d48572b9d24"
 }

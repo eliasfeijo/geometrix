@@ -902,6 +902,7 @@ export function ArenaView(props: Props) {
       <ShadowStepTargets
         participants={current.participants}
         drawn={drawn.participants}
+        width={arena.width}
       />
       <OpportunityRings
         participants={current.participants}

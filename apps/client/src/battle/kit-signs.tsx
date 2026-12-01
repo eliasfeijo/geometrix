@@ -9,8 +9,9 @@
 // the triangle that empties as the window runs out; a captured shot held on
 // the side it will go back to; the melee Riposte's target in gold corners.
 // The Shadow Step open to a dodge (B-30), and the instant blow after it: a
-// wider ring in violet; for the step also a dashed triangle on the cell
-// behind its target, where the step lands.
+// wider ring in violet; for the step also a dashed triangle where it would
+// land now, behind its target or at its side, pointing the way it would face
+// (R22).
 
 import type { BattleParams, Dir, ViewParticipant } from "@geometrix/battle";
 import { arcDash } from "../map/shapes.ts";
@@ -119,40 +120,45 @@ export function RiposteTargets(props: {
   );
 }
 
-/** A cell's step, for the cell behind a facing. */
-const BEHIND: Record<Dir, [number, number]> = {
-  up: [0, 1],
-  down: [0, -1],
-  left: [1, 0],
-  right: [-1, 0],
-};
-
 /**
- * The Shadow Step's targets (B-30, B-34): a dashed violet triangle on the
- * cell right behind each, where it is drawn now, with a pointer at its back.
- * It shows where the step would land, not whether it can: the battle
- * decides (B-35, B-48).
+ * The Shadow Step's landings (B-30, R22): a dashed violet triangle where a
+ * step would land now, as the battle's view says (behind the target, or at
+ * its side), with a pointer the way it would face; drawn by the target as
+ * it glides. None when no cell is free: the dodge would be a normal one.
  */
 export function ShadowStepTargets(props: {
   participants: readonly ViewParticipant[];
   drawn: ReadonlyMap<number, Point>;
+  width: number;
 }) {
+  const { width } = props;
   const marks = props.participants.flatMap((p) => {
     const { opportunity } = p.kit;
-    if (opportunity?.kind !== "shadowStep") return [];
+    if (opportunity?.kind !== "shadowStep" || opportunity.landing === null) {
+      return [];
+    }
     const target = props.participants.find((t) => t.id === opportunity.target);
     const at = props.drawn.get(opportunity.target);
     if (target === undefined || at === undefined) return [];
-    return [{ key: p.id, at, facing: target.facing }];
+    const { landing } = opportunity;
+    const from = cellPoint(width, target.cell);
+    const to = cellPoint(width, landing.cell);
+    return [
+      {
+        key: p.id,
+        x: at.x + to.x - from.x,
+        y: at.y + to.y - from.y,
+        facing: landing.facing,
+      },
+    ];
   });
   if (marks.length === 0) return null;
   return (
     <g class="battle-shadow-targets" pointer-events="none">
-      {marks.map(({ key, at, facing }) => {
-        const [bx, by] = BEHIND[facing];
+      {marks.map(({ key, x, y, facing }) => {
         const [fx, fy] = STEP[facing];
-        const cx = at.x + 0.5 + bx;
-        const cy = at.y + 0.5 + by;
+        const cx = x + 0.5;
+        const cy = y + 0.5;
         const r = 0.4;
         const tip = `${cx + fx * 0.62},${cy + fy * 0.62}`;
         return (

@@ -77,7 +77,6 @@
     "shadowStep": {
       "enabled": 0,
       "windowMs": 1000,
-      "rangeCells": 2,
       "strikeWindowMs": 1000
     }
   },

@@ -124,14 +124,14 @@ const kits = {
     projectileRangePermille: positive,
   },
   /**
-   * The step behind the target after a hit (spec section 5.6). After a step,
+   * The step behind the target after a hit (spec section 5.6, R22: a
+   * teleport, with no reach). After a step,
    * a press within `strikeWindowMs` is an instant basic blow (owner, AD2);
    * 0 leaves the press as it is.
    */
   shadowStep: {
     enabled: nonNegative,
     windowMs: positive,
-    rangeCells: positive,
     strikeWindowMs: nonNegative,
   },
 } as const;

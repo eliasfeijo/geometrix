@@ -56,11 +56,6 @@ export type Hit = {
    * the same as the target's facing in stage 6 is a backstab (B-39).
    */
   dir: Dir;
-  /**
-   * A basic melee blow (instant or wound up, the lance's too) or a Riposte:
-   * the hits that may open a triangle's Shadow Step (B-30, B-31).
-   */
-  kind?: "melee" | "riposte";
   stunTicks?: number;
   /** A charged enough strike: a raised guard comes down (SQ-6). */
   breakGuard?: boolean;
@@ -216,7 +211,6 @@ function strikeLine(
       target: target.id,
       damage: struck.damage,
       dir,
-      kind: "melee",
       ...(struck.stunTicks > 0 && { stunTicks: struck.stunTicks }),
       ...(struck.breakGuard === true && { breakGuard: true }),
     });
@@ -327,7 +321,6 @@ function riposte(
     target: target.id,
     damage: scaled(participant.damage ?? damage, params.meleeDamagePermille),
     dir,
-    kind: "riposte",
   });
 }
 
@@ -639,7 +632,6 @@ export function moveProjectiles(
         target: target.id,
         damage: projectile.damage,
         dir: projectile.dir,
-        ...(projectile.riposted && { kind: "riposte" as const }),
       });
       return true;
     };
@@ -693,9 +685,8 @@ function fromBehind(
  * multiple, the last one, once (arcane duelist spec B-39..B-43). A blow takes
  * the damage off the target's HP, down to 0; it resets the battle's idle clock
  * (D9, A-4) and the exit count of the target (F-1). A blow on someone already
- * at 0 is lost. A triangle's basic melee blow or Riposte that took HP off a
- * target still standing once every hit is in may open a Shadow Step (B-30,
- * B-31). Then whoever is at 0 leaves the arena, in id order, leaving its
+ * at 0 is lost. Any hit of a triangle that took HP off a target still
+ * standing once every hit is in may open a Shadow Step (B-30, B-31, R22). Then whoever is at 0 leaves the arena, in id order, leaving its
  * carry in a pile where it stands.
  */
 export function applyHits(
@@ -714,7 +705,7 @@ export function applyHits(
       ? Math.floor((hit.damage * state.params.backstab.damagePermille) / 1000)
       : hit.damage;
     const dealt = Math.min(damage, target.hp);
-    if (dealt > 0 && hit.kind !== undefined) steps.push(hit);
+    if (dealt > 0) steps.push(hit);
     target.hp -= dealt;
     if (dealt > 0) state.idleTicks = 0;
     target.exitTicks = 0;
