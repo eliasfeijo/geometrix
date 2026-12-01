@@ -609,6 +609,48 @@ K2-2 From Group K2-A: did the fight pay off the risk? Which kit made the differe
 K2-3 From Group K2-B: square — did the charge and dodge let you reach the circle? Triangle — did the guard and reflection work? Circle — did the fan cover the area? Across the three: did the dodge feel like an attacking move? Taking a creep mid-fight: control or arriving late? Locked time: did it bother you?
 ```
 
+## The arcane duelist in the world (checkpoint AD4)
+
+Slice K+'s world phase ([spec](specs/m2-arcane-duelist/spec.md), [tasks](specs/m2-arcane-duelist/tasks.md) F6): every
+mechanic that passed AD1–AD3 is on in the world's `params/battle.json`: the wind-ups (■ 450 ms, ▲ 250 ms), the
+triangle's melee basic, the guard's melee block, the Parry and the Perfect Parry, both Ripostes, the Shadow Step, the
+backstab and the square's straight charge. The groups are **scenarios with a stop condition**, not a number of
+battles; each is sent on its own, planned again from the earlier answers.
+
+### Setup (AD4)
+
+```sh
+GEO_PORT=8097 GEO_DB=/tmp/geo-ad4.db npm run dev:multi -- --clients 1 --bot --seed 42
+```
+
+One tab, Blue, against the bot on Orange at ×8. A battle opens by itself when creeps meet; stop the server (Ctrl+C)
+when done and delete the scratch database.
+
+### Group AD4-A: the triangle in a world battle
+
+Dominate a **Blue triangle** and attack Orange creeps (right-click → "Atacar"). **Stop** when you have parried one
+blow, or lost three fights. Read: the wind-up's cells and ring on the world's screen, the Parry (tap Space as the
+blow lands) and PERFEITO, the Riposte window, the Shadow Step's landing and the backstab.
+
+```
+GROUP AD4-A
+Q1 Did the world's screen draw the wind-up, the Parry and the Riposte as the lab did?
+Q2 Did anything work in the lab and not here (a key, a cue, the timing)?
+Q3 Over the real network (no simulated RTT), was the Parry as possible as in the lab?
+```
+
+### Group AD4-B: a square, and the AI's duelists
+
+Dominate a **Blue square**. **Stop** when the AI's triangle has parried or riposted you twice, or you have killed one.
+Then watch from the map until two battles between the bots end by themselves.
+
+```
+GROUP AD4-B
+Q4 The square's wind-up and straight charge in the world: readable, and did the AI's triangle answer them?
+Q5 Did the AI's square charge a target that was only standing in the open (spec §5 interpretation 6)? Should it?
+Q6 The bots' battles on the map: did the results look sensible?
+```
+
 ## Validating the replay (owner)
 
 Pending since M1 F8. After a session:

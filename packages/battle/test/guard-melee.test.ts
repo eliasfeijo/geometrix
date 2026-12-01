@@ -91,8 +91,11 @@ describe("a frontal blow on a raised guard (B-17d)", () => {
     expectBlocked(state, events);
   });
 
-  test("the lance is blocked", () => {
-    const state = duel("triangle", (p) => (p.kits.lance.enabled = 1));
+  test("a reach-2 melee blow is blocked", () => {
+    const state = duel("triangle", (p) => {
+      p.dna.triangle.projectileCellsPerSecond = 0;
+      p.dna.triangle.range = 2;
+    });
     put(state, 2, 2, 3, "right");
     raise(state);
     expectBlocked(state, run(state, 1, tap(2)));

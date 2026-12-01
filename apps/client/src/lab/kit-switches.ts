@@ -1,5 +1,5 @@
 // The lab's kit switches (M2 kits spec U-3, D24, plan P10): one per kit, the
-// lance and the reflection too, applied to the params the worker gets for a
+// reflection too, applied to the params the worker gets for a
 // battle, so the exported log keeps them. Every kit starts on in the lab
 // (spec section 6); params/battle.json keeps them off until K1.
 //
@@ -11,8 +11,8 @@
 // box of its own, for checkpoint AD2. The square's straight charge (F5, spec
 // R25), for checkpoint AD3.
 //
-// The lance is deprecated (arcane duelist spec R20): its box stays, but "all
-// on" leaves it off, and the matchup only names it when it is on.
+// The lance (deprecated, R20) is gone; a session saved with its switch keeps
+// the key and nothing reads it.
 
 import type { BattleParams } from "@geometrix/battle";
 
@@ -20,7 +20,6 @@ export const KIT_SWITCHES = [
   "dodge",
   "strike",
   "guard",
-  "lance",
   "fan",
   "reflect",
   "parry",
@@ -58,7 +57,6 @@ export const KIT_SWITCH_LABELS: Record<KitSwitch, string> = {
   dodge: "esquiva",
   strike: "golpe e investida ■",
   guard: "guarda ▲",
-  lance: "lança ▲ (obsoleta)",
   fan: "leque ●",
   reflect: "reflexo ▲",
   parry: "aparar ▲",
@@ -93,15 +91,11 @@ export const LAB_WINDUP_MS: Record<WindupDna, number> = {
  */
 const TRIANGLE_MELEE = { projectileCellsPerSecond: 0, range: 1 } as const;
 
-/** Switches of deprecated mechanics, never turned on by "all on" (R20). */
-const DEPRECATED: readonly KitSwitch[] = ["lance"];
-
 export function allKits(on: boolean): KitSwitches {
   return {
     dodge: on,
     strike: on,
     guard: on,
-    lance: false,
     fan: on,
     reflect: on,
     parry: on,
@@ -154,7 +148,6 @@ export function switchedParams(
         reflectPermille: switches.reflect ? kits.guard.reflectPermille : 0,
         blocksMelee: enabled("blockMelee"),
       },
-      lance: { ...kits.lance, enabled: enabled("lance") },
       fan: { ...kits.fan, enabled: enabled("fan") },
       parry: { ...kits.parry, enabled: enabled("parry") },
       riposte: {
@@ -174,17 +167,13 @@ export function switchedParams(
 
 /** The switches in a few words, for the session's matchup. */
 export function switchesText(switches: KitSwitches): string {
-  const current = KIT_SWITCHES.filter((key) => !DEPRECATED.includes(key));
-  const off = current.filter((key) => switches[key] !== true);
-  const old = DEPRECATED.filter((key) => switches[key] === true)
-    .map((key) => ` + ${KIT_SWITCH_LABELS[key]}`)
-    .join("");
+  const off = KIT_SWITCHES.filter((key) => switches[key] !== true);
   const kits =
-    (off.length === 0
+    off.length === 0
       ? "kits"
-      : off.length === current.length
+      : off.length === KIT_SWITCHES.length
         ? "sem kits"
-        : `sem ${off.map((key) => KIT_SWITCH_LABELS[key]).join(", ")}`) + old;
+        : `sem ${off.map((key) => KIT_SWITCH_LABELS[key]).join(", ")}`;
   const windups = WINDUP_DNAS.filter((d) => (switches.windupMs?.[d] ?? 0) > 0)
     .map((d) => `${d === "square" ? "■" : "▲"} ${switches.windupMs![d]} ms`)
     .join(" ");

@@ -142,8 +142,10 @@ export function emptyView(team: number, cells: number): TeamView {
  * How a field is compared and copied; fields not listed are primitives.
  * "value": an object of primitives or null (orders are recreated every tick
  * with the same value, plan section 1). "ref": compared by reference.
+ * "deep": an object that may hold other objects and arrays, compared and
+ * copied by value (a battle kit's wind-up and follow-up, rebuilt every view).
  */
-export type FieldKinds = Record<string, "value" | "ref">;
+export type FieldKinds = Record<string, "value" | "ref" | "deep">;
 
 const KINDS = {
   teams: {
@@ -314,9 +316,10 @@ export function diffEntities(
 function sameField(
   a: unknown,
   b: unknown,
-  kind: "value" | "ref" | undefined,
+  kind: "value" | "ref" | "deep" | undefined,
 ): boolean {
   if (a === b) return true;
+  if (kind === "deep") return sameDeep(a, b);
   if (kind !== "value" || a === null || b === null) return false;
   if (typeof a !== "object" || typeof b !== "object") return false;
   const x = a as Record<string, unknown>;
@@ -327,13 +330,37 @@ function sameField(
   return true;
 }
 
+/** Equal JSON values: primitives, arrays and plain objects, compared by content. */
+function sameDeep(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object") return false;
+  if (a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  const keys = Object.keys(y);
+  if (Object.keys(x).length !== keys.length) return false;
+  for (const key of keys) if (!sameDeep(x[key], y[key])) return false;
+  return true;
+}
+
+function copyDeep<T>(value: T): T {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(copyDeep) as T;
+  const copy: Record<string, unknown> = {};
+  for (const key of Object.keys(value)) {
+    copy[key] = copyDeep((value as Record<string, unknown>)[key]);
+  }
+  return copy as T;
+}
+
 function copyEntity(item: Entity, kinds: FieldKinds): Entity {
   const copy: Entity = { ...item };
   for (const key in kinds) {
     const value = copy[key];
-    if (kinds[key] === "value" && value !== null && typeof value === "object") {
-      copy[key] = { ...value };
-    }
+    if (value === null || typeof value !== "object") continue;
+    if (kinds[key] === "value") copy[key] = { ...value };
+    else if (kinds[key] === "deep") copy[key] = copyDeep(value);
   }
   return copy;
 }

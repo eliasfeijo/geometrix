@@ -4,7 +4,7 @@
 // (F5): wind-ups and their impacts, blocks, Parries (Perfect, early), Ripostes,
 // Shadow Steps and backstabs, and a straight charge ending with no blow.
 // `--kits` forces the Parry, the Riposte, the Shadow Step and the backstab
-// as the other switches; the lance (deprecated), the guard's melee block,
+// as the other switches; the guard's melee block,
 // the straight charge and the wind-ups stay as the params have them.
 
 import {
@@ -36,7 +36,6 @@ export function withKits(params: BattleParams, mode: KitsMode): BattleParams {
       dodge: { ...kits.dodge, enabled },
       strike: { ...kits.strike, enabled },
       guard: { ...kits.guard, enabled },
-      lance: { ...kits.lance, enabled },
       fan: { ...kits.fan, enabled },
       parry: { ...kits.parry, enabled },
       riposte: { ...kits.riposte, enabled },

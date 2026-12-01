@@ -21,6 +21,9 @@ export * from "./delta.ts";
  * 9: the world's result and summary in the delta, the team's vote and the
  * teams that left it, rejectConcede and the result in the lobby (M2 E-min).
  * 10: the dodge battle input and the participants' kits in the battle view
- * and its frames (M2 kits).
+ * and its frames (M2 kits). 11: the arcane duelist's view fields, which the
+ * frames carry by value: the wind-up, the Parry attempts and the Riposte
+ * window, the Shadow Step's landing and the straight charge's direction, and
+ * a shot's own speed, entry and fan (M2 K+).
  */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;

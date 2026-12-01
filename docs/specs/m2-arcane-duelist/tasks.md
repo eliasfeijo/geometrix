@@ -642,15 +642,70 @@ guard, too strong in play or not; the triangle losing to the square's stun when 
 
 ## F6 — The world
 
-- [ ] Protocol: the frame's new fields, `PROTOCOL_VERSION` (the next free).
-- [ ] The world's battle screen: drawing and feedback (plan §7).
-- [ ] `params/battle.json`: the mechanics that passed, on; the triangle's melee basic; the square's wind-up as AD3
+- [x] Remove the lance's code (R20): the param, `blowReach`, the AI's `attackOf`, the lab's box, its tests.
+      `BATTLE_VERSION` 13 (the params lost a leaf); the fixed hashes re-pinned.
+- [x] Protocol: the frame's new fields, `PROTOCOL_VERSION` 11 (the frame carries the view by value: the fields were
+      already in it; the version tells an old client to reload).
+- [x] The world's battle screen: drawing and feedback (plan §7). It already shares the lab's drawing (`battle/`):
+      only a controls hint for the triangle was added; seen in Chromium (`npm run capture -- --only battle`).
+- [x] `params/battle.json`: the mechanics that passed, on; the triangle's melee basic; the square's wind-up as AD3
       decided.
-- [ ] `geo net` with a watcher, `geo verify --seed 42`, `npm run soak`, `geo battle verify`.
-- [ ] GDD 06 and 07 with the final behavior; the PLAYTEST script.
-- [ ] Dashboard and ROADMAP.
+- [x] `geo net` with a watcher, `geo verify --seed 42`, `npm run soak`, `geo battle verify`.
+- [x] GDD 06 and 07 with the final behavior; the PLAYTEST script (AD4 groups).
+- [x] ROADMAP (the dashboard's Now is the orchestrator's: the lane's "For the dashboard" paragraph).
 
-**AD4** (owner, a world battle); K+ closes, R F8a next.
+**F6 record (2026-12-01, Sonnet lane).** `npm run check` green at the close, `geo verify --seed 42` and `geo battle
+verify` deterministic, `npm run soak` green (37 battles, 5 kills through a battle, every battle log replayed to its
+hash and to the world log's results, the four clients' views the server's, 0 hash mismatches, max RSS 239.6 MB).
+
+- **What turned on** (`params/battle.json`): `dna.square.windupMs` 450, `dna.triangle.windupMs` 250, the triangle's
+  melee basic (`range` 1, `projectileCellsPerSecond` 0), `kits.guard.blocksMelee`, `kits.parry`, `kits.riposte`,
+  `kits.shadowStep` (root 150 ms), `backstab` and `kits.strike.straight` all 1. `packages/battle/test/params.json`
+  keeps everything off (the kits-off and "K+ off" fixtures read it, so they did not move).
+- **The lance's code is gone** (`blowReach`, the AI's `attackOf`, the param, the lab's box and the tests that used it;
+  tests of a reach of 2 now set the DNA's `range`). **`BATTLE_VERSION` 13** (the params lost a leaf): the battle's
+  fixed hash, the lab fixture's version and final hash and the junction's 6 h world hash were re-pinned.
+- **`PROTOCOL_VERSION` 11.** The frame carried the new view fields already; the bump makes an old client reload.
+  `battle-delta.ts` now compares the participant's `kit` by deep value (`"deep"` in `FieldKinds`): the wind-up and the
+  follow-up are objects rebuilt in every view, so a kit holding one went out every tick. Worst battle's frame
+  18,775 → 18,147 B/s, mean 10,107 → 9,986 B/s; a test covers an equal rebuilt wind-up not being resent.
+- **The world's screen** needed no new drawing (the lab's `battle/` code is shared); the controls line gains a
+  sentence for the triangle when the Parry is on.
+- **A coverage floor moved:** with K+ on, `encounters.test.ts`'s "spoils dropped" floor was 0 on seeds 42 and 1 (seed 1
+  now pays 100 and drops none); seeds 5 and 8 drop 4 and 20, so the floors run over four worlds (42, 1, 5, 8).
+
+**Measured, against the targets (all with the arcane duelist on):**
+- **Frames** (`geo net --seed 42 --days 3`, 77 battles): worst battle **18,147 B/s against 16,384** (✗); F5 had
+  17,145 and `main` before K+ 16,498 (the target was already missed). Mean 9,986 B/s. The delta property holds (0
+  mismatches). What would bring it down is for the owner (a target moved, or a frame every other tick); not done.
+- **Cost** (`geo battle sweep`, 10,400 battles): the 3 × 3 per 2,400 ticks is **55.8 ms (every K+ switch forced) and
+  57.6 ms (the params' own switches), target 50 ms** (✗; 44.5 with the kits off). Isolated: the params with only `kits.strike.straight` back to 0 give **50.1 ms**, so the
+  straight charge adds about 7.5 ms (why is not traced further); F5's 50.5–51.7 had it off; readings
+  vary about ±2 ms. A CPU profile of 30 seeds puts **56% of the time in `stepsFrom`** (`arena.ts`, the AI's path
+  search) and 9% in `clean`, and nothing in the duelist's own rules (`hardToEscape` and the line checks do not path).
+  Not retuned.
+- **Junction matrix** (3,600 battles): the aggressor wins 49% against an empty victim that fights and 55% against a
+  full one; fleeing, the victim still escapes 99% (empty) and 88% (full).
+- **What the AI uses** per battle (sweep): ■ 2.87 wind-ups (2.12 landed), 0.30 charges, 0.15 backstabs; ▲ 1.55 Parries
+  (0.74 Perfect, 0.04 early), 1.54 Ripostes, 0.68 Shadow Steps, 2.23 wind-ups landed.
+
+Interpretations in the code, to validate at AD4:
+1. A kit's nested `windup` and `opportunity` stay objects (not flattened to scalars); the protocol compares them by
+   content, so F5's rule "scalar members only" is no longer needed for them (an array in a kit is fine too).
+2. The world's screen has no new cues: Perfect Parry, the Riposte window, the step's landing and the backstab mark
+   are the lab's, as AD1–AD3 judged them.
+3. The soak ran with the params' switches (all on); nothing in its checks distinguishes K+.
+
+**AD4 record (owner, a world battle at ×8 then ×36, 2026-12-01).** Group A: everything worked in the world except the
+Shadow Step, which the owner could not set up (finding a fight with a triangle is hard: no groups yet); the deaths
+(to a wanderer, then to two squares) say nothing about the network. Group B: the owner saw the AI ▲ execute the Shadow
+Step on them, so the world shows the Parry, Riposte, Shadow Step and the rest working; further groups were judged
+low-information and skipped. Not answered: Q6, the AI ■ against a target standing in the open (still open).
+**Decided** (owner): the 3 × 3 cost (57.6 ms against 50) is **accepted for P**, provisional. The frame (18,147 B/s
+against 16,384) is **not acted on now**: slice G's battles in groups will change the number, so it is measured again
+after G (a target moved or a cadence change is judged then). Nothing was optimized in F6.
+
+**AD4** (owner, a world battle, [PLAYTEST](../../PLAYTEST.md) "The arcane duelist in the world"); K+ closes, R F8a next.
 
 ## Notes
 

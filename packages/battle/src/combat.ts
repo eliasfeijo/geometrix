@@ -118,18 +118,12 @@ function announceAttack(
 /**
  * The reach of a participant's melee blow, or null when its basic attack is
  * a shot: the DNA's range with a projectile speed of 0 (the triangle's melee
- * basic, arcane duelist spec B-1), the lance's with the lance on (B-5a). The
- * lance is deprecated (R20): Parry, Riposte and the Shadow Step are not
- * adapted to its reach 2, and K+ F6 removes it.
+ * basic, arcane duelist spec B-1). The lance (deprecated, R20) is gone.
  */
 export function blowReach(
   params: BattleParams,
   participant: Participant,
 ): number | null {
-  const { lance } = params.kits;
-  if (participant.kit.skill === "guard" && lance.enabled === 1) {
-    return lance.range;
-  }
   const kit = params.dna[participant.dna];
   return kit.projectileCellsPerSecond === 0 ? kit.range : null;
 }
@@ -458,9 +452,7 @@ function fireFan(
  * towards where it faces, and restarts the cooldown. The cooldown counts down
  * first, so a cooldown of n ticks lets one attack out every n ticks. A melee
  * attack hits the first enemy on the clear line within range (the cell in
- * front, with range 1), or misses; the guard skill's, with the lance on, is
- * one of those, up to the lance's reach (kits spec TR-6, plan P13);
- * a released fan goes out whatever the attack's cooldown, and restarts it; a ranged one spawns a projectile on the
+ * front, with range 1), or misses; a released fan goes out whatever the attack's cooldown, and restarts it; a ranged one spawns a projectile on the
  * cell in front, unless that is rock or off the grid.
  */
 export function attack(
