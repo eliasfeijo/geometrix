@@ -19,6 +19,7 @@ import {
   type Dna,
   type Gambit,
   type ParticipantSetup,
+  REACTIONS,
   type Reaction,
 } from "@geometrix/battle";
 import { parseParams, type Params } from "@geometrix/sim";
@@ -28,6 +29,7 @@ import {
   usesTable,
   withKits,
   type CreepUses,
+  type Use,
   type KitsMode,
 } from "./kit-uses.ts";
 
@@ -101,6 +103,9 @@ export const MAX_BATTLE_SECONDS = 600;
  *   wounded  a duel or mirror with one side at 500‰ HP: does a wound weigh?
  *   reaction a mirror with side A hard and side B easy (spec D20): does the
  *            difficulty weigh, the way the lab offers it?
+ *   duelist  a triangle of each difficulty against a normal square: how
+ *            much of the square's wind-up the triangle parries (arcane
+ *            duelist F5; with `windupMs` 0 there is nothing to parry)
  *   team     2 × 2 and 3 × 3: duration and cost of a bigger fight
  *   ffa      1 × 1 × 1, three sides: three-way fights end
  *   carry    a square with a full bag against a circle, with the carrier
@@ -114,6 +119,7 @@ export const GROUPS = [
   "mirror",
   "wounded",
   "reaction",
+  "duelist",
   "team",
   "ffa",
   "carry",
@@ -135,6 +141,12 @@ const DNA_LABELS: Record<Dna, string> = {
 };
 
 const WOUNDED_PERMILLE = 500;
+
+const REACTION_NAMES: Record<Reaction, string> = {
+  easy: "fácil",
+  normal: "normal",
+  hard: "difícil",
+};
 
 type FighterOptions = {
   hpPermille?: number;
@@ -217,6 +229,14 @@ export function scenarios(): Scenario[] {
         [fighter(dna, { reaction: "hard" })],
         [fighter(dna, { reaction: "easy" })],
       ],
+    });
+  }
+  for (const level of REACTIONS) {
+    list.push({
+      id: `1x1 triangle!${level}-square`,
+      group: "duelist",
+      label: `triângulo ${REACTION_NAMES[level]} × quadrado`,
+      sides: [[fighter("triangle", { reaction: level })], [fighter("square")]],
     });
   }
   const team = (dnas: Dna[]) => dnas.map((dna) => fighter(dna));
@@ -770,6 +790,40 @@ export function renderBattleReport(result: BattleSweepResult): string {
         ...REPORT_ARENAS.map((arena) => {
           const st = at(s, arena);
           return `${pct(st.idle, st.battles)} / ${pct(st.edge, st.battles)}`;
+        }),
+      ]),
+    ),
+  );
+  out.push("");
+
+  out.push("## O duelista, por dificuldade");
+  out.push("");
+  out.push(
+    "Um triângulo de cada dificuldade contra um quadrado normal: dos golpes preparados do quadrado que chegaram ao impacto, quantos o triângulo aparou (perfeitos entre eles), quantas vezes apertou cedo demais, quantas ripostas e passos sombrios fez e a vitória do triângulo. Sem `windupMs` no quadrado não há o que aparar (use `--params` com o preparo ligado).",
+  );
+  out.push("");
+  out.push(
+    table(
+      ["Cenário", ...REPORT_ARENAS],
+      group("duelist").map((s) => [
+        s.label,
+        ...REPORT_ARENAS.map((arena) => {
+          const cell = cells.find(
+            (c) => c.scenario.id === s.id && c.arena === arena,
+          )!;
+          const sum = (dna: Dna, use: Use) =>
+            cell.records.reduce(
+              (n, r) =>
+                n +
+                r.creeps
+                  .filter((c) => c.dna === dna)
+                  .reduce((m, c) => m + (c.uses[use] ?? 0), 0),
+              0,
+            );
+          const impacts = sum("square", "impact");
+          const parried = sum("triangle", "parry");
+          const rate = impacts === 0 ? "—" : pct(parried, impacts);
+          return `apara ${parried} de ${impacts} (${rate}), ${sum("triangle", "perfect")} perfeitos, ${sum("triangle", "burned")} cedo, ${sum("triangle", "riposte")} ripostas, ${sum("triangle", "shadowStep")} passos · ▲ ${pct(at(s, arena).wins[0] ?? 0, at(s, arena).battles)}`;
         }),
       ]),
     ),

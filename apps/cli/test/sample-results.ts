@@ -104,7 +104,8 @@ export function sampleResults(params: BattleParams): string[] {
       lines.push(play(`verify ${seed} ${s.name}`, s.setup, params, script));
     }
   }
-  for (const scenario of scenarios()) {
+  // The fixtures predate the duelist group: they keep the sample they had.
+  for (const scenario of scenarios().filter((s) => s.group !== "duelist")) {
     for (const arena of ARENAS) {
       const setup: BattleSetup = {
         rule: "grid",

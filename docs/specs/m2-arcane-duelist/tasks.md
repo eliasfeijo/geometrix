@@ -514,7 +514,7 @@ the lance off), ▲ dominated × the AI ■ "linha de frente", normal.
       `kits.strike.straight`: course locked, accelerating with no limit, ending with no blow and the cooldown.
 - [x] The AI's straight charge (spec R26, B-59, B-60): only at a target hard to escape; cancelled by difficulty.
 - [ ] Parry rate per difficulty in the reports; a cap only with the owner's OK (B-52).
-- [ ] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
+- [x] Counters: wind-ups, blocks, parries (perfect, burned), Ripostes, Shadow Steps, backstabs.
 - [ ] Sweeps and matrix: the triangle melee vs the shot; `--set dna.square.windupMs=0,450`; backstab alone and
       combined; fleeing battles; against K's F4 record and K1's measures.
 - [ ] Tick cost and the frame's size against the existing targets.
