@@ -196,7 +196,8 @@
     **An experiment** (owner, AD2): a brief root on the target after the teleport (2–3 ticks to start), so the
     backstab window holds; the target cannot change cell but can turn at once with the direction keys, and its
     attacks, guard and dodge are not blocked (it may dodge out, to confirm in play); not a stun; turning to face the triangle stays its defense. Validated
-    against humans and with latency before its value closes. **Right after the
+    against humans and with latency before its value closes. **AD2b** (owner, 2026-12-01): the root stays 150 ms,
+    provisional until AD3, and the landing at the target's side stays. **Right after the
     step** (owner, checkpoint AD2, 2026-12-01: the target always turned during the blow's wind-up), a press within a
     short window (1 s, provisional) is the basic blow **at once**: no wind-up, ignoring the attack's cooldown and
     restarting it, as the melee riposte does; behind the target, the backstab doubles it;

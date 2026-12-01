@@ -1,7 +1,7 @@
 # M2 tasks — The Arcane Duelist
 
 **Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 done,
-F2 done (AD1 played 2026-12-01), F3 done, F4 done (AD2 played), F4b done (AD2b pending) · **Date:** 2026-11-29
+F2 done (AD1 played 2026-12-01), F3 done, F4 done (AD2 played), F4b done (AD2b played) · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
@@ -484,6 +484,28 @@ How F4b was made: an Opus lane, alone on the machine; five commits (09f7e0b R19,
 **AD2b** (owner, lab): the combo with the teleport and the root against a square and a triangle; the root's length
 (100 or 150 ms); the side cells. Then the phase closes, and F4 and F4b merge together.
 
+**AD2b record (owner, lab, 2026-12-01).** Played in the lab (RTT 0, "interpolar (1 tick)", ■ wind-up 450 ms, ▲ 250 ms,
+the lance off), ▲ dominated × the AI ■ "linha de frente", normal.
+- **Group 1** (`pedras`; the root 150, 100, then 150 ms again): won 2/4, 0/4 (one draw), 0/2 (one draw). COSTAS seen
+  more often at 150 ms, but the owner felt no real difference between the two values and cannot tell luck from the
+  root. Some double taps did nothing at all (neither a step nor a dodge), so the owner spammed the arrow and lost the
+  backstab; not seen again in group 2, no log. The three causes the code allows: the two presses more than
+  `DOUBLE_TAP_MS` (250 ms) apart, the dodge refused (stunned, or cooling down), or no Shadow Step open (no violet
+  ring: the dodge was not ready at the hit, R12). Spam inside a tick: not noticed either way; the owner finds the
+  fight hard to read with wind-ups and instant blows mixed on the creeps (the visual round parked in GDD 06). COSTAS is
+  drawn on the hit, not on the step, as built (the owner asked).
+- **Group 2** (`corredor`, scenarios with a stop condition, at the owner's request: no fixed battle counts to check a
+  feature): **the side landing serves** (C1: it landed where the dashed triangle showed); no failed teleport; every
+  fight lost: the owner reads it as the triangle's micro (timing and focus) against the square's stun, which makes the
+  combos hard to fit consistently.
+- **Decided** (owner): **the root stays 150 ms, provisional until AD3** (G2, H4); **the side cells stay** (H1);
+  **the backstab after a teleport behind a guard** (a guard never turns, so the ×2 always lands) goes to AD3 as "is it
+  too strong in play", not as a check of the feature (H6; the AI raises its guard only against shots, so it cannot be
+  played now).
+- **Not validated yet:** a rooted target dodging out (the owner's leaning, AD2-D) needs the AI to Shadow Step (F5):
+  AD3. The interpretations 1–8 of F4b: 5 (the side, then the fixed order) and 6 (no front landing) seen in play
+  without objection; the rest are technical readings, not put to the owner.
+
 ## F5 — AI and measurements
 
 - [ ] Gambits and presets (plan §6, spec §5.9): `parry` above attacking, `riposte`, `shadowStep`; wind-up cells in
@@ -501,7 +523,9 @@ How F4b was made: an Opus lane, alone on the machine; five commits (09f7e0b R19,
       the view.
 
 **AD3** (owner): the AI's use; **the square's wind-up on or off** (R2); the square's opening
-charge as tuned (GDD 07); the numbers that go to F6.
+charge as tuned (GDD 07); the numbers that go to F6. From AD2b: the root's value (150 ms provisional) against the hard
+AI and with latency; a rooted target dodging out (the owner as the target); the backstab after a teleport behind a
+guard, too strong in play or not; the triangle losing to the square's stun when the combo does not fit.
 
 ## F6 — The world
 
