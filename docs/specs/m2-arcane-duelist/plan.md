@@ -164,7 +164,7 @@ A phase whose exit fails stops; the finding goes to the owner before the scope c
 | Risk | Containment |
 |---|---|
 | Latency eats the window (RTT and the client's one tick of interpolation shift what the player sees) | Lab sessions at 0/100/200 ms with jitter before AD1 closes; no prediction or retroactive resolution (R15) |
-| The square's wind-up makes its blows walkable-away (a standing creep steps on the next tick) | The experiment value, AI reading wind-ups (B-54), decided at AD3 |
+| The square's wind-up makes its blows walkable-away (a standing creep steps on the next tick) | The experiment value, AI reading wind-ups (B-54); decided at AD3: on (spec R27) |
 | A fast AI cadence parries almost everything | Parry rates per difficulty in F5; a cap only with the owner |
 | Backstab makes every retreat lethal (no backpedal) | The fleeing battles in the matrix; its own switch |
 | The press edge and the release interact (a live attempt spends the tap) | Tests at `tapMs` ± 1 tick, sub-tick taps, AI taps |

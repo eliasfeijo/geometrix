@@ -147,7 +147,7 @@
   charge "de forma mais inteligente", and judged at checkpoint AD3. **How** (owner, F5's opening, the same day): with
   the straight charge ([06](06-battles.md)), the AI starts one only when the target is **hard to escape** (winding up,
   moving away along the line, or no free cell to the sides), and **cancels it intelligently, by its difficulty**, when
-  no enemy is on the line ahead and none is likely to walk into it. The agent's reading of the difficulties
+  no enemy is on the line ahead and none is likely to walk into it. At AD3 (owner) "hard to escape" also covers a target holding a raised guard, stunned or rooted, since it cannot walk. The agent's reading of the difficulties
   (to validate at AD3): easy never cancels, normal cancels when the line is empty, hard also counts a distracted enemy
   beside the line.
 

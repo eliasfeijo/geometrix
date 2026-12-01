@@ -224,7 +224,7 @@
   - **checkpoint AD1** (owner, lab, 2026-12-01): the wind-up and the parry are readable and playable at 0, 100 and
     200 ms of RTT (harder at 200, still possible at 300). The triangle's wind-up is **250 ms**, provisional: the
     owner left the value to the agent, to be judged again at AD2 with the combo. The square's wind-up experiment: first
-    impression **on** (still decided at AD3). The parry's cues are strengthened in K+'s F3: the ordinary parry drawn
+    impression **on**, decided **on** at AD3 (2026-12-01: without a reaction window the parry is impossible). The parry's cues are strengthened in K+'s F3: the ordinary parry drawn
     more visibly, and a sign for a press that came too early and wasted its attempt.
 - **The square's straight charge** (owner, K+ checkpoints AD1 and AD2, 2026-12-01, then the opening of K+'s F5 the
   same day; replaces K's charge once it passes AD3; [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) R25,
@@ -235,6 +235,11 @@
   an ally or the edge, ends it with **no blow** and pays the attack's cooldown. No normal attack during the run.
   Holding Space standing still and releasing is still the charged strike. Built in F5 behind a switch; in the world
   in F6 with the slice's other mechanics.
+- **Checkpoint AD3 decisions** (owner, lab, 2026-12-01; [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) R27):
+  the square's wind-up is **on** (450 ms); the Shadow Step's root stays **150 ms** (a window for the backstab, not for
+  dodging out; the combo works at 100 and 200 ms of RTT, rarely at 300); the triangle against the AI square and the
+  square against the AI triangle are balanced, and the triangle's strength is judged again with the circle, 3 × 3,
+  3 × 3 × 3 and the friends' playtest.
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).

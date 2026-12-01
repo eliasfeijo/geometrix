@@ -612,7 +612,30 @@ Interpretations in the code, to validate at AD3:
    not with the bar.
 8. `kits.strike.straight` is not forced by `--kits`; the lab's "all on" turns it on.
 
-**AD3** (owner): the AI's use; **the square's wind-up on or off** (R2); the square's opening
+**AD3 record (owner, lab, 2026-12-01).** Played in the lab (RTT 0 unless said, `pedras`/`corredor`, all kits and the
+straight charge on, ■ 450 ms, ▲ 250 ms, root 150 ms, the lance off).
+- **Group 1, the straight charge as ■** (you ■ × AI ● and AI ▲; then ▲ × the AI ■): the first full run killed the ● from
+  behind in one blow ("engraçado e faz sentido": before, the circle won 100% against the square); the speed, the
+  ignored arrows, releasing Space or the direction and bumping into rock all **ok**, the cooldown **fair**. The AI ■ did
+  not charge in the fights where the owner did not walk away along its facing, and cancelled correctly when the owner
+  left the line. **The owner asked** for more charges, e.g. against a raised guard: the AI now also charges a target
+  that holds a guard, is stunned or rooted (66d4e88; spec R26 and R27).
+- **Group 2:** the AI ■ charged the guard (the owner: "isso deveria ser óbvio pelos seus próprios testes"). The AI ▲ at
+  hard against the owner's ■ (450 ms): Parry, Riposte and Shadow Step seen, **fair, "bem divertido"**, and ■ and ▲
+  both stayed balanced in the owner's games, the ■ keeping its chance with the charge, the stun and the HP. The ■'s
+  wind-up played off was **not needed** (asked by mistake: the owner had answered at AD1 and the sweep already showed
+  100%); **decided on**.
+- **Group 3:** the backstab behind a guard and the ▲'s strength: the owner finds it **ok for now**, and holds that
+  bot × bot numbers (97% of ▲ × ▲ deaths end with a backstab, 21% of hits are backstabs; the AI never guards in
+  melee) do not prove it too strong: it must be judged playing ▲ against each DNA and the reverse (the circle is
+  missing), 3 × 3, 3 × 3 × 3 and the friends' playtest. **B**, the root against dodging: 150 ms is too short to
+  dodge out of, and that is fine; what matters is a window for the backstab, and it works. **C**, latency: the combo
+  and the COSTAS work at RTT 100 and 200 ms, at 300 rarely, and ▲'s combos are hard from 300 ms in general.
+- **Decided** (owner): the square's wind-up **on**; the root **150 ms**; no Parry cap yet; the hard AI ▲ stays. **Left
+  open** (P): the triangle's strength against the circle, in teams and with humans. **Not answered:** whether a
+  standing target in the open counts as hard to escape for the AI's charge (left out, spec interpretation 6).
+
+**AD3** (done, record above): the AI's use; **the square's wind-up on or off** (R2); the square's opening
 charge as tuned (GDD 07); the numbers that go to F6. From AD2b: the root's value (150 ms provisional) against the hard
 AI and with latency; a rooted target dodging out (the owner as the target); the backstab after a teleport behind a
 guard, too strong in play or not; the triangle losing to the square's stun when the combo does not fit.
