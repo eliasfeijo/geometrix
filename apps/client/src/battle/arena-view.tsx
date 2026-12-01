@@ -18,6 +18,7 @@ import { DnaShape } from "../map/creep-shape.tsx";
 import { arcDash } from "../map/shapes.ts";
 import {
   KitMarks,
+  OpportunityRings,
   RiposteTargets,
   ShadowStepTargets,
   WindupCells,
@@ -901,6 +902,12 @@ export function ArenaView(props: Props) {
       <ShadowStepTargets
         participants={current.participants}
         drawn={drawn.participants}
+      />
+      <OpportunityRings
+        participants={current.participants}
+        drawn={drawn.participants}
+        params={params}
+        tick={current.tick}
       />
       {effects.map((effect, i) => {
         const at = effectAt(effect);

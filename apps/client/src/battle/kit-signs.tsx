@@ -179,20 +179,60 @@ export function ShadowStepTargets(props: {
   );
 }
 
+/**
+ * The follow-up's countdown ring on each creep that holds one (B-50), over
+ * every creep: a gold one for a Riposte; a wider violet one for the Shadow
+ * Step and the blow after it, outside the body, so a creep standing close
+ * does not hide it (AD2).
+ */
+export function OpportunityRings(props: {
+  participants: readonly ViewParticipant[];
+  drawn: ReadonlyMap<number, Point>;
+  params: BattleParams;
+  tick: number;
+}) {
+  const rings = props.participants.flatMap((p) => {
+    const left = opportunityLeft(p, props.tick, props.params);
+    const at = props.drawn.get(p.id);
+    return left > 0 && at !== undefined ? [{ p, left, at }] : [];
+  });
+  if (rings.length === 0) return null;
+  return (
+    <g class="battle-opportunity-rings" pointer-events="none">
+      {rings.map(({ p, left, at }) => {
+        const shadow =
+          p.kit.opportunity?.kind === "shadowStep" ||
+          p.kit.opportunity?.kind === "shadowStrike";
+        const r = shadow ? 0.84 : 0.58;
+        const cx = at.x + 0.5;
+        const cy = at.y + 0.5;
+        return (
+          <circle
+            key={p.id}
+            class="battle-kit-opportunity"
+            data-kind={p.kit.opportunity?.kind}
+            cx={cx}
+            cy={cy}
+            r={r}
+            fill="none"
+            stroke={shadow ? COLORS.shadow : COLORS.opportunity}
+            stroke-width={shadow ? 0.16 : 0.12}
+            stroke-dasharray={arcDash(r, left)}
+            transform={`rotate(-90 ${cx} ${cy})`}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
 export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
   const { bar } = kitSigns(p, params);
   const r = 0.7;
   const arc = `M ${cx - r} ${cy} A ${r} ${r} 0 0 0 ${cx + r} ${cy}`;
   const windup = windupLeft(p, tick, params);
-  const opportunity = opportunityLeft(p, tick, params);
   const held =
     p.kit.opportunity?.kind === "projectile" ? p.kit.opportunity : null;
-  // The Shadow Step and the blow after it: violet, outside the body and the
-  // wind-up's ring, so a creep standing close does not hide it (AD2).
-  const shadow =
-    p.kit.opportunity?.kind === "shadowStep" ||
-    p.kit.opportunity?.kind === "shadowStrike";
-  const ringR = shadow ? 0.84 : 0.58;
 
   return (
     <g pointer-events="none">
@@ -206,20 +246,6 @@ export function KitMarks({ p, params, tick, cx, cy, dx, dy }: Props) {
           stroke={COLORS.dominated}
           stroke-width={0.1}
           stroke-dasharray={arcDash(0.58, windup)}
-          transform={`rotate(-90 ${cx} ${cy})`}
-        />
-      )}
-      {opportunity > 0 && (
-        <circle
-          class="battle-kit-opportunity"
-          data-kind={p.kit.opportunity?.kind}
-          cx={cx}
-          cy={cy}
-          r={ringR}
-          fill="none"
-          stroke={shadow ? COLORS.shadow : COLORS.opportunity}
-          stroke-width={shadow ? 0.16 : 0.12}
-          stroke-dasharray={arcDash(ringR, opportunity)}
           transform={`rotate(-90 ${cx} ${cy})`}
         />
       )}
