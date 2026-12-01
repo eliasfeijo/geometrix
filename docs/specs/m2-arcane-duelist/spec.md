@@ -402,7 +402,8 @@ The combo being lethal is a possibility, not a pass criterion.
 ### 8.3 Open
 
 None for the owner. Implementation hypotheses, settled by evidence in their phase: the AI's Parry cap (F5), the
-triangle's wind-up length and the square's experiment value (AD1, AD3), the projectile threat horizon (F2).
+triangle's wind-up length (AD1: 250 ms provisional, left to the agent by the owner, judged again at AD2) and the
+square's experiment value (AD3; first impression at AD1: on), the projectile threat horizon (F2: 450 ms kept).
 
 ## 9. Dependencies and sequence
 

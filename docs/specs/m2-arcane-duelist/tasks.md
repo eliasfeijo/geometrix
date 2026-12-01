@@ -1,7 +1,7 @@
 # M2 tasks — The Arcane Duelist
 
 **Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 done,
-F2 implemented (AD1 pending) · **Date:** 2026-11-29
+F2 done (AD1 played 2026-12-01) · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
@@ -174,8 +174,38 @@ Interpretations, to validate in the playtest:
 **AD1** (owner, lab): the wind-up and the Parry readable at 0, 100 and 200 ms RTT with jitter (spec §7.10); the
 triangle's wind-up value; the square's wind-up played both ways (decided at AD3).
 
+**AD1 record (owner, lab, 2026-12-01).** Played in the lab (▲ dominated × AI ■ "linha de frente", ■ wind-up 450 ms,
+the lance off; then the ▲ wind-up at 150, 250 and 350 ms; then the ■ wind-up none and 450 ms, both sides).
+- **Readable at 0, 100 and 200 ms:** the ring and the cells read well and leave time to react. At 100 ms slightly
+  worse ("exige uma sincronização mental com o timing de latência"), several Perfect parries; at 200 ms much harder,
+  the press anticipated, still possible; at 300 ms hard but some parries; 400 ms guessed unplayable. The sense that the
+  wind-up gets shorter with latency is the RTT: the view arrives half an RTT late and the press half an RTT late, so
+  at 200 ms about 250 ms of a 450 ms wind-up are left to see and press (R15: no prediction).
+- **The cues:** the Perfect parry and the guard's block are told apart at a glance; the **ordinary parry went
+  unnoticed**; after a failed parry the owner could not tell early from late. **Decided:** both go into F3 (a stronger
+  ordinary parry; a sign for a wasted, early press).
+- **The triangle's wind-up:** no difference felt between 150 and 350 ms; the owner left the value to the agent:
+  **250 ms, provisional**, judged again at AD2 with the combo (▲ × ▲ and ▲ × ■). A possible input issue at 150 ms,
+  not consistent: spamming Space sometimes did not attack. The agent's reading, to reproduce with a scripted test in
+  F3: a new press clears the tap still waiting for the cooldown (K's rule: Space down is a hold), and a tap in a
+  threat's window parries instead of attacking (B-16); neither depends on the wind-up's value.
+- **The square's wind-up:** first impression **on** ("o ▲ ainda precisa de uma janela de tempo para reagir"), decided
+  at AD3.
+- **The finding that matters:** the owner lost every fight as ▲ and won every fight as ■ by just attacking: with no
+  follow-up a parry only prevents damage, so defending pays nothing yet. The Riposte, the Shadow Step and the backstab
+  (F3, F4) are what AD2 measures against it. The charge's collision is instant and not parryable (R3); the owner
+  answered it with the guard.
+- **Parked or asked** (GDD 06 and 07): the charge holding its course; a round of visual and sound feedback with the
+  choice of libraries; the square AI's predictable opening charge (GDD 07's open questions: F5 or R F8a, for the
+  owner).
+- **Interpretations:** F1's 1–8 and F2's 1–10 stay "to validate in the playtest" (owner), back at AD2.
+- **Process:** the owner asked to stop scenarios whose answer is already known (AD1-D re-asked the ■ × ▲ balance).
+
+
 ## F3 — Riposte
 
+- [ ] The Parry's cues (AD1): the ordinary parry drawn more visibly; a sign for a press that wasted its attempt (the
+      battle says so: an event or a view field, B-48); a scripted test of spamming Space (AD1's possible input issue).
 - [ ] `Kit.opportunity` (the slot, B-50) and its expiry at `o + 20`.
 - [ ] Melee Riposte (B-18–B-22): on the press tick, damage `floor(basic × meleeDamagePermille / 1000)`, ignoring and
       restarting the attack's cooldown; the target revalidated (enemy, in reach in front).

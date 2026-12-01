@@ -193,7 +193,12 @@
   - the sequence parry → riposte → shadow step → backstab is an intended high-skill combo that may be lethal in a 1v1.
     It is not guaranteed: its numbers are validated in the lab;
   - **in P whole** (owner, 2026-12-01): the riposte, the shadow step and the backstab are not optional experiments;
-    latency is measured in the lab, with no client prediction and no retroactive resolution.
+    latency is measured in the lab, with no client prediction and no retroactive resolution;
+  - **checkpoint AD1** (owner, lab, 2026-12-01): the wind-up and the parry are readable and playable at 0, 100 and
+    200 ms of RTT (harder at 200, still possible at 300). The triangle's wind-up is **250 ms**, provisional: the
+    owner left the value to the agent, to be judged again at AD2 with the combo. The square's wind-up experiment: first
+    impression **on** (still decided at AD3). The parry's cues are strengthened in K+'s F3: the ordinary parry drawn
+    more visibly, and a sign for a press that came too early and wasted its attempt.
 - **A sign for hostile actions** (owner, slice R's spec review, 2026-11-25; slice R): a creep that heads for another
   to attack or to extort shows a **red sign** on the map (a sword's silhouette, or similar), so the target's team sees
   the threat coming and the bots' strategist can react to it by its difficulty ([07](07-autopilot.md)).
@@ -258,6 +263,11 @@ sequenceDiagram
 ```
 
 ## Parked (the owner's ideas, no milestone)
+- **The charge holds its course** (K+ checkpoint AD1, 2026-12-01): once the square's charge starts, it should keep
+  going the way it was going; today the square can change direction mid-charge, "o que é um pouco estranho".
+- **A round of visual and sound feedback** (K+ checkpoint AD1, 2026-12-01): cues for the square's charge about to
+  happen and for a successful parry, possibly with sound effects, together with the choice of the libraries or
+  framework that make such effects easier. A separate round, later (see the battle sound below).
 - **Battle sound and kill announcements** (2026-11-18 and 19): a sound for the shot and the hit; "double kill" style
   announcements for spectators. No priority.
 - **The commander** (2026-11-20): in group battles, a player who sets the team's tactics in the arena, and whoever

@@ -124,7 +124,7 @@ measurements (spec R15).
 | F0 | Spec, plan, tasks | The owner approves the documents |
 | F1 | Params; the generic wind-up (rooted, cancellations, events, view, lab drawing); the triangle's melee basic by data; the "K+ off" fixture | — |
 | F2 | The guard against frontal melee (K1's change 2); the press edge; Parry and Perfect Parry with the attempt rules; the square's wind-up playable in the lab | **AD1** (owner, lab): the wind-up and the Parry readable at 0, 100 and 200 ms; the triangle's wind-up value |
-| F3 | Melee Riposte (immediate) and projectile Riposte (capture, return, no recapture); the slot | — |
+| F3 | Melee Riposte (immediate) and projectile Riposte (capture, return, no recapture); the slot; the Parry's cues (AD1: a stronger ordinary parry, a sign for a wasted press) | — |
 | F4 | Shadow Step; global backstab | **AD2** (owner, lab): the full combo against a square and a triangle |
 | F5 | AI and presets; harness counters; sweeps and matrix (the square's wind-up on/off, backstab alone and combined, fleeing) | **AD3** (owner): the AI's use; **the square's wind-up decided** (R2) |
 | F6 | Protocol, world battle screen, `params/battle.json` with what passed, PLAYTEST script, `geo net`, soak, docs | **AD4** (owner, world battle); K+ closes |
