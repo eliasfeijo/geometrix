@@ -380,6 +380,9 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
   if (p.backstab.enabled > 1) {
     issues.push("backstab.enabled: must be 0 or 1");
   }
+  if (p.gambits.dashMoves > 1) {
+    issues.push("gambits.dashMoves: must be 0 or 1");
+  }
   // A full bag slows, it never stops the creep (spec D8).
   if (p.carry.fullBrakePermille >= 1000) {
     issues.push("carry.fullBrakePermille: must be < 1000");
