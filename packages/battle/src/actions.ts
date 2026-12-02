@@ -15,7 +15,8 @@
 //                 and fire from there; back off when it comes closer; lines
 //                 up as attack does, around the melee reach too
 //   dodge         with the dash ready, dash to where no incoming projectile
-//                 passes; else step to such a cell (`dashOnly`: no step)
+//                 passes; else step to such a cell (`dashOnly`: no step);
+//                 `toward`/`away`: dash nearer to or farther from a target
 //   charge        (the strike's kit) walk to the target holding Space, so
 //                 that the collision strikes; next to it with a full bar,
 //                 release
@@ -366,7 +367,55 @@ function dashLanding(mind: Mind, dir: Dir): number {
   return cell;
 }
 
-function dodge(mind: Mind, dashOnly: boolean): Commands {
+const distance = (width: number, a: number, b: number) =>
+  Math.abs((a % width) - (b % width)) +
+  Math.abs(Math.floor(a / width) - Math.floor(b / width));
+
+/**
+ * The dash as a move of the attack (R F8a): with it ready, dash to where the
+ * target is nearer (`toward`, only from beyond the dash's reach plus one, so it
+ * never overshoots into the target) or farther (`away`), off the danger cells;
+ * otherwise nothing, and the next rule is tried.
+ */
+function dashAlong(mind: Mind, by: Target, closer: boolean): Commands {
+  if (dodgeIssue(mind.state, mind.participant) !== null) return null;
+  const target = pickTarget(mind, by);
+  if (target === null) return null;
+  const { width } = mind.state.arena;
+  const from = mind.self.cell;
+  const now = distance(width, from, target.cell);
+  const reach = mind.state.params.kits.dodge.cells;
+  if (closer && now < reach + 2) return null;
+  const danger = dangerCells(mind);
+  const options = DIRS.flatMap((dir) => {
+    const landing = dashLanding(mind, dir);
+    if (
+      landing === from ||
+      danger.has(landing) ||
+      isExit(mind.state.arena, landing)
+    ) {
+      return [];
+    }
+    const after = distance(width, landing, target.cell);
+    return (closer ? after < now : after > now) ? [{ dir, after }] : [];
+  });
+  const pick = drawSmallest(mind, options, (o) =>
+    closer ? o.after : -o.after,
+  );
+  if (pick === undefined) return null;
+  return [{ type: "dodge", id: mind.self.id, dir: pick.dir }, ...still(mind)];
+}
+
+function dodge(
+  mind: Mind,
+  action: Extract<Action, { type: "dodge" }>,
+): Commands {
+  const { params } = mind.state;
+  const guarded = action.toward ?? action.away ?? action.moves;
+  if (guarded !== undefined && params.gambits.dashMoves === 0) return null;
+  if (action.toward !== undefined) return dashAlong(mind, action.toward, true);
+  if (action.away !== undefined) return dashAlong(mind, action.away, false);
+  const dashOnly = action.dashOnly === true;
   const danger = dangerCells(mind);
   const from = mind.self.cell;
   if (!danger.has(from)) return null;
@@ -476,7 +525,7 @@ export function actionCommands(
     case "keepDistance":
       return keepDistance(mind, action.target);
     case "dodge":
-      return dodge(mind, action.dashOnly === true);
+      return dodge(mind, action);
     case "charge":
       return charge(mind, action.target);
     case "guard":

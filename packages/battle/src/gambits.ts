@@ -26,8 +26,19 @@ export type Action =
   | { type: "attack"; target: Target }
   | { type: "approach"; target: Target }
   | { type: "keepDistance"; target: Target }
-  /** The dash when it is ready, else a step; `dashOnly`: the dash or nothing. */
-  | { type: "dodge"; dashOnly?: boolean }
+  /**
+   * The dash when it is ready, else a step; `dashOnly`: the dash or nothing.
+   * With `toward` or `away` (one of them) it is the dash as a move of the
+   * attack (R F8a): it closes on, or opens space from, the target, or nothing.
+   */
+  | {
+      type: "dodge";
+      dashOnly?: boolean;
+      toward?: Target;
+      away?: Target;
+      /** An AI move of the F8a: passed over while `gambits.dashMoves` is 0. */
+      moves?: boolean;
+    }
   /** The kits' own (kits spec D15): possible only when their kit is ready. */
   | { type: "charge"; target: Target }
   | { type: "guard" }
@@ -106,11 +117,23 @@ function copyAction(a: unknown): Action | null {
       const target = copyTarget(a.target);
       return target === null ? null : { type: a.type, target };
     }
-    case "dodge":
-      if (a.dashOnly === undefined || a.dashOnly === false) {
-        return { type: a.type };
+    case "dodge": {
+      if (a.dashOnly !== undefined && typeof a.dashOnly !== "boolean") {
+        return null;
       }
-      return a.dashOnly === true ? { type: a.type, dashOnly: true } : null;
+      if (a.toward !== undefined && a.away !== undefined) return null;
+      if (a.moves !== undefined && typeof a.moves !== "boolean") return null;
+      const out: Action = { type: "dodge" };
+      if (a.dashOnly === true) out.dashOnly = true;
+      if (a.moves === true) out.moves = true;
+      for (const way of ["toward", "away"] as const) {
+        if (a[way] === undefined) continue;
+        const target = copyTarget(a[way]);
+        if (target === null) return null;
+        out[way] = target;
+      }
+      return out;
+    }
     case "guard":
     case "parry":
     case "riposte":

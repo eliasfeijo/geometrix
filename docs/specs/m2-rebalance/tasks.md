@@ -702,14 +702,63 @@ grows by a phase about the size of K's F4. F8b is the original F8.
 
 ### F8a — The battle follow-ups of K1
 
-- [ ] **The dodge as an attacking move** (K1 change 1): the gambits dash into a charge, a lance or a fan, and to close
-      or open space; target: every DNA dodges in at least half of its battles (K1 measured ■ 7–9%)
-- [ ] **The square catches the circle** (K1 change 3): a dash into a charge shall catch a fleeing circle (e.g. a faster
-      charge, `kits.strike.chargeSpeedPermille` or `chargeMaxMs`); K1 measured ■ × ● at 4% with the kits on
-- [ ] **The `frontline` preset's dodge rule** (K1 record; not done in K's F6)
-- [ ] The one-sided matchups K1 sent to R's balance (■ over ▲, ● over ▲, ● over ■), read again with K+'s triangle
-- [ ] `BATTLE_VERSION` if a log gives another result; `geo battle verify`; the kits-off fixture unchanged
-- [ ] `battle sweep` and `junction matrix` (`--kits on,off`), with the dodge uses per DNA
+- [x] **The dodge as an attacking move** (K1 change 1): the gambits dash to close or open space; target: every DNA
+      dodges in at least half of its battles (K1 measured ■ 7–9%). The lance no longer exists (K+ F6), so "a charge, a
+      lance or a fan" became the dash toward a target (the ■'s, before its charge or walk) and away from one (the ▲'s);
+      the owner chose this reading (2026-12-01)
+- [x] **The square catches the circle** (K1 change 3): already met by K+ F5's straight charge: ■ × ● measured 96–100%
+      on the AI before and after F8a, so nothing was added (`chargeSpeedPermille` and `chargeMaxMs` untouched)
+- [x] **The `frontline` preset's dodge rule** (K1 record; not done in K's F6)
+- [x] The one-sided matchups K1 sent to R's balance (■ over ▲, ● over ▲, ● over ■), read again with K+'s triangle
+- [x] `BATTLE_VERSION` if a log gives another result; `geo battle verify`; the kits-off fixture unchanged
+- [x] `battle sweep` and `junction matrix` (`--kits on,off`), with the dodge uses per DNA
+
+**F8a record (2026-12-01, Sonnet lane).** `npm run check:fast` green per task, `geo battle verify` deterministic, the
+kits-off and "K+ off" fixtures unchanged. `BATTLE_VERSION` 14 (the params gained `gambits.dashMoves`); the battle's
+fixed hash, the lab fixture's version and final hash and the junction's 6 h world hash were re-pinned (params text
+only: the same commands give the same results with the switch at 0).
+
+- **What was added** (`packages/battle`): the `dodge` action gained `toward` and `away` (a target; the dash nearer to or
+  farther from it, only with the dash ready; `toward` only from beyond the dash's reach plus one, so it never
+  overshoots) and `moves` (a rule the AI-moves switch gates). `params.gambits.dashMoves` (0 or 1, **1** in
+  `params/battle.json`, 0 in the test params) turns on `toward`, `away` and `moves`; at 0 those rules pass, which keeps
+  the kits-off and "K+ off" fixtures exact. `maxRules` 8 → **10** (battle params and test params; the skirmisher has 9
+  rules). Presets: `frontline` gained a dash-only dodge out of a shot or a wind-up (after its charge) and `dodge toward
+  the nearest` (before its attack); `skirmisher` gained `dodge away from a square within 1` (after its shadow step).
+  The lab's labels name the new dodges; its editor cannot set them (a checkbox edit of a dodge rule drops them).
+- **Dodge in battles of over 10 s** (sweep, 10,400 battles, every kit forced on): ■ **92%** (was 10%), ▲ **66%** (was
+  15%), ● **68%** (was 69%): the target (half of the battles for every DNA) is met; per creep per battle ■ 4.2, ▲ 0.8,
+  ● 1.6.
+- **A rule that failed, and was dropped:** a marksman rule "dash away from an enemy within 2" took ● dodges to 83% but
+  **took ■ × ● from 94–98% back to 41–52%** (the circle dashes out of the straight charge). The ● already met the
+  target, so the rule is not in the preset. With both of the ■'s new rules and no marksman rule, ■ × ● is 96–100%;
+  removing either one of the ■'s rules while the marksman's stayed left it at 37–65%.
+- **The one-sided matchups, read again** (1 × 1 AI × AI, three arenas, first side's wins, baseline before F8a · after):
+  ■ × ▲ **0–3% · 0–3%** (the ▲ beats the ■: K+'s Parry, Riposte and wind-ups reversed K1's "■ over ▲" 100%); ■ × ●
+  **94–98% · 96–100%** (K1's "● over ■" is reversed by the straight charge, as F5 measured); ▲ × ● **73–77% · 73–77%**
+  (K1's "● over ▲" is reversed too, the melee ▲ with the backstab and the Parry wins about three battles in four). The
+  cycle K1 saw (■ > ▲ > ● > ■) no longer exists: ▲ beats both, ■ beats ●. Whether the ▲ is too strong is the owner's
+  call in play (AD3: "left open for P"); no number was moved. Kits off, for reference: ■ × ▲ 1/99, ■ × ● 0/100, ▲ × ●
+  6/94.
+- **Junction matrix** (3,600 battles): aggressor wins 50% (empty victim that fights) and 58% (full); fleeing, the victim
+  still escapes 99% (empty) and 90% (full) (before: 49%, 55%, 99%, 88%).
+- **Cost** (`battle sweep --kits on,off`, quiet machine): the 3 × 3 per 2,400 ticks **57.8 ms** with the params'
+  switches against 57.6 before (target 50, accepted for P); 45.0 ms kits off (44.5). The plain sweep's summary reads
+  50.0 ms against 53.1 on the baseline run (forced on); readings vary about ±2 ms: no growth beyond noise. The path
+  search was not touched.
+- **Frame size** not measured (the view did not change).
+- **A test timeout, not a cost:** with `dashMoves` 1, `harness.test.ts`'s easy 6 h bot world went from ~3.4 s to ~6 s
+  alone and timed out at 30 s inside the full suite (it passes alone). The world's battles end differently (19 battles
+  against 5 in a scratch run of the same seed), so more creeps live and the world steps more of them: emergent, not
+  the battle code (`geo sim` is unchanged). The two timeouts in that file are 60 s now.
+
+Interpretations in the code, to validate:
+1. `toward` dashes only from at least `kits.dodge.cells` + 2 cells (Manhattan) away; `away` has no distance limit, the
+   rule's condition says when.
+2. The dash picks, among the four directions whose landing is free, off the danger cells and off the exit ring, the one
+   that most reduces (increases) the Manhattan distance to the target and strictly improves it; ties are drawn.
+3. The ■'s reactive dodge is a dash only (no step), as the carrier's; a ■ with no dash walks on as before.
+4. Whether the extra dodge makes ■ and ▲ look too evasive in play is for P (not played).
 
 ### F8b — The world sweeps
 

@@ -180,6 +180,11 @@ const schema = {
     meleeBerthSteps: nonNegative,
     /** The nearest a straight charge starts from (arcane duelist R26). */
     chargeMinCells: positive,
+    /**
+     * 0 or 1: the AI's dash moves (R F8a): the presets' `toward` and `away`
+     * dodges and the square's dash out of a shot; off, those rules pass.
+     */
+    dashMoves: nonNegative,
   },
   limits: { maxSides: positive, maxPerSide: positive },
 } as const satisfies Schema;
