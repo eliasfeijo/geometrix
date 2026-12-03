@@ -195,25 +195,148 @@
   white-space: nowrap;
 }
 
-.room-controls dl {
+/* The controls card (plan 7.5): the column's, and large over the screen. */
+
+.howto h2 {
+  margin: 8px 0;
+}
+
+.howto h3 {
+  margin: 0 0 6px;
+}
+
+.howto-keys {
+  list-style: none;
   margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 6px 16px;
+}
+
+.howto-keys li {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.howto-caps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.howto-caps small {
+  color: var(--muted);
+}
+
+.howto kbd,
+.howto-done kbd,
+.room-card-column kbd {
+  display: inline-block;
+  min-width: 1.8em;
+  padding: 1px 6px;
+  border: 1px solid var(--muted);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text);
+  font: 600 0.9em/1.5 var(--font-game);
+  text-align: center;
+}
+
+.howto-dna {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.howto-own {
+  border: 2px solid var(--accent);
+  background: var(--panel-2);
+}
+
+.howto-moves {
+  margin: 0;
   display: grid;
   gap: 4px;
 }
 
-.room-keys div {
+.howto-moves div {
   display: grid;
-  grid-template-columns: 11em minmax(0, 1fr);
+  grid-template-columns: 12em minmax(0, 1fr);
   gap: 8px;
 }
 
-.room-controls dd {
+.howto-moves dt {
+  font-weight: 600;
+}
+
+.howto-moves dd {
   margin: 0;
+}
+
+.howto-others {
+  margin: 8px 0 0;
   color: var(--muted);
 }
 
-.room-dnas dt {
-  font-weight: 600;
+.howto-back {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  display: flex;
+  padding: 12px;
+}
+
+.howto-dim {
+  background: rgb(0 0 0 / 60%);
+}
+
+/* Over a battle: the header stays in reach. */
+.howto-pass {
+  top: 52px;
+  pointer-events: none;
+}
+
+.howto-large {
+  width: min(680px, 100%);
+  max-height: 100%;
+  margin: auto;
+  overflow-y: auto;
+  padding: 16px 20px;
+  font-size: 16px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 60%);
+  pointer-events: auto;
+}
+
+.howto-large h2 {
+  margin-top: 0;
+  font-size: 24px;
+}
+
+.howto-done {
+  display: block;
+  margin: 14px auto 0;
+  padding: 8px 20px;
+  font-size: 16px;
+}
+
+/* The column is narrow: one thing a line. */
+.room-card-column .howto-keys,
+.room-card-column .howto-moves div {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.room-card-column .howto-moves div {
+  gap: 0;
+}
+
+.room-card-column .howto-keys li {
+  grid-template-columns: 8.5em minmax(0, 1fr);
 }
 
 /* The admin's form (plan 7.3). */
@@ -357,17 +480,78 @@ input.room-changed {
   position: relative;
 }
 
-.room-stage-card {
+/* The result over the arena's last state (D40; plan 7.4). */
+
+.room-end {
   position: absolute;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
-  width: min(560px, 95%);
-  max-height: 42%;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
   overflow-y: auto;
-  background: color-mix(in srgb, var(--panel) 90%, transparent);
-  font-size: 12px;
-  pointer-events: auto;
+  transition: background 400ms;
+}
+
+.room-end-table {
+  justify-content: flex-start;
+  background: rgb(0 0 0 / 55%);
+}
+
+.room-verdict {
+  padding: 14px 40px;
+  border: 3px solid var(--muted);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  text-align: center;
+  animation: room-verdict-in 350ms ease-out;
+}
+
+.room-verdict h2 {
+  margin: 0;
+  font: 700 40px/1.2 var(--font-game);
+}
+
+.room-verdict p {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+
+.room-end-table .room-verdict {
+  padding: 6px 24px;
+  animation: room-verdict-up 350ms ease-out;
+}
+
+.room-end-table .room-verdict h2 {
+  font-size: 24px;
+}
+
+.room-end .battle-result {
+  max-width: 100%;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  animation: room-table-in 350ms ease-out;
+}
+
+@keyframes room-verdict-in {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes room-verdict-up {
+  from {
+    transform: translateY(35vh) scale(1.4);
+  }
+}
+
+@keyframes room-table-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 
 /* "Treinar" and the questionnaire (plan 7.5). */

@@ -1,10 +1,11 @@
 // The room's battle screen, and a training's (M2 combat mode spec U-4, D18,
 // D21, T-1; plan section 7.4): the world's arena, signs, keyboard, kit panel
-// and events on the room's frames, with the room's header, the countdown's
-// controls card, the pause's banner and the result table before everyone is
-// back in the room.
+// and events on the room's frames, with the room's header, the controls card
+// (over the countdown, on H, and while a training is paused, D42), the pause's
+// banner and, over the arena's last state, the verdict and then the result
+// table before everyone is back in the room (D40).
 
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   ArenaView,
   idleSecondsLeft,
@@ -17,6 +18,7 @@ import { DNA_GLYPHS, sideLetter } from "../battle/labels.ts";
 import { isFormField, useBattleKeys } from "../battle/use-battle-keys.ts";
 import { useNow } from "../battle/use-now.ts";
 import {
+  ANNOUNCE_MS,
   backSeconds,
   bannerText,
   battleTitle,
@@ -26,13 +28,14 @@ import {
   pauserName,
   resultTitle,
   ROOM_SIDES,
+  standingNames,
   trainingDnas,
   trainingTitle,
   whoText,
 } from "./battle-texts.ts";
 import { useRoom, useRoomView } from "./context.ts";
-import { ControlsCard } from "./controls-card.tsx";
-import { rttText } from "./format.ts";
+import { CardOverlay } from "./controls-card.tsx";
+import { placeOf, rttText } from "./format.ts";
 import { playedSeat, type RoomResultSeen, type RoomScreen } from "./store.ts";
 
 export function RoomBattleScreen({ screen }: { screen: RoomScreen }) {
@@ -62,7 +65,18 @@ export function RoomBattleScreen({ screen }: { screen: RoomScreen }) {
   const results = screen.training ? store.trainingResult : store.result;
   const seen = results.value;
   const result = !running && seen?.battle === screen.battle ? seen : null;
-  const card = useCard(key, counting);
+  // D42: a training's card is up while it is paused, and H pauses it; in a
+  // room battle H only shows and hides the card.
+  const card = useCard(key, counting, {
+    training: screen.training,
+    running,
+    paused: hold?.state === "paused",
+    pause: () => control.pause(),
+  });
+  const dna =
+    current.participants.find((p) => p.id === played)?.dna ??
+    placeOf(view.form, me.id)?.at.dna ??
+    null;
 
   const lines = useMemo(
     () => eventLines(screen.events, tps, ROOM_SIDES, played),
@@ -130,36 +144,28 @@ export function RoomBattleScreen({ screen }: { screen: RoomScreen }) {
               canResume={you !== undefined}
             />
           )}
-          {result !== null ? (
-            <Result result={result} training={screen.training} dnas={dnas} />
-          ) : (
-            <div class="battle-stage room-stage">
-              <ArenaView
-                arena={arena}
-                params={params}
-                previous={screen.previous}
-                current={current}
-                arrivedAt={screen.at}
-                glideMs={tickMs}
-                motion={store.motion.value}
-                stepGlides={stepGlides}
-                predictor={predictor}
-                effects={screen.effects}
-                dominated={played}
-                selected={null}
-                onSelect={() => {}}
-                sides={ROOM_SIDES}
-              />
-              {card && (
-                <div class="panel room-stage-card">
-                  <ControlsCard
-                    params={params}
-                    pauseCountdownMs={info.pauseCountdownMs}
-                  />
-                </div>
-              )}
-            </div>
-          )}
+          <div class="battle-stage room-stage">
+            <ArenaView
+              arena={arena}
+              params={params}
+              previous={screen.previous}
+              current={current}
+              arrivedAt={screen.at}
+              glideMs={tickMs}
+              motion={store.motion.value}
+              stepGlides={stepGlides}
+              predictor={predictor}
+              effects={screen.effects}
+              dominated={played}
+              selected={null}
+              onSelect={() => {}}
+              sides={ROOM_SIDES}
+              hideOutcome
+            />
+            {result !== null && (
+              <Result result={result} training={screen.training} dnas={dnas} />
+            )}
+          </div>
         </div>
         <aside class="battle-side">
           <InArena screen={screen} played={played} />
@@ -167,17 +173,43 @@ export function RoomBattleScreen({ screen }: { screen: RoomScreen }) {
           <EventsList lines={lines} />
         </aside>
       </div>
+      {card.shown && (
+        <CardOverlay
+          params={params}
+          pauseCountdownMs={info.pauseCountdownMs}
+          dna={dna}
+          dim={screen.training}
+          modal={false}
+          onClose={card.toggle}
+        />
+      )}
     </div>
   );
 }
 
 /**
- * Whether the controls card is over the arena: during the countdown, then as
- * H says (note 8).
+ * Whether the controls card is up, and H's toggle (D42): in a training, while
+ * it is paused, H pausing and resuming it; in a room battle, during the
+ * countdown, then as H says (plan 7.4, note 8).
  */
-function useCard(battle: string, counting: boolean): boolean {
+function useCard(
+  battle: string,
+  counting: boolean,
+  at: {
+    training: boolean;
+    running: boolean;
+    paused: boolean;
+    pause(): void;
+  },
+): { shown: boolean; toggle(): void } {
   const [chosen, setChosen] = useState<boolean | null>(null);
-  const shown = chosen ?? counting;
+  const shown = at.training ? at.running && at.paused : (chosen ?? counting);
+  const toggle = () => {
+    if (!at.training) setChosen(!shown);
+    else if (at.running) at.pause();
+  };
+  const live = useRef(toggle);
+  live.current = toggle;
   // The countdown's end, and another battle, forget what H chose.
   useEffect(() => setChosen(null), [battle, counting]);
   useEffect(() => {
@@ -185,12 +217,12 @@ function useCard(battle: string, counting: boolean): boolean {
       if (e.code !== "KeyH" || e.repeat || isFormField(e.target)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
-      setChosen(!shown);
+      live.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [shown]);
-  return shown;
+  }, []);
+  return { shown, toggle };
 }
 
 /** A button that leaves the keyboard to the battle: Space stays the attack. */
@@ -282,7 +314,11 @@ function InArena({
   );
 }
 
-/** The result table, in place of the arena (notes 10 and 11). */
+/**
+ * The result over the arena's last state (D40; plan 7.4, notes 10 and 11):
+ * first the verdict alone in the middle, then it moves up and the table comes
+ * over the dimmed arena.
+ */
 function Result({
   result,
   training,
@@ -294,61 +330,80 @@ function Result({
 }) {
   const { control } = useRoom();
   const { info } = useRoomView()!;
-  const now = useNow(!training);
+  const [announced, setAnnounced] = useState(false);
+  useEffect(() => {
+    setAnnounced(false);
+    const left = result.at + ANNOUNCE_MS - performance.now();
+    const timer = window.setTimeout(() => setAnnounced(true), left);
+    return () => window.clearTimeout(timer);
+  }, [result.at]);
+  const now = useNow(announced && !training);
   const { summary } = result;
+  const standing = standingNames(summary);
+  const color =
+    summary.winnerSide === null ? undefined : sideColor(summary.winnerSide);
   return (
-    <section class="battle-panel battle-result">
-      <h2>{resultTitle(summary)}</h2>
-      <div class="battle-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>participante</th>
-              <th>jogador</th>
-              <th>desfecho</th>
-              <th>HP</th>
-              <th>dano dado</th>
-              <th>recebido</th>
-              <th>kills</th>
-            </tr>
-          </thead>
-          <tbody>
-            {summary.participants.map((p) => (
-              <tr key={p.participant}>
-                <td style={{ color: sideColor(p.side) }}>
-                  {DNA_GLYPHS[p.dna]} {p.name} ({sideLetter(p.side)})
-                </td>
-                <td>{p.player === null ? "IA" : p.name}</td>
-                <td>{outcomeText(p.outcome)}</td>
-                <td class="battle-num">
-                  {p.hp}/{p.maxHp}
-                </td>
-                <td class="battle-num">{p.dealt}</td>
-                <td class="battle-num">{p.taken}</td>
-                <td class="battle-num">{p.kills}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div class={announced ? "room-end room-end-table" : "room-end"}>
+      <div class="room-verdict" role="status" style={{ borderColor: color }}>
+        <h2 style={{ color }}>{resultTitle(summary)}</h2>
+        {standing !== null && <p>{standing}</p>}
       </div>
-      {training ? (
-        <p class="room-buttons">
-          {dnas !== null && (
-            <Button
-              onClick={() => void control.send({ type: "train", ...dnas })}
-            >
-              De novo
-            </Button>
+      {announced && (
+        <section class="battle-panel battle-result">
+          <div class="battle-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>participante</th>
+                  <th>jogador</th>
+                  <th>desfecho</th>
+                  <th>HP</th>
+                  <th>dano dado</th>
+                  <th>recebido</th>
+                  <th>kills</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.participants.map((p) => (
+                  <tr key={p.participant}>
+                    <td style={{ color: sideColor(p.side) }}>
+                      {DNA_GLYPHS[p.dna]} {p.name} ({sideLetter(p.side)})
+                    </td>
+                    <td>{p.player === null ? "IA" : p.name}</td>
+                    <td>{outcomeText(p.outcome)}</td>
+                    <td class="battle-num">
+                      {p.hp}/{p.maxHp}
+                    </td>
+                    <td class="battle-num">{p.dealt}</td>
+                    <td class="battle-num">{p.taken}</td>
+                    <td class="battle-num">{p.kills}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {training ? (
+            <p class="room-buttons">
+              {dnas !== null && (
+                <Button
+                  onClick={() => void control.send({ type: "train", ...dnas })}
+                >
+                  De novo
+                </Button>
+              )}
+              <Button
+                onClick={() => void control.send({ type: "stopTraining" })}
+              >
+                Voltar à sala
+              </Button>
+            </p>
+          ) : (
+            <p class="battle-hint">
+              De volta à sala em {backSeconds(result.at, now, info.resultMs)} s
+            </p>
           )}
-          <Button onClick={() => void control.send({ type: "stopTraining" })}>
-            Voltar à sala
-          </Button>
-        </p>
-      ) : (
-        <p class="battle-hint">
-          De volta à sala em {backSeconds(result.at, now, info.resultMs)} s
-        </p>
+        </section>
       )}
-    </section>
+    </div>
   );
 }

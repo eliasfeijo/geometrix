@@ -239,6 +239,10 @@ async function roomTab(
   token: string,
 ): Promise<Page> {
   const page = await newPage();
+  // The controls card of a first visit would cover the room (card-seen.ts).
+  await page.addInitScript(() =>
+    window.localStorage.setItem("geometrix:controls-seen", "1"),
+  );
   await page.goto(`${server.base}/?room=${code}&slot=${slot}#token=${token}`);
   await page.getByText("Na sala").first().waitFor();
   return page;
@@ -287,6 +291,13 @@ async function combatRoom(
   if (scenes.has("room")) {
     await capture.shot(admin, "room-admin");
     await capture.shot(player, "room-player");
+    // A first visit: the large controls card over the room.
+    const dani = await join("Dani");
+    const first = await newPage();
+    await first.goto(`${server.base}/?room=${code}&slot=4#token=${dani}`);
+    await first.getByRole("dialog", { name: "Como jogar" }).waitFor();
+    await capture.shot(first, "room-card");
+    await first.close();
   }
   if (!scenes.has("room-battle")) return;
   await admin.getByRole("button", { name: "Iniciar batalha" }).click();
@@ -301,15 +312,25 @@ async function combatRoom(
     await capture.shot(admin, "room-battle");
     await capture.shot(watcher, "room-battle-watch");
   }
-  const ended = await waitUntil(
-    async () => (await admin.getByText(/De volta à sala/).count()) > 0,
+  const over = await waitUntil(
+    async () => (await admin.locator(".room-verdict").count()) > 0,
     180_000,
   );
-  if (ended) await capture.shot(admin, "room-result");
+  if (over) {
+    await sleep(600);
+    await capture.shot(admin, "room-verdict");
+    await admin.getByText(/De volta à sala/).waitFor();
+    await sleep(600);
+    await capture.shot(admin, "room-result");
+  }
   await watcher.getByRole("button", { name: "Treinar" }).click({
     timeout: 30_000,
   });
   await watcher.getByRole("button", { name: "Começar" }).click();
+  // It starts paused with the card; H resumes after the countdown.
+  await watcher.getByRole("dialog", { name: "Como jogar" }).waitFor();
+  await capture.shot(watcher, "room-training-card");
+  await watcher.keyboard.press("h");
   await sleep(4500);
   await capture.shot(watcher, "room-training");
   for (const page of [admin, player, watcher]) await page.close();

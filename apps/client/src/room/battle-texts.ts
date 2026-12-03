@@ -104,6 +104,17 @@ export function resultTitle(summary: BattleSummary): string {
     : "Empate";
 }
 
+/** How long the verdict stands alone over the arena before the table (D40). */
+export const ANNOUNCE_MS = 2000;
+
+/** "Lia · Rui de pé": the winning side's creeps still up, or null. */
+export function standingNames(summary: BattleSummary): string | null {
+  const up = summary.participants.filter(
+    (p) => p.side === summary.winnerSide && p.outcome === "won",
+  );
+  return up.length === 0 ? null : `${up.map((p) => p.name).join(" · ")} de pé`;
+}
+
 /** An outcome in the room's table: nobody flees, an idle end is a draw. */
 export function outcomeText(outcome: ParticipantSummary["outcome"]): string {
   return outcome === "escapedIdle" ? "empate" : OUTCOME_LABELS[outcome];

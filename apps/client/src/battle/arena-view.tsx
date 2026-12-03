@@ -116,6 +116,8 @@ type Props = {
   onSelect(id: number): void;
   /** The sides' colors and names; the lab's by default. */
   sides?: SideStyle;
+  /** The page says who won over the arena itself (the room's, D40). */
+  hideOutcome?: boolean;
 };
 
 function StaticArena({
@@ -960,7 +962,7 @@ export function ArenaView(props: Props) {
           {countdownSeconds(current, tps)}
         </text>
       )}
-      {current.ended !== null && (
+      {current.ended !== null && props.hideOutcome !== true && (
         // The outcome stays over the arena: the result table is below it.
         <text
           class="battle-banner"

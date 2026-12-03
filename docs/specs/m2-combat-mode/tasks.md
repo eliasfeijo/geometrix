@@ -489,9 +489,9 @@ From the V1 record and the spec's D37–D39. One short phase; its check folds in
       test showing no zone is fixed to a side (D37)
 - [ ] permessage-deflate on `/ws/room` (D38): the default soak:room again, recording bytes per socket and CPU per room
       with compression next to F6's readings; the world's `/ws` unchanged
-- [ ] The result: a transition that announces the winner, then the result drawn over the arena's last state instead
+- [x] The result: a transition that announces the winner, then the result drawn over the arena's last state instead
       of a plain table (V1 group A)
-- [ ] The controls card: large enough to read, inviting, in front of a newcomer with time to read it; **H** pauses
+- [x] The controls card: large enough to read, inviting, in front of a newcomer with time to read it; **H** pauses
       the training (V1 group B)
 - [x] "Passar admin para:" easy to find (V1 group D)
 - [x] Before coding the result and the card: their wireframes (plan §7 style) to the owner for an OK (D40–D43)
