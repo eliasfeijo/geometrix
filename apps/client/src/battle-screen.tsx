@@ -8,13 +8,12 @@
 
 import type { BattleParams, ViewParticipant } from "@geometrix/battle";
 import { isOwnCreep, type CreepView, type TeamView } from "@geometrix/sim";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useMemo } from "preact/hooks";
 import {
   canDropInBattle,
   creepOfParticipant,
   holdText,
   playedParticipant,
-  predictionPaused,
   realTime,
   worldSides,
   type BattleScreen as Screen,
@@ -25,26 +24,16 @@ import {
   idleWarning,
 } from "./battle/arena-view.tsx";
 import { eventLines, EventsList } from "./battle/events-list.tsx";
-import { KeyboardInput, keyCommands, type KeyLike } from "./battle/input.ts";
 import { KitPanel } from "./battle/kit-panel.tsx";
 import { DNA_GLYPHS } from "./battle/labels.ts";
-import { Predictor, StepGlides, stepTicks } from "./battle/motion.ts";
 import { ResultTable } from "./battle/result-table.tsx";
+import { useBattleKeys } from "./battle/use-battle-keys.ts";
+import { useNow } from "./battle/use-now.ts";
 import { ChroniclePanel } from "./chronicle/chronicle-panel.tsx";
 import { useGame } from "./context.ts";
 import { teamName } from "./format.ts";
 import { teamColor } from "./map/colors.ts";
 import type { Hold } from "./store.ts";
-
-/**
- * Where the keys stay with the page's own controls: a text or number field,
- * a select, a text area. Anywhere else the battle has the keyboard.
- */
-function isFormField(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  return target.closest("input, select, textarea") !== null;
-}
 
 export function BattleScreen() {
   const { store, viewer, send, battles } = useGame();
@@ -54,155 +43,18 @@ export function BattleScreen() {
   const played =
     screen === null ? null : playedParticipant(screen, mine?.id ?? null);
 
-  const input = useRef(new KeyboardInput());
-  const stepGlides = useRef(new StepGlides());
-  const predictor = useRef(new Predictor());
-  const live = useRef({ played, screen });
-  live.current = { played, screen };
-
-  // Another movement drawing starts its own glides (D19).
-  const motion = store.motion.value;
-  useEffect(() => {
-    stepGlides.current.reset();
-    predictor.current.reset();
-  }, [motion]);
-
-  // A held battle stands still (R spec D6, D28): nothing to predict. The
-  // pausing countdown still runs, so only the held states reset it.
-  const heldNow =
-    screen === null ? undefined : store.holds.value.get(screen.battleId);
-  useEffect(() => {
-    if (predictionPaused(heldNow)) predictor.current.reset();
-  }, [heldNow]);
-
-  // A new battle on the screen starts from nothing held.
-  useEffect(() => {
-    input.current = new KeyboardInput();
-    stepGlides.current.reset();
-    predictor.current.reset();
-  }, [shown]);
-
-  const tickMs =
-    screen === null ? 50 : 1000 / screen.params.tick.ticksPerSecond;
-  const stepMsOf = (p: ViewParticipant) =>
-    screen === null ? tickMs : stepTicks(screen.params, p) * tickMs;
-
-  // Each frame feeds the motion options (the lab does the same).
-  useEffect(() => {
-    if (screen === null) return;
-    const { current, at, arena } = screen;
-    stepGlides.current.frame(arena.width, current, at, stepMsOf);
-    const you = current.participants.find((p) => p.id === played);
-    if (store.motion.value === "predict" && you !== undefined) {
-      const lead = Math.ceil(
-        ((battles?.rttMs ?? 0) + 2 * tickMs) / stepMsOf(you),
-      );
-      predictor.current.frame(
-        arena.width,
-        current,
-        you.id,
-        at,
-        stepMsOf(you),
-        lead,
-      );
-    }
-  }, [screen?.at]);
-
-  // Whoever plays starts still (D12): what is held goes again when the
-  // participant comes to this player, and again once it is under human
-  // control, since inputs on the world clock are dropped (F4).
-  const controller =
-    screen?.current.participants.find((p) => p.id === played)?.controller ??
-    null;
-  useEffect(() => {
-    if (played === null) {
-      predictor.current.reset();
-      return;
-    }
-    for (const command of input.current.retarget(played)) {
-      battles?.input(command);
-    }
-  }, [played, controller]);
-
-  const onKey = (event: KeyboardEvent, down: boolean) => {
-    if (isFormField(event.target)) return;
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (down && event.code === "Escape") {
-      event.preventDefault();
-      if (!event.repeat) battles?.close();
-      return;
-    }
-    const { played: id } = live.current;
-    const key: KeyLike = event;
-    // P pauses and resumes, for who plays a participant (R spec D28, BP-3).
-    if (down && event.code === "KeyP") {
-      event.preventDefault();
-      if (!event.repeat && live.current.played !== null) battles?.pause();
-      return;
-    }
-    const result = down
-      ? input.current.down(key, id)
-      : input.current.up(key, id);
-    // Tab, 0 and R are the lab's: nothing to do in the world. The double
-    // tap's dodge is a battle input too (kits spec U-1, U-4).
-    if (result.handled) event.preventDefault();
-    for (const command of keyCommands(result)) battles?.input(command);
-    holdPrediction();
-  };
-
-  /** The predict option follows the direction held (D19). */
-  const holdPrediction = () => {
-    const { played: id, screen: s } = live.current;
-    const you = s?.current.participants.find((p) => p.id === id);
-    // A held battle stands still: nothing to predict.
-    const held = shown === null ? undefined : store.holds.value.get(shown);
-    if (
-      store.motion.value !== "predict" ||
-      you === undefined ||
-      s === null ||
-      (held !== undefined && held.state !== "pausing")
-    ) {
-      predictor.current.reset();
-      return;
-    }
-    predictor.current.hold(
-      input.current.moving,
-      performance.now(),
-      s.arena.width,
-      you.cell,
-      (battles?.rttMs ?? 0) + 2 * tickMs,
-    );
-  };
-
-  const keyHandler = useRef(onKey);
-  keyHandler.current = onKey;
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => keyHandler.current(e, true);
-    const up = (e: KeyboardEvent) => keyHandler.current(e, false);
-    const blur = () => {
-      const { played: id, screen: s } = live.current;
-      for (const c of input.current.releaseAll(id)) battles?.input(c);
-      // Losing the keyboard also lets go of the predict option (the lab's
-      // blur does the same): the creep must not run on without its keys.
-      const tick = s === null ? 50 : 1000 / s.params.tick.ticksPerSecond;
-      predictor.current.hold(
-        null,
-        performance.now(),
-        0,
-        -1,
-        (battles?.rttMs ?? 0) + 2 * tick,
-      );
-    };
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    window.addEventListener("blur", blur);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-      window.removeEventListener("blur", blur);
-      blur();
-    };
-  }, []);
+  const { stepGlides, predictor, tickMs } = useBattleKeys({
+    battle: shown,
+    screen,
+    played,
+    motion: () => store.motion.value,
+    held: () =>
+      screen === null ? undefined : store.holds.value.get(screen.battleId),
+    rttMs: () => battles?.rttMs ?? 0,
+    send: (command) => battles?.input(command),
+    pause: () => battles?.pause(),
+    escape: () => battles?.close(),
+  });
 
   const sides = useMemo(
     () => (screen === null ? null : worldSides(screen.roster)),
@@ -304,8 +156,8 @@ export function BattleScreen() {
             arrivedAt={screen.at}
             glideMs={tickMs}
             motion={store.motion.value}
-            stepGlides={stepGlides.current}
-            predictor={predictor.current}
+            stepGlides={stepGlides}
+            predictor={predictor}
             effects={screen.effects}
             dominated={played}
             selected={null}
@@ -367,17 +219,6 @@ function HoldBanner({ hold }: { hold: Hold }) {
       {holdText(hold, now)}
     </p>
   );
-}
-
-/** performance.now(), again every 200 ms while `ticking`. */
-export function useNow(ticking: boolean): number {
-  const [, setCount] = useState(0);
-  useEffect(() => {
-    if (!ticking) return;
-    const timer = window.setInterval(() => setCount((n) => n + 1), 200);
-    return () => window.clearInterval(timer);
-  }, [ticking]);
-  return performance.now();
 }
 
 /**

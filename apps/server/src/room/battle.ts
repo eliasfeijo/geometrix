@@ -220,7 +220,7 @@ export class RoomBattle implements RealtimeTicking {
     if (id === null || findParticipant(this.state, id) === undefined) {
       return "notControlling";
     }
-    return this.pause.request();
+    return this.pause.request(player);
   }
 
   /** A player's socket is back: they take their participant again (D22). */
@@ -276,6 +276,7 @@ export class RoomBattle implements RealtimeTicking {
       battle: this.id,
       state: this.pause.state,
       remainingMs: this.pause.remainingMs,
+      by: this.pause.by,
     };
   }
 

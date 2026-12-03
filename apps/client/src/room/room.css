@@ -1,0 +1,391 @@
+/* The combat mode's room (M2 combat mode plan section 7): the entry. */
+
+.combat-mode p {
+  margin: 0 0 8px;
+}
+
+.combat-mode p:last-child {
+  margin: 0;
+}
+
+.room-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.room-entry-head h1 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.room-entry p {
+  margin: 8px 0 0;
+}
+
+.room-loading {
+  padding: 16px;
+}
+
+/* The room screen (plan 7.2). */
+
+.room {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.room-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 12px;
+  padding: 12px;
+}
+
+.room-main,
+.room-side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.room-card-column {
+  flex: 1;
+  min-height: 160px;
+  overflow-y: auto;
+}
+
+@media (max-width: 860px) {
+  .room {
+    height: auto;
+  }
+
+  .room-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.room-next-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-next-head h2 span {
+  font-weight: 400;
+}
+
+.room-state {
+  color: #ffd166;
+}
+
+.room-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.room-side ul,
+.room-players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.room-side li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.room-own-place {
+  font-weight: 600;
+}
+
+.room-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.room-actions p {
+  margin: 8px 0 0;
+}
+
+.room-players li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto 62px;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.room-star {
+  color: #ffd166;
+}
+
+.room-player {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-rtt {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rtt-good {
+  color: var(--ok);
+}
+
+.rtt-fair {
+  color: #ffd166;
+}
+
+.rtt-bad {
+  color: var(--danger);
+}
+
+.room-score {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.room-score th,
+.room-score td {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.room-score th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.room-score .battle-num {
+  text-align: right;
+}
+
+.room-own {
+  background: var(--panel-2);
+}
+
+.room-last p {
+  margin: 4px 0 0;
+}
+
+.room-controls dl {
+  margin: 0 0 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.room-keys div {
+  display: grid;
+  grid-template-columns: 11em minmax(0, 1fr);
+  gap: 8px;
+}
+
+.room-controls dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.room-dnas dt {
+  font-weight: 600;
+}
+
+/* The admin's form (plan 7.3). */
+
+.room-form {
+  display: grid;
+  gap: 10px;
+}
+
+.room-form p {
+  margin: 0;
+}
+
+.room-form .room-buttons {
+  align-items: center;
+}
+
+.room-label {
+  min-width: 4.5em;
+  color: var(--muted);
+}
+
+.room-form .room-sides {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.room-side-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.room-side .room-place {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.room-place-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.room-place-who {
+  padding-left: 14px;
+}
+
+.room-side > button {
+  margin-top: 6px;
+}
+
+.room-reason {
+  color: #ffd166;
+}
+
+.room-admin-commands {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+/* The rules panel (plan 7.3, notes 6 and 7). */
+
+.room-rules {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.room-rules h3 {
+  margin: 6px 0 0;
+}
+
+.room-rules p {
+  margin: 0;
+}
+
+.room-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-changed {
+  color: #ffd166;
+}
+
+select.room-changed,
+input.room-changed {
+  border-color: #ffd166;
+}
+
+/* Dialogs (plan 7.5). */
+
+.room-modal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 60%);
+}
+
+.room-modal {
+  width: min(640px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.room-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+/* The room's battle screen (plan 7.4): the world's, over the whole page. */
+
+.room-battle {
+  position: relative;
+  height: 100%;
+}
+
+.room-battle .battle-screen {
+  --battle-chrome: 150px;
+}
+
+.room-battle .battle-result p {
+  margin: 8px 0 0;
+}
+
+.room-battle .battle-side h3 {
+  margin: 6px 0 4px;
+}
+
+.room-stage {
+  position: relative;
+}
+
+.room-stage-card {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: min(560px, 95%);
+  max-height: 42%;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  font-size: 12px;
+  pointer-events: auto;
+}
+
+/* "Treinar" and the questionnaire (plan 7.5). */
+
+.room-gap {
+  width: 12px;
+}
+
+.room-dialog {
+  display: grid;
+  gap: 10px;
+}
+
+.room-dialog p {
+  margin: 0;
+}
+
+.room-question {
+  display: grid;
+  gap: 4px;
+}
+
+.room-question textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 6px;
+  resize: vertical;
+}

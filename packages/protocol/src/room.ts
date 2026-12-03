@@ -92,6 +92,8 @@ export type RoomView = {
   params: BattleParams;
   score: ScoreRow[];
   phase: RoomPhase;
+  /** The room's scored battles so far (plan section 7.2's score). */
+  battles: number;
   /** The running (or just ended) battle's number. */
   battle: number | null;
   /** The players training, in id order. */
@@ -259,6 +261,8 @@ export type RoomWelcomeMessage = {
   defaultParams: BattleParams;
   /** The result table's time before everyone is back (D23). */
   resultMs: number;
+  /** The pause's countdown, both ways (room params `pause.countdownMs`). */
+  pauseCountdownMs: number;
   room: RoomView;
 };
 
@@ -308,6 +312,8 @@ export type RoomHoldMessage = {
   battle: number;
   state: RoomPauseState | null;
   remainingMs: number | null;
+  /** The player who paused it; null with state null. */
+  by: number | null;
 };
 
 /**

@@ -6,47 +6,24 @@
 // by itself: when the creep this player dominates enters a battle, or when it
 // dominates a creep already in one.
 
-import type {
-  Arena,
-  BattleEvent,
-  BattleParams,
-  BattleView,
-  ViewParticipant,
-} from "@geometrix/battle";
+import type { BattleView, ViewParticipant } from "@geometrix/battle";
 import type {
   BattleFrameMessage,
   BattleOpenMessage,
   BattleRoster,
 } from "@geometrix/protocol";
-import { applyBattleDelta } from "@geometrix/protocol/stream";
 import { isOwnCreep, sideTeam, type TeamView } from "@geometrix/sim";
 import type { SideStyle } from "./battle/arena-view.tsx";
-import { effectsOf, liveEffects, type Effect } from "./battle/effects.ts";
+import { framed, openedFrames, type FramedScreen } from "./battle/frames.ts";
 import { teamName } from "./format.ts";
 import { teamColor } from "./map/colors.ts";
 import type { Hold } from "./store.ts";
 
-export type EndedEvent = Extract<BattleEvent, { type: "ended" }>;
+export { MAX_BATTLE_EVENTS, type EndedEvent } from "./battle/frames.ts";
 
-/** The screen keeps the last events of a battle. */
-export const MAX_BATTLE_EVENTS = 400;
-
-export type BattleScreen = {
+export type BattleScreen = FramedScreen & {
   battleId: number;
-  arena: Arena;
-  params: BattleParams;
   roster: BattleRoster;
-  /** The view before `current`, or null right after the opening. */
-  previous: BattleView | null;
-  current: BattleView;
-  /** When `current` arrived (performance.now(), ms). */
-  at: number;
-  /** The battle's events since the screen opened, oldest first. */
-  events: BattleEvent[];
-  /** The signals of the attack still on the screen. */
-  effects: Effect[];
-  /** The battle's end, once its last frame came. */
-  ended: EndedEvent | null;
 };
 
 /** The screen a battleOpen starts. */
@@ -55,16 +32,9 @@ export function openedScreen(
   now: number,
 ): BattleScreen {
   return {
+    ...openedFrames(message, now),
     battleId: message.battleId,
-    arena: message.arena,
-    params: message.params,
     roster: message.roster,
-    previous: null,
-    current: message.view,
-    at: now,
-    events: [],
-    effects: [],
-    ended: null,
   };
 }
 
@@ -74,27 +44,9 @@ export function framedScreen(
   message: BattleFrameMessage,
   now: number,
 ): BattleScreen {
-  const current = applyBattleDelta(screen.current, message.delta);
-  const cells = new Map(screen.current.participants.map((p) => [p.id, p.cell]));
-  const signals = effectsOf(message.events, now, screen.params, cells);
-  const ended =
-    message.events.find((e): e is EndedEvent => e.type === "ended") ??
-    screen.ended;
   return {
-    ...screen,
+    ...framed(screen, message, now),
     roster: message.roster ?? screen.roster,
-    previous: screen.current,
-    current,
-    at: now,
-    events:
-      message.events.length === 0
-        ? screen.events
-        : [...screen.events, ...message.events].slice(-MAX_BATTLE_EVENTS),
-    effects:
-      signals.length === 0
-        ? screen.effects
-        : [...liveEffects(screen.effects, now), ...signals],
-    ended,
   };
 }
 
@@ -197,14 +149,6 @@ export function entrarCreep(
   if (own.some((c) => c.dominatedBy === playerId)) return null;
   const free = own.filter((c) => c.dominatedBy === null);
   return free.length === 0 ? null : Math.min(...free.map((c) => c.id));
-}
-
-/**
- * Whether a battle's hold stops the predict motion too (R spec D6, D28):
- * the pausing countdown still runs, so it does not.
- */
-export function predictionPaused(hold: Hold | undefined): boolean {
-  return hold !== undefined && hold.state !== "pausing";
 }
 
 /** A hold as its countdown reads (R spec D6, D28); `now` in the hold's ms. */

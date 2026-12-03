@@ -4,7 +4,7 @@
 
 import { sideTeam } from "@geometrix/sim";
 import { entrarCreep, holdText } from "./battle-session.ts";
-import { useNow } from "./battle-screen.tsx";
+import { useNow } from "./battle/use-now.ts";
 import { useGame } from "./context.ts";
 import { teamName } from "./format.ts";
 

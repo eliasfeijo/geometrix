@@ -92,7 +92,7 @@ export function eventText(
         : `um jogador domina ${who(event.participant)}`;
     case "ended":
       return event.winnerSide === null
-        ? "fim: ninguém vence"
+        ? (sides.noWinner ?? "fim: ninguém vence")
         : `fim: ${sides.wins(event.winnerSide)}`;
   }
 }

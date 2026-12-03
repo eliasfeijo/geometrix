@@ -1,14 +1,18 @@
-// Three screens: the lobby (list, create and join worlds), the game and the
-// replay. The URL says which (?world=3, plus ?slot=2 for another player in the
-// same browser; ?replay=3 for a server world's replay). A replay file opened
-// from the lobby lives only in memory. `npm run dev:multi` hands each tab its
-// session in the fragment (#token=…).
+// The screens: the lobby (list, create and join worlds, the combat mode's
+// entry), the game, the replay and the combat mode's room. The URL says which
+// (?world=3, ?room=<code>, plus ?slot=2 for another player in the same
+// browser; ?replay=3 for a server world's replay). A replay file opened from
+// the lobby lives only in memory. `npm run dev:multi` hands each tab its
+// session in the fragment (#token=…), and a room's link may carry a token
+// there too.
 
 import { useEffect, useState } from "preact/hooks";
 import { Game } from "./game.tsx";
 import { Lobby } from "./lobby.tsx";
 import { keepNetPanel } from "./net-panel.tsx";
 import { LazyReplayScreen, type ReplaySource } from "./replay/lazy.tsx";
+import { adoptRoomToken, locationForRoom, roomOf } from "./room/location.ts";
+import { RoomRoute } from "./room/room-route.tsx";
 import {
   clearSession,
   loadSession,
@@ -19,11 +23,18 @@ import {
   sessionFromHash,
 } from "./session.ts";
 
-type Where = ReturnType<typeof parseLocation> & { replay: number | null };
+type Where = ReturnType<typeof parseLocation> & {
+  replay: number | null;
+  room: string | null;
+};
 
 function here(): Where {
   const search = window.location.search;
-  return { ...parseLocation(search), replay: replayWorldOf(search) };
+  return {
+    ...parseLocation(search),
+    replay: replayWorldOf(search),
+    room: roomOf(search),
+  };
 }
 
 /** Stores a session handed over in the fragment and clears it from the URL. */
@@ -31,9 +42,14 @@ function adoptSessionFromHash(): void {
   const { hash, search, pathname } = window.location;
   if (hash === "") return;
   const where = parseLocation(search);
-  const session = sessionFromHash(hash, where.worldId);
-  if (session === null) return;
-  saveSession(window.localStorage, where.slot, session);
+  const room = roomOf(search);
+  if (room !== null) {
+    if (!adoptRoomToken(window.localStorage, where.slot, room, hash)) return;
+  } else {
+    const session = sessionFromHash(hash, where.worldId);
+    if (session === null) return;
+    saveSession(window.localStorage, where.slot, session);
+  }
   window.history.replaceState(null, "", pathname + search);
 }
 
@@ -71,6 +87,16 @@ export function App() {
     go(null);
   };
 
+  if (where.room !== null) {
+    return (
+      <RoomRoute
+        key={where.room}
+        code={where.room}
+        slot={where.slot}
+        onLeave={() => go(null)}
+      />
+    );
+  }
   if (file !== null) {
     return <LazyReplayScreen key="file" source={file} onLeave={leaveReplay} />;
   }
@@ -114,6 +140,7 @@ export function App() {
         go(worldId);
       }}
       onWatch={watch}
+      onRoom={(code) => navigate(locationForRoom(code, where.slot))}
       onReplayFile={(file) => {
         setMessage(null);
         setFile({ kind: "file", file });

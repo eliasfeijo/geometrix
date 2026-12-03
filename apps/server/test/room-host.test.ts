@@ -125,6 +125,7 @@ describe("a room battle (B-1, B-4, B-5, V-7, D23)", () => {
       { player: 2, battles: 1, wins: 0, kills: 0, deaths: 1 },
     ]);
     expect(host.model.battles).toBe(1);
+    expect(host.view().battles).toBe(1);
     timers.advance(resultMs - 1);
     expect(host.phase).toBe("result");
     timers.advance(1);
@@ -151,6 +152,7 @@ describe("a room battle (B-1, B-4, B-5, V-7, D23)", () => {
     expect(finished).toEqual([]);
     expect(host.model.score).toEqual([]);
     expect(host.model.battles).toBe(0);
+    expect(host.view().battles).toBe(0);
     host.command(1, { type: "start" });
     expect(opened[1]!.battle.id).toBe(1);
   });

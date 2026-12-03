@@ -309,20 +309,60 @@ alike; `App.roomProblems` lists what reopening changed or skipped; the soak's cl
 
 ## F5 — Client: the room and its battle
 
-- [ ] `app.tsx` and the lobby's "Modo combate" box: create a room, `?room=<code>` asking for a name once (U-1; P14;
+- [x] `app.tsx` and the lobby's "Modo combate" box: create a room, `?room=<code>` asking for a name once (U-1; P14;
       plan §7.1)
-- [ ] `room/connection.ts` and `room/store.ts`: the socket, reconnection with the token, the pong, the signals
-- [ ] The room screen: code and link, players and spectators with RTT and the admin's mark, places with their players
+- [x] `room/connection.ts` and `room/store.ts`: the socket, reconnection with the token, the pong, the signals
+- [x] The room screen: code and link, players and spectators with RTT and the admin's mark, places with their players
       and DNA pickers, "Jogar"/"Assistir", the score, the controls card (U-2, D25; plan §7.2, §7.5)
-- [ ] The admin's form: format shortcuts, sides and places, bots' DNA, preset and reaction, locks, the arena filtered
+- [x] The admin's form: format shortcuts, sides and places, bots' DNA, preset and reaction, locks, the arena filtered
       by fit, seat and free; start, stop, clear the score, pass the role (U-3, D13; plan §7.3)
-- [ ] The rules panel: kit switches, wind-ups, countdown, inactivity timeout, reaction per difficulty, import and
+- [x] The rules panel: kit switches, wind-ups, countdown, inactivity timeout, reaction per difficulty, import and
       export a params file (D20; plan §7.3)
-- [ ] `battle/use-battle-keys.ts` extracted from `battle-screen.tsx`; the world's battle screen unchanged, its tests
+- [x] `battle/use-battle-keys.ts` extracted from `battle-screen.tsx`; the world's battle screen unchanged, its tests
       green (P15)
-- [ ] The room's battle screen: arena, kit signs, countdown, idle clock, result table, names and colors, one's RTT,
+- [x] The room's battle screen: arena, kit signs, countdown, idle clock, result table, names and colors, one's RTT,
       the hold banner, the card on `H` and during the countdown; the result time then the room (U-4; plan §7.4)
-- [ ] "Treinar" with its two DNA pickers, restart and leave; the questionnaire form (T-1, D28; plan §7.4, §7.5)
+- [x] "Treinar" with its two DNA pickers, restart and leave; the questionnaire form (T-1, D28; plan §7.4, §7.5)
+
+### F5 record (2026-12-03)
+
+**Delivered:** the combat mode in the browser (`apps/client/src/room/`): "Modo combate" in the lobby and `?room=<code>`
+(the token kept per browser and slot; a `#token=…` fragment is adopted, for F6's `dev:combat`); the socket with
+reconnection, pongs answered at once; the room screen, the admin's form and rules panel (params import and export);
+the room's battle and training screens with the countdown's controls card, `H`, the pause banner, the result and the
+way back; "Treinar" and the questionnaire. Shared with the world's battle screen: `battle/frames.ts`,
+`battle/use-battle-keys.ts` (P15) and `battle/use-now.ts`; `ArenaView`'s side style gained two optional texts (idle
+warning, no winner) that the world and the lab leave unset. `battle`, `sim`, `junction` and the versions untouched.
+
+**Protocol (asked of the orchestrator, added):** `RoomHoldMessage.by` (who paused), `RoomWelcomeMessage.pauseCountdownMs`
+and `RoomView.battles` (the score's "N batalhas"), with their server spots (`room/pause.ts`, `battle.ts`, `room.ts`
+`view()`, `ws.ts`, `app.ts`) and tests.
+
+**Verification:** `npm run check` green after the rebase on F4 (3,679 tests). A scratch Playwright script on a real
+server (port 8091), two browsers: create and join, the form, a 3 × 3 started, paused by one and resumed, stopped; a
+training restarted and left; the questionnaire sent to F4's routes; rules switched, exported and imported; a bot duel
+to its result and back; a reload; an unknown code. The only console error was the unknown room's 404.
+`npm run capture -- --only battle` shows the world's battle screen as before; its controls by hand are V1's to check.
+The client tests cover the pure logic only: no component is rendered in them.
+
+**Interpretations (to validate at V1):**
+
+1. A new human place takes ■, ▲, ● in turn; a format shortcut keeps the existing human places' DNA and lock. A "✕"
+   removes a place (the wireframe shows only "+ lugar" and "- lado").
+2. A form edit that leaves the arena unfit moves to the catalog's first arena that fits. The admin changes a seated
+   player's DNA by locking and unlocking the place, so it stays changeable.
+3. "▲ corpo a corpo" and the reflect switch are disabled when the room's starting params lack their numbers (the
+   shipped params have ▲ melee already); turning off a switch another needs turns that one off too, and turning the
+   first back on leaves it off.
+4. "Última batalha" shows every badge, unranked (rarity is F7's). "Sessão", "ver na sessão" and the closed room's
+   "Ver a sessão" are F7's: a closed room only says "Esta sala fechou."
+5. The controls card is over the lower part of the arena during the countdown and scrolls there; `H` shows or hides
+   it later. Spectators read "H mostra os controles" without the `P` hint.
+6. The card's lines follow the next battle's kit switches. "Copiar link" falls back to a prompt without clipboard
+   access. The room's battle always draws on ticks (no network panel).
+
+**For F6 and F7:** the soak's and `dev:combat`'s entry is `?room=<code>&slot=<n>#token=<t>`; the questionnaire keeps
+what was typed only while the page is open.
 
 ## F6 — Harness and the owner's tools
 
