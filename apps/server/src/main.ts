@@ -9,6 +9,7 @@ import { parseParams } from "@geometrix/sim";
 import { startApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { realTimers } from "./loop.ts";
+import { loadRoomParams } from "./room/params.ts";
 import { Store } from "./persistence.ts";
 
 const config = loadConfig(process.env);
@@ -26,6 +27,7 @@ const app = await startApp({
   timers: realTimers,
   params,
   battleParams,
+  roomParams: loadRoomParams(config.roomParamsFile),
   clock: () => new Date().toISOString(),
 });
 for (const { worldId, error } of app.recoveryFailures) {

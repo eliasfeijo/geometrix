@@ -1,5 +1,7 @@
-// Wires the server together: the hosted worlds, HTTP and WebSocket.
+// Wires the server together: the hosted worlds, the combat mode's rooms,
+// HTTP and WebSocket.
 
+import { randomBytes, randomInt } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { BattleParams } from "@geometrix/battle";
@@ -9,6 +11,10 @@ import { createHttpHandler } from "./http.ts";
 import type { Timers } from "./loop.ts";
 import type { Store } from "./persistence.ts";
 import { PresenceTracker } from "./presence.ts";
+import { arenaCatalog } from "./room/arenas.ts";
+import { roomKits } from "./room/model.ts";
+import { roomBattleParams, type RoomParams } from "./room/params.ts";
+import { Rooms } from "./room/rooms.ts";
 import { Worlds } from "./worlds.ts";
 import { attachWebSocket } from "./ws.ts";
 
@@ -20,7 +26,9 @@ export type AppOptions = {
   params: Params;
   /** Battle params for new worlds (and for those stored without them). */
   battleParams: BattleParams;
-  /** ISO timestamp, for new worlds. */
+  /** The rooms' params; their battle params go over `battleParams` (P6). */
+  roomParams: RoomParams;
+  /** ISO timestamp, for new worlds and the rooms' records. */
   clock: () => string;
   /** Server log for incidents (default console.log). */
   log?: (line: string) => void;
@@ -28,6 +36,7 @@ export type AppOptions = {
 
 export type App = {
   worlds: Worlds;
+  rooms: Rooms;
   /** Stored worlds that could not be hosted again, and why. */
   recoveryFailures: { worldId: number; error: string }[];
   server: Server;
@@ -49,8 +58,26 @@ export async function startApp(options: AppOptions): Promise<App> {
     presence,
   );
   const recoveryFailures = worlds.recoverAll();
+  const { roomParams } = options;
+  const rooms = new Rooms({
+    roomParams,
+    catalog: arenaCatalog(),
+    kits: roomKits(params),
+    timers,
+    maxCatchUp: config.maxCatchUpBattleTicks,
+    seed: () => randomInt(2 ** 32),
+    isoNow: clock,
+    battleParams: roomBattleParams(battleParams, roomParams),
+    randomBytes,
+  });
   const server = createServer(
-    createHttpHandler({ store, worlds, staticDir: config.staticDir, clock }),
+    createHttpHandler({
+      store,
+      worlds,
+      rooms,
+      staticDir: config.staticDir,
+      clock,
+    }),
   );
   const ws = attachWebSocket(server, {
     store,
@@ -66,12 +93,14 @@ export async function startApp(options: AppOptions): Promise<App> {
   await new Promise<void>((done) => server.listen(config.port, done));
   return {
     worlds,
+    rooms,
     recoveryFailures,
     server,
     port: (server.address() as AddressInfo).port,
     close: async () => {
       worlds.stopAll();
       ws.close();
+      rooms.closeAll();
       server.closeAllConnections();
       await new Promise<void>((done) => server.close(() => done()));
     },

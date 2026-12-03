@@ -1,8 +1,9 @@
 // HTTP (plan section 7): create and list worlds, join one (name + team ->
 // session token), export an ended one as a replay (plan section 8, F8
-// details; fog spec D10), and the built client as static files.
+// details; fog spec D10), the combat mode's rooms (room/http.ts), and the
+// built client as static files.
 
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
@@ -14,7 +15,7 @@ import {
   type ServerConfigResponse,
   type WorldSummary,
 } from "@geometrix/protocol";
-import { stateHash } from "./hash.ts";
+import { hashToken, stateHash } from "./hash.ts";
 import {
   HttpError,
   parse,
@@ -23,6 +24,8 @@ import {
   type Reply,
 } from "./http-util.ts";
 import type { Store } from "./persistence.ts";
+import { roomRoute } from "./room/http.ts";
+import type { Rooms } from "./room/rooms.ts";
 import type { Worlds } from "./worlds.ts";
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -36,19 +39,17 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-/** sha256 of a session token; only the hash is stored (plan section 7). */
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 export type HttpContext = {
   store: Store;
   worlds: Worlds;
+  rooms: Rooms;
   /** Built client directory; static files are skipped if it is missing. */
   staticDir: string;
   /** ISO timestamp for new worlds. */
   clock: () => string;
 };
+
+export { hashToken };
 
 type FileReply = { status: 200; file: Buffer; contentType: string };
 
@@ -103,6 +104,8 @@ async function route(
   if (replay !== null && req.method === "GET") {
     return { status: 200, body: exportReplay(context, Number(replay[1])) };
   }
+  const room = await roomRoute(context.rooms, req, path);
+  if (room !== null) return room;
   if (path.startsWith("/api/")) throw new HttpError(404, { error: "notFound" });
   if (req.method !== "GET") throw new HttpError(405, { error: "method" });
   const file = staticFile(context.staticDir, path);

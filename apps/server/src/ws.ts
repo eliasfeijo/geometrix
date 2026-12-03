@@ -19,7 +19,7 @@ import {
 } from "@geometrix/protocol";
 import { WebSocket, WebSocketServer } from "ws";
 import type { Holds } from "./holds.ts";
-import { hashToken } from "./http.ts";
+import { hashToken } from "./hash.ts";
 import type { Timers } from "./loop.ts";
 import type { PlayerRow, Store } from "./persistence.ts";
 import { TeamStream } from "./stream.ts";

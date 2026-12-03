@@ -167,7 +167,7 @@ one; F6's soak measures it for real (plan §10's fallback: half rate for spectat
 
 - [x] `packages/protocol/src/room.ts`: the room's state, form, places, score, summary, badge and moment types; the
       client messages in zod, the server messages; the room's refusals in `RejectReason`; `PROTOCOL_VERSION` (P8, P19)
-- [ ] HTTP: `POST /api/rooms`, `POST /api/rooms/<code>/players`; tokens hashed (P9)
+- [x] HTTP: `POST /api/rooms`, `POST /api/rooms/<code>/players`; tokens hashed (P9)
 - [ ] `/ws/room`: the upgrade routed by path; welcome, `roomState` on every change, `roomBattleOpen` and the frames
       through `diffBattleView`, `roomBattleInput`, `roomBattlePause`, `roomHold`, acks and refusals (P8)
 - [ ] A socket joining mid-battle watches from the view now (D21); a player in training gets only the training's frames

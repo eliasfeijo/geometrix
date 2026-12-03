@@ -3,6 +3,11 @@ import { serializeBattle, type BattleState } from "@geometrix/battle";
 import { viewJson } from "@geometrix/protocol";
 import { serialize, type TeamView, type WorldState } from "@geometrix/sim";
 
+/** sha256 of a session token; only the hash is stored (plan section 7). */
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
 /** sha256 of the canonical serialization (plan section 3), as geo verify. */
 export function stateHash(state: WorldState): string {
   return createHash("sha256").update(serialize(state)).digest("hex");
