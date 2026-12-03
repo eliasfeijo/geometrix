@@ -556,8 +556,8 @@ Vitest's 5 s limit, green alone and on the second full run); `geo verify --seed 
       duration and badges, ordered by the rarest badge then newest (S-1, D32, D34; plan §7.6)
 - [x] Covers: each log replayed lazily to its cover tick and drawn small (D34)
 - [x] The hover preview at `previewSpeed` inside the cover; the 300 ms target measured and recorded (S-2)
-- [ ] The replay player: play, pause, speeds, the timeline with the moments, the list jumping with the lead-in, the
+- [x] The replay player: play, pause, speeds, the timeline with the moments, the list jumping with the lead-in, the
       result table, the hash checked (S-3, S-4, D33; plan §7.7)
-- [ ] The read-only session after the room closes (S-5)
+- [x] The read-only session after the room closes (S-5)
 - [ ] The PLAYTEST V2 group
 - [ ] **Checkpoint V2:** the owner goes through a V1 session's screens (P17)

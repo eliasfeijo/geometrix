@@ -3,7 +3,7 @@
 // the cover, with no HUD; it stays on its last state if the mouse stays.
 
 import { useEffect, useState } from "preact/hooks";
-import { BareArena } from "./bare-arena.tsx";
+import { ReplayArena } from "./replay-arena.tsx";
 import { Playback } from "./playback.ts";
 import { sessionRecords } from "./records.ts";
 import { usePlaybackFrames } from "./use-playback.ts";
@@ -36,7 +36,7 @@ export function Preview(props: {
   if (playback === null) return null;
   return (
     <span class="session-preview" data-tick={playback.tick}>
-      <BareArena
+      <ReplayArena
         arena={playback.replay.arena}
         params={playback.params}
         screen={playback.screen}

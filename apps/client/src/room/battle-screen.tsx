@@ -24,7 +24,6 @@ import {
   battleTitle,
   helpText,
   idleText,
-  outcomeText,
   pauserName,
   resultTitle,
   ROOM_SIDES,
@@ -36,6 +35,7 @@ import {
 import { useRoom, useRoomView } from "./context.ts";
 import { CardOverlay } from "./controls-card.tsx";
 import { placeOf, rttText } from "./format.ts";
+import { ResultRows } from "./result-rows.tsx";
 import { playedSeat, type RoomResultSeen, type RoomScreen } from "./store.ts";
 
 export function RoomBattleScreen({ screen }: { screen: RoomScreen }) {
@@ -350,38 +350,7 @@ function Result({
       </div>
       {announced && (
         <section class="battle-panel battle-result">
-          <div class="battle-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>participante</th>
-                  <th>jogador</th>
-                  <th>desfecho</th>
-                  <th>HP</th>
-                  <th>dano dado</th>
-                  <th>recebido</th>
-                  <th>kills</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.participants.map((p) => (
-                  <tr key={p.participant}>
-                    <td style={{ color: sideColor(p.side) }}>
-                      {DNA_GLYPHS[p.dna]} {p.name} ({sideLetter(p.side)})
-                    </td>
-                    <td>{p.player === null ? "IA" : p.name}</td>
-                    <td>{outcomeText(p.outcome)}</td>
-                    <td class="battle-num">
-                      {p.hp}/{p.maxHp}
-                    </td>
-                    <td class="battle-num">{p.dealt}</td>
-                    <td class="battle-num">{p.taken}</td>
-                    <td class="battle-num">{p.kills}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ResultRows summary={summary} />
           {training ? (
             <p class="room-buttons">
               {dnas !== null && (

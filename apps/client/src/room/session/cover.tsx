@@ -3,7 +3,7 @@
 
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { BareArena } from "./bare-arena.tsx";
+import { ReplayArena } from "./replay-arena.tsx";
 import { sessionRecords, type Cover as CoverData } from "./records.ts";
 import { coverError } from "./texts.ts";
 
@@ -43,7 +43,7 @@ export function Cover({
   return (
     <span class="session-cover">
       {cover !== null ? (
-        <BareArena
+        <ReplayArena
           arena={cover.arena}
           params={cover.params}
           screen={{

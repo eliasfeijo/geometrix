@@ -1,5 +1,6 @@
-// The arena with no HUD and no one at the keyboard, as the session's covers
-// and previews draw it (plan section 7.6).
+// The arena with nobody at its keyboard, as the session's screens draw it
+// (plan sections 7.6 and 7.7): the covers and previews with no HUD, the
+// player's "como na batalha ao vivo".
 
 import type { Arena, BattleParams } from "@geometrix/battle";
 import { useMemo } from "preact/hooks";
@@ -8,12 +9,14 @@ import { Predictor, StepGlides } from "../../battle/motion.ts";
 import type { PlaybackScreen } from "./playback.ts";
 import { ROOM_SIDES } from "../battle-texts.ts";
 
-export function BareArena(props: {
+export function ReplayArena(props: {
   arena: Arena;
   params: BattleParams;
   screen: PlaybackScreen;
   /** One tick on the page's clock, ms. */
   glideMs: number;
+  /** The names, HP and clocks of the live battle; none on a cover. */
+  hud?: boolean;
 }) {
   const { arena, params, screen } = props;
   const stepGlides = useMemo(() => new StepGlides(), []);
@@ -34,7 +37,8 @@ export function BareArena(props: {
       selected={null}
       onSelect={() => {}}
       sides={ROOM_SIDES}
-      bare
+      bare={props.hud !== true}
+      hideOutcome
     />
   );
 }

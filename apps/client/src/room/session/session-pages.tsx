@@ -3,6 +3,7 @@
 // notice that offers to watch it (D44).
 
 import type { SessionPagesProps } from "./live.ts";
+import { PlayerScreen } from "./player-screen.tsx";
 import { SessionScreen } from "./session-screen.tsx";
 import "../room.css";
 import "./session.css";
@@ -10,7 +11,11 @@ import "./session.css";
 export function SessionPages(props: SessionPagesProps) {
   return (
     <div class="session">
-      <SessionScreen {...props} />
+      {props.place.battle === null ? (
+        <SessionScreen {...props} />
+      ) : (
+        <PlayerScreen {...props} n={props.place.battle} />
+      )}
     </div>
   );
 }
