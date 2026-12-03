@@ -371,8 +371,63 @@ what was typed only while the page is open.
 - [x] `npm run dev:combat -- --clients 3` (`--no-build`, `--no-open`, `--room-params`); in `CLAUDE.md`'s commands
 - [x] `npm run capture` scenes for the room and the room's battle; the overview's screenshots if the owner wants them
 - [x] The PLAYTEST V1 group (spec §8 without the session screen), as scenarios with stop conditions
-- [ ] `npm run check`, `npm run soak`, `geo verify --seed 42`, `geo battle verify` green; the dashboard
+- [x] `npm run check`, `npm run soak`, `geo verify --seed 42`, `geo battle verify` green; the dashboard (its Now is the
+      orchestrator's in this wave)
 - [ ] **Checkpoint V1:** the owner's session with `dev:combat` (P17)
+
+### F6 record (2026-12-03)
+
+**Delivered:** `npm run soak:room` (`soak-room.ts`, `soak-room-client.ts`, `soak-room-main.ts`, and
+`soak-room-server.ts`: `main.ts`'s server with the measuring on an IPC channel, nothing in the server changed);
+`npm run dev:combat` (`dev-combat*.ts`; its launcher shared with `dev:multi` in `dev-launch.ts`), which also prints
+the command that restarts the server with the same room and the one that downloads and verifies the session (until F7
+there is no button for it); the `room` and `room-battle` capture scenes; the PLAYTEST V1 groups. `battle`, `sim`,
+`junction`, `client`, `protocol` and the versions untouched. No screenshot copied to `docs/img/` (the owner's call).
+
+**Owner's request (2026-12-04, relayed by the orchestrator):** the soak's default cut to about 10 minutes at most.
+The default is now 4 battles per room, two of them 5×5; the plan's 20 per room is `--battles 20` and **was not run
+to the end in this phase** (the first run of it was stopped).
+
+**Room soak** (default run, quiet machine of 16 threads, 390 s of wall time; 2 rooms at once, 8 players with random
+inputs and 4 spectators each, 8 battles, 705 battle-seconds):
+
+| Reading | Result |
+|---|---|
+| Late ticks (run when the next was already due) | **0 of 14,106**; lateness median 0.9 ms, p99 2.0 ms, max 14.1 ms; event loop delay max 22 ms |
+| Server CPU | 21.2 s over 389 s: 5.5% of one core, **2.7% per room** |
+| Server memory, database | 159 MB max; 2.8 MB at the end |
+| Sockets dropped, refused inputs | none; 1 (`noBattle`, a key after the end) |
+| Sessions downloaded and replayed | 8 of 8 battles reach their hash |
+
+| Format | Frames per socket, mean / worst battle | Peak second | `roomState` |
+|---|---|---|---|
+| 1×1 | 7.7 / 7.7 KB/s | 12.4 KB | 1.5 KB/s |
+| 3×3 | 19.9 / 19.9 KB/s | 31.4 KB | 1.6 KB/s |
+| 3×3×3 | 25.2 / 26.1 KB/s | 42.1 KB | 1.7 KB/s |
+| **5×5** | **31.2 / 33.2 KB/s** | 48.0 KB | 1.8 KB/s |
+
+**The bandwidth criterion fails:** a 5×5's frames are about twice the 16 KB/s budget (spec §7), above F2's and F3's
+readings of all-bot battles (16–26 KB/s). The 3×3 and the 3×3×3 are over it too. Plan §10's fallback (frames to
+spectators at half rate) is not implemented: it is V1's question.
+
+**Verification:** `npm run check` green (3,706 tests, 107 s); `geo verify --seed 42`, `geo battle verify` and
+`npm run soak` (port 8133) green; `npm run capture -- --only room,room-battle` gave its 7 screenshots; `dev:combat`
+and `dev:multi` smoke-run without a browser.
+
+**Interpretations (to validate):**
+
+1. A late tick is one run 50 ms or more after it was due, timed in the server from each battle's opening to each of
+   its frames.
+2. Bytes are the messages' JSON (no WebSocket framing), KB of 1,024, one reading per socket per battle from its
+   opening to its result. The soak's exit code does not fail on the budget; the report says OVER.
+3. The soak's forms put humans in all but two places, at most 8 (one in the 1×1 and the 1×1×1), spread over the
+   sides; the other places are hard bots with their DNA's preset. Each player presses a random key every 200–400 ms.
+4. CPU per room is the server process's CPU over the battles' wall time, divided by the rooms; the session downloads
+   come after the reading.
+5. `dev:combat` starts everyone as a spectator.
+
+**Seen in the captures, for V1:** at a battle's start the same side's creeps are adjacent in a column, and their
+names and HP bars overlap; the room's events use the world's words ("um jogador domina Bia").
 
 ## F7 — The session's screens (cut if it delays P)
 
