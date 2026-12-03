@@ -24,16 +24,17 @@ export const MOMENT_LETTERS: Record<MomentKind, string> = {
 export const MOMENT_LEGEND =
   "marcas: k kill · p apara perfeita · c combo · g guarda · K triple · b costas";
 
-/** A creep as a moment names it: its player's name, or "bot". */
-function who(summary: BattleSummary, id: number): string {
-  const p = summary.participants.find((q) => q.participant === id);
-  if (p === undefined) return "?";
-  return p.player === null ? "bot" : p.name;
-}
+/** A stretch of a moment's line; `side` colors a creep's name and shape. */
+export type MomentPart = { text: string; side: number | null };
 
-function glyph(summary: BattleSummary, id: number | undefined): string {
+const plain = (text: string): MomentPart => ({ text, side: null });
+
+/** A creep as a moment names it, in its side's color: "Elias ■", "bot ●". */
+function creep(summary: BattleSummary, id: number | undefined): MomentPart {
   const p = summary.participants.find((q) => q.participant === id);
-  return p === undefined ? "?" : DNA_GLYPHS[p.dna];
+  if (p === undefined) return plain("?");
+  const name = p.player === null ? "bot" : p.name;
+  return { text: `${name} ${DNA_GLYPHS[p.dna]}`, side: p.side };
 }
 
 /** The kills' name of the multi-kill a moment closes: "triple kill". */
@@ -44,25 +45,53 @@ function multiKillName(summary: BattleSummary, moment: Moment): string {
   return badge === undefined ? "multi kill" : badgeName(badge);
 }
 
-/** "kill · Elias ■ derruba ●" (plan 7.7). */
-export function momentText(summary: BattleSummary, moment: Moment): string {
+/** "kill · Elias ■ derruba bot ●" (plan 7.7), in parts. */
+export function momentParts(
+  summary: BattleSummary,
+  moment: Moment,
+): MomentPart[] {
   const { kind, participant, target } = moment;
-  if (participant === null) return `kill · ${glyph(summary, target)} caiu`;
-  const actor = `${who(summary, participant)} ${glyph(summary, participant)}`;
+  if (participant === null) {
+    return [plain("kill · "), creep(summary, target), plain(" caiu")];
+  }
+  const actor = creep(summary, participant);
+  const fells = (what: string) => [
+    plain(`${what} · `),
+    actor,
+    plain(" derruba "),
+    creep(summary, target),
+  ];
+  const did = (what: string) => [plain(`${what} · `), actor];
   switch (kind) {
     case "kill":
-      return `kill · ${actor} derruba ${glyph(summary, target)}`;
+      return fells("kill");
     case "backstabKill":
-      return `kill pelas costas · ${actor} derruba ${glyph(summary, target)}`;
+      return fells("kill pelas costas");
     case "perfectParry":
-      return `apara perfeita · ${actor}`;
+      return did("apara perfeita");
     case "guardBroken":
-      return `guarda quebrada · ${actor}`;
+      return did("guarda quebrada");
     case "duelistCombo":
-      return `combo do duelista · ${actor}`;
+      return did("combo do duelista");
     case "multiKill":
-      return `${multiKillName(summary, moment)} · ${actor}`;
+      return did(multiKillName(summary, moment));
   }
+}
+
+/**
+ * The moments the replay is on: the last ones its time reached, together when
+ * they share a tick, as [first, last] of the list; null before the first.
+ */
+export function currentMoments(
+  moments: readonly Moment[],
+  tick: number,
+): [number, number] | null {
+  let last = -1;
+  while (last + 1 < moments.length && moments[last + 1]!.tick <= tick) last++;
+  if (last < 0) return null;
+  let first = last;
+  while (first > 0 && moments[first - 1]!.tick === moments[last]!.tick) first--;
+  return [first, last];
 }
 
 export const timeText = (tick: number, ticksPerSecond: number) =>

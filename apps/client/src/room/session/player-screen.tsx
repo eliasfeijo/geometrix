@@ -5,6 +5,7 @@
 // arena's place, and whether the replay reached the stored hash.
 
 import type {
+  BattleSummary,
   RoomBattleRecord,
   RoomBattlesResponse,
 } from "@geometrix/protocol";
@@ -18,9 +19,10 @@ import { ResultRows } from "../result-rows.tsx";
 import { ReplayArena } from "./replay-arena.tsx";
 import type { SessionPagesProps } from "./live.ts";
 import {
+  currentMoments,
   jumpTick,
   MOMENT_LEGEND,
-  momentText,
+  momentParts,
   replayTitle,
   timelineMarks,
   timeText,
@@ -225,33 +227,84 @@ function Player(props: PlayerProps) {
           </div>
         </div>
         <aside class="session-side">
-          <section class="battle-panel">
-            <h2>Momentos</h2>
-            {summary.moments.length === 0 ? (
-              <p class="battle-hint">Nenhum momento nesta batalha.</p>
-            ) : (
-              <ol class="session-moments">
-                {summary.moments.map((moment, i) => (
-                  <li key={i}>
-                    <button
-                      class="ghost"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => jump(moment.tick)}
-                    >
-                      <span class="battle-time">
-                        {timeText(moment.tick, tps)}
-                      </span>
-                      {momentText(summary, moment)}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
+          <Moments
+            summary={summary}
+            tick={playback.tick}
+            ticksPerSecond={tps}
+            onJump={jump}
+          />
           <InArena record={record} playback={playback} />
         </aside>
       </main>
     </>
+  );
+}
+
+/**
+ * "Momentos": each jumps the replay to it; the ones its time is on stand out,
+ * and the list scrolls along with them, back to the top before the first.
+ */
+function Moments(props: {
+  summary: BattleSummary;
+  tick: number;
+  ticksPerSecond: number;
+  onJump(tick: number): void;
+}) {
+  const { summary } = props;
+  const current = currentMoments(summary.moments, props.tick);
+  const last = current?.[1] ?? -1;
+  const list = useRef<HTMLOListElement>(null);
+  // Only when the current one changes: in between, the list is the reader's.
+  useEffect(() => {
+    const box = list.current;
+    if (box === null) return;
+    const item = box.children[last] as HTMLElement | undefined;
+    box.scrollTop =
+      item === undefined
+        ? 0
+        : item.offsetTop - (box.clientHeight - item.offsetHeight) / 2;
+  }, [last]);
+  return (
+    <section class="battle-panel">
+      <h2>Momentos</h2>
+      {summary.moments.length === 0 ? (
+        <p class="battle-hint">Nenhum momento nesta batalha.</p>
+      ) : (
+        <ol class="session-moments" ref={list}>
+          {summary.moments.map((moment, i) => {
+            const on = current !== null && i >= current[0] && i <= current[1];
+            return (
+              <li key={i}>
+                <button
+                  class={on ? "ghost session-current" : "ghost"}
+                  aria-current={on ? "true" : undefined}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => props.onJump(moment.tick)}
+                >
+                  <span class="battle-time">
+                    {timeText(moment.tick, props.ticksPerSecond)}
+                  </span>
+                  <span>
+                    {momentParts(summary, moment).map((part, k) => (
+                      <span
+                        key={k}
+                        style={
+                          part.side === null
+                            ? undefined
+                            : { color: sideColor(part.side) }
+                        }
+                      >
+                        {part.text}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }
 

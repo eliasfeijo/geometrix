@@ -3,8 +3,9 @@
 import type { BattleSummary, Moment } from "@geometrix/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  currentMoments,
   jumpTick,
-  momentText,
+  momentParts,
   replayTitle,
   timelineMarks,
 } from "../src/room/session/moments.ts";
@@ -22,18 +23,41 @@ const moment = (
 ): Moment => ({ kind, tick, participant, target: 2 });
 
 describe("a replay's moments", () => {
+  const line = (m: Moment) =>
+    momentParts(summary, m)
+      .map((p) => p.text)
+      .join("");
+
   it("writes each as plan 7.7 draws it", () => {
-    const text = (m: Moment) => momentText(summary, m);
-    expect(text(moment("kill", 1))).toBe("kill · Elias ■ derruba ●");
-    expect(text(moment("kill", 1, 2))).toBe("kill · bot ● derruba ●");
-    expect(text(moment("kill", 1, null))).toBe("kill · ● caiu");
-    expect(text(moment("perfectParry", 1))).toBe("apara perfeita · Elias ■");
-    expect(text(moment("guardBroken", 1))).toBe("guarda quebrada · Elias ■");
-    expect(text(moment("duelistCombo", 1))).toBe("combo do duelista · Elias ■");
-    expect(text(moment("multiKill", 1))).toBe("triple kill · Elias ■");
-    expect(text(moment("backstabKill", 1))).toBe(
-      "kill pelas costas · Elias ■ derruba ●",
+    expect(line(moment("kill", 1))).toBe("kill · Elias ■ derruba bot ●");
+    expect(line(moment("kill", 1, 2))).toBe("kill · bot ● derruba bot ●");
+    expect(line(moment("kill", 1, null))).toBe("kill · bot ● caiu");
+    expect(line(moment("perfectParry", 1))).toBe("apara perfeita · Elias ■");
+    expect(line(moment("guardBroken", 1))).toBe("guarda quebrada · Elias ■");
+    expect(line(moment("duelistCombo", 1))).toBe("combo do duelista · Elias ■");
+    expect(line(moment("multiKill", 1))).toBe("triple kill · Elias ■");
+    expect(line(moment("backstabKill", 1))).toBe(
+      "kill pelas costas · Elias ■ derruba bot ●",
     );
+  });
+
+  it("colors each creep named by its side", () => {
+    expect(momentParts(summary, moment("kill", 1)).map((p) => p.side)).toEqual([
+      null,
+      0,
+      null,
+      1,
+    ]);
+  });
+
+  it("stands on the last moments reached, those of a tick together", () => {
+    const moments = [10, 40, 40, 90].map((t) => moment("kill", t));
+    expect(currentMoments(moments, 0)).toBeNull();
+    expect(currentMoments(moments, 9)).toBeNull();
+    expect(currentMoments(moments, 10)).toEqual([0, 0]);
+    expect(currentMoments(moments, 89)).toEqual([1, 2]);
+    expect(currentMoments(moments, 500)).toEqual([3, 3]);
+    expect(currentMoments([], 5)).toBeNull();
   });
 
   it("jumps the lead-in before one, never before the start", () => {

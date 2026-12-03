@@ -188,6 +188,8 @@
 }
 
 .session-moments {
+  /* The items' offsetTop is measured from the list, to scroll to them. */
+  position: relative;
   max-height: 40vh;
   overflow-y: auto;
   margin: 0;
@@ -195,13 +197,20 @@
   list-style: none;
 }
 
+/* The time in its own column: a long line wraps beside it. */
 .session-moments button {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
   width: 100%;
   text-align: left;
 }
 
-.session-moments .battle-time {
-  margin-right: 8px;
+.session-moments button.session-current {
+  background: var(--panel-2);
+  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: 600;
 }
 
 .session-match {
