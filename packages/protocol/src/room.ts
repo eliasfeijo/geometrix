@@ -210,6 +210,26 @@ export type Badge =
       count: number;
     };
 
+/** The badges' thresholds and scores (room params `badges`; D32, D56). */
+export type BadgeParams = {
+  multiKill: number;
+  loneWinnerHpPermille: number;
+  flawlessMinPerSide: number;
+  oneAgainstManyKills: number;
+  /** One against many asks a side that started with this many (D56). */
+  oneAgainstManyMinPerSide: number;
+  /** What a badge is worth, which orders the session's standouts (D56). */
+  scores: {
+    multiKill: number;
+    oneAgainstMany: number;
+    /** On a multi-kill or a one against many, per kill past its threshold. */
+    extraKill: number;
+    loneWinner: number;
+    duelistCombo: number;
+    flawless: number;
+  };
+};
+
 export type MomentKind =
   | "kill"
   | "multiKill"
@@ -407,7 +427,11 @@ export type RoomBattleRecord = RoomBattleListing & {
 export type RoomBattlesResponse = {
   room: RoomSessionRoom;
   /** The room params the session screens use (spec section 6). */
-  session: { momentLeadInMs: number; previewSpeed: number };
+  session: {
+    momentLeadInMs: number;
+    previewSpeed: number;
+    badges: BadgeParams;
+  };
   /** In battle order. */
   battles: RoomBattleListing[];
 };

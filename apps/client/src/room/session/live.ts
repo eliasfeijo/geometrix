@@ -6,6 +6,8 @@ import type { RoomArena } from "@geometrix/protocol";
 export type SessionLive = {
   arenas: RoomArena[];
   admin: boolean;
+  /** The viewer's player. */
+  you: number;
   /** A battle is running (D44's notice). */
   running: boolean;
   /** The room's scored battles: the list is read again when it changes. */

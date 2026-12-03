@@ -12,7 +12,7 @@ import {
   scoreTitle,
   sortedScore,
 } from "./format.ts";
-import { badgeCounts, rankedBadges } from "./session/texts.ts";
+import { rankedBadges } from "./session/texts.ts";
 import { useSessionData } from "./session/use-session.ts";
 
 export function PlayerList() {
@@ -95,7 +95,7 @@ export function ScoreTable() {
 }
 
 /**
- * Hidden before the first battle. Its best badge is the rarest in the session
+ * Hidden before the first battle. Its best badge is the worthiest
  * (plan 7.2, note 9), and "ver na sessão" opens its replay.
  */
 export function LastBattle() {
@@ -105,10 +105,10 @@ export function LastBattle() {
   const { data } = useSessionData(code, result?.battle ?? null);
   if (room === null || result === null) return null;
   const tps = room.view.params.tick.ticksPerSecond;
-  const best = rankedBadges(
-    result.summary,
-    badgeCounts(data?.battles ?? []),
-  )[0];
+  const best =
+    data === null
+      ? undefined
+      : rankedBadges(result.summary, data.session.badges)[0];
   return (
     <section class="panel room-last">
       <strong>Última batalha</strong>{" "}

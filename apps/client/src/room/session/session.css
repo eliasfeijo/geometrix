@@ -88,18 +88,192 @@
   text-overflow: ellipsis;
 }
 
+/* A card's badges, a line each, the worthiest on top (D56). */
 .session-badges {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-direction: column;
+  gap: 3px;
   margin-top: auto;
 }
 
+.session-badge-slot {
+  display: flex;
+}
+
 .session-badge {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: 4px;
-  padding: 1px 6px;
+  padding: 2px 7px;
   font-size: 12px;
+}
+
+.session-badge-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.session-badge-who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 3px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.session-badge-slot:first-child .session-badge {
+  border-color: rgb(255 209 102 / 0.55);
+  background: rgb(255 209 102 / 0.07);
+}
+
+.session-score {
+  color: #ffd166;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The podium: gold, silver and bronze, the first the widest. */
+.session-podium {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  align-items: end;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.session-step {
+  --medal: #ffd166;
+}
+
+.session-step-2 {
+  --medal: #cfd6e4;
+}
+
+.session-step-3 {
+  --medal: #d99a6c;
+}
+
+.session-step-slot {
+  display: flex;
+}
+
+.session-step-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 10px 16px;
+  text-align: left;
+  border: 1px solid var(--medal);
+  border-radius: 8px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--medal) 16%, var(--panel)),
+    var(--panel) 65%
+  );
+}
+
+.session-step-1 .session-step-card {
+  padding: 18px 18px;
+  box-shadow: 0 0 18px rgb(255 209 102 / 0.22);
+}
+
+/* A glint that crosses the first place now and then. */
+.session-step-1 .session-step-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.13) 50%,
+    transparent 60%
+  );
+  transform: translateX(-100%);
+  animation: session-glint 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes session-glint {
+  0% {
+    transform: translateX(-100%);
+  }
+  30%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-step-1 .session-step-card::after {
+    animation: none;
+  }
+}
+
+.session-place {
+  color: var(--medal);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.session-step-1 .session-place {
+  font-size: 34px;
+}
+
+.session-step-what {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.session-step-who {
+  overflow: hidden;
+  padding-left: 4px;
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.session-step-1 .session-step-who {
+  font-size: 20px;
+}
+
+.session-you {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #ffd166;
+  color: #14161b;
+  font-size: 11px;
+}
+
+.session-step-card .session-score {
+  color: var(--medal);
+  font-size: 20px;
+}
+
+.session-step-1 .session-step-card .session-score {
+  font-size: 30px;
+}
+
+.session-step-card.session-yours {
+  border-width: 2px;
+}
+
+@media (max-width: 820px) {
+  .session-podium {
+    grid-template-columns: 1fr;
+  }
 }
 
 .session-cover .battle-arena {

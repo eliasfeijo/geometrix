@@ -4,6 +4,7 @@
 // (GEO_ROOM_PARAMS). Every leaf is a non-negative integer; unknown keys are
 // refused.
 
+import type { BadgeParams } from "@geometrix/protocol";
 import { readFileSync } from "node:fs";
 import { parseBattleParams, type BattleParams } from "@geometrix/battle";
 
@@ -24,13 +25,8 @@ export type RoomParams = {
     /** A socket that answers no ping for this long is closed (spec D36). */
     pingTimeoutMs: number;
   };
-  /** The thresholds of the session's badges (spec D32). */
-  badges: {
-    multiKill: number;
-    loneWinnerHpPermille: number;
-    flawlessMinPerSide: number;
-    oneAgainstManyKills: number;
-  };
+  /** The thresholds and scores of the session's badges (spec D32, D56). */
+  badges: BadgeParams;
   session: { momentLeadInMs: number; previewSpeed: number };
 };
 
@@ -55,6 +51,15 @@ const schema: { readonly [key: string]: Schema } = {
     loneWinnerHpPermille: { min: 1, max: 1000 },
     flawlessMinPerSide: positive,
     oneAgainstManyKills: positive,
+    oneAgainstManyMinPerSide: positive,
+    scores: {
+      multiKill: positive,
+      oneAgainstMany: positive,
+      extraKill: nonNegative,
+      loneWinner: positive,
+      duelistCombo: positive,
+      flawless: positive,
+    },
   },
   session: { momentLeadInMs: nonNegative, previewSpeed: positive },
 };

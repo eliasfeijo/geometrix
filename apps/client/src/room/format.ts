@@ -139,7 +139,7 @@ export function badgeName(badge: Badge): string {
     case "duelistCombo":
       return "combo do duelista";
     case "oneAgainstMany":
-      return "um contra todos";
+      return `sozinho: ${badge.count} kills`;
     case "flawless":
       return "sem baixas";
   }

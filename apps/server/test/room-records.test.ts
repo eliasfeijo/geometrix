@@ -432,9 +432,10 @@ describe("the session's routes (P9, P13, K-3, K-4, D28, D34)", () => {
 
     const list = await json<RoomBattlesResponse>("battles");
     expect(list.status).toBe(200);
-    expect(list.body.session).toEqual({
+    expect(list.body.session).toMatchObject({
       momentLeadInMs: 3000,
       previewSpeed: 8,
+      badges: { multiKill: 3, scores: { multiKill: 500 } },
     });
     expect(list.body.room).toMatchObject({
       code,

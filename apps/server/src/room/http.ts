@@ -26,7 +26,6 @@ import { hashToken } from "../hash.ts";
 import { HttpError, parse, readJson, type Reply } from "../http-util.ts";
 import type { RoomRow, Store } from "../persistence.ts";
 import { isRefusal, playerByToken, type RoomPlayer } from "./model.ts";
-import type { RoomParams } from "./params.ts";
 import type { Rooms } from "./rooms.ts";
 import { readQuestions, sessionFile, sessionRoom } from "./session.ts";
 
@@ -34,7 +33,7 @@ export type RoomHttpContext = {
   rooms: Rooms;
   store: Store;
   /** The session screens' numbers (spec section 6). */
-  session: RoomParams["session"];
+  session: RoomBattlesResponse["session"];
   /** The questionnaire's file (GEO_QUESTIONS). */
   questionsFile: string;
   /** ISO timestamp, for the answers. */

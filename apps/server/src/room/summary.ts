@@ -255,6 +255,9 @@ export function summarize(input: SummaryInput): BattleSummary {
   }
   for (const [participant, l] of lone) {
     if (l.count < thresholds.oneAgainstManyKills) continue;
+    // A side of one starts as its own last: it stands against nobody (D56).
+    const mates = seats.filter((s) => s.side === sideOf.get(participant));
+    if (mates.length < thresholds.oneAgainstManyMinPerSide) continue;
     badges.push({
       kind: "oneAgainstMany",
       participant,

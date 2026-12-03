@@ -108,6 +108,7 @@ function RoomBody({
         live={{
           arenas: info.arenas,
           admin: view.admin === info.playerId,
+          you: info.playerId,
           running: view.phase === "running",
           battles: view.battles,
           ticksPerSecond: view.params.tick.ticksPerSecond,

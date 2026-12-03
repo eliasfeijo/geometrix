@@ -5,14 +5,16 @@
 import { BattleVersionError } from "@geometrix/battle";
 import type {
   Badge,
+  BadgeParams,
   BattleSummary,
+  ParticipantSummary,
   RoomBattleListing,
 } from "@geometrix/protocol";
 import { DNA_GLYPHS, sideLetter } from "../../battle/labels.ts";
 import { duration } from "../../format.ts";
 import { ApiError } from "../../api.ts";
 import { roomLabel } from "../location.ts";
-import { badgeName, formatText, summarySizes } from "../format.ts";
+import { formatText, summarySizes } from "../format.ts";
 import { roomHttpText } from "../texts.ts";
 
 /** "Sessão da sala K7Q2 M9XA 4T3B · 12 batalhas · 6 jogadores". */
@@ -27,49 +29,135 @@ export function sessionTitle(
   return `Sessão da sala ${roomLabel(code, title)} · ${count} · ${people}`;
 }
 
-/** How many of the session's battles have each kind of badge (D32). */
-export function badgeCounts(
-  battles: readonly RoomBattleListing[],
-): Map<Badge["kind"], number> {
-  const counts = new Map<Badge["kind"], number>();
-  for (const { summary } of battles) {
-    for (const kind of new Set(summary.badges.map((b) => b.kind))) {
-      counts.set(kind, (counts.get(kind) ?? 0) + 1);
-    }
+/** What a badge is worth (D56). */
+export function badgeScore(badge: Badge, params: BadgeParams): number {
+  const { scores } = params;
+  switch (badge.kind) {
+    case "multiKill":
+      return (
+        scores.multiKill + scores.extraKill * (badge.count - params.multiKill)
+      );
+    case "oneAgainstMany":
+      return (
+        scores.oneAgainstMany +
+        scores.extraKill * (badge.count - params.oneAgainstManyKills)
+      );
+    default:
+      return scores[badge.kind];
   }
-  return counts;
 }
 
-/** A battle's badges, the rarest in the session first, then as earned. */
+/** A battle's badges, the worthiest first, then as earned. */
 export function rankedBadges(
   summary: BattleSummary,
-  counts: ReadonlyMap<Badge["kind"], number>,
+  params: BadgeParams,
 ): Badge[] {
   return [...summary.badges].sort(
-    (a, b) =>
-      (counts.get(a.kind) ?? 0) - (counts.get(b.kind) ?? 0) || a.tick - b.tick,
+    (a, b) => badgeScore(b, params) - badgeScore(a, params) || a.tick - b.tick,
   );
 }
 
 /**
  * The session screen's two groups (plan 7.6, note 2): the battles with a
- * badge, the rarest badge first, then the newest; and the others, newest
- * first.
+ * badge, by their best badge's score, then by all of theirs, then the newest;
+ * and the others, newest first.
  */
-export function cardGroups(battles: readonly RoomBattleListing[]): {
-  standouts: RoomBattleListing[];
-  others: RoomBattleListing[];
-} {
-  const counts = badgeCounts(battles);
-  const rarest = ({ summary }: RoomBattleListing) =>
-    Math.min(...summary.badges.map((b) => counts.get(b.kind)!));
+export function cardGroups(
+  battles: readonly RoomBattleListing[],
+  params: BadgeParams,
+): { standouts: RoomBattleListing[]; others: RoomBattleListing[] } {
+  const worth = ({ summary }: RoomBattleListing) =>
+    summary.badges.map((b) => badgeScore(b, params));
+  const best = (b: RoomBattleListing) => Math.max(...worth(b));
+  const total = (b: RoomBattleListing) => worth(b).reduce((a, n) => a + n, 0);
   const newest = [...battles].sort((a, b) => b.n - a.n);
   return {
     standouts: newest
       .filter((b) => b.summary.badges.length > 0)
-      .sort((a, b) => rarest(a) - rarest(b)),
+      .sort((a, b) => best(b) - best(a) || total(b) - total(a)),
     others: newest.filter((b) => b.summary.badges.length === 0),
   };
+}
+
+export type Standout = {
+  battle: RoomBattleListing;
+  badge: Badge;
+  score: number;
+};
+
+/** The session's worthiest badges, the newest first among equals (D56). */
+export function topStandouts(
+  battles: readonly RoomBattleListing[],
+  params: BadgeParams,
+  count: number,
+): Standout[] {
+  return battles
+    .flatMap((battle) =>
+      battle.summary.badges.map((badge) => ({
+        battle,
+        badge,
+        score: badgeScore(badge, params),
+      })),
+    )
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.battle.n - a.battle.n ||
+        a.badge.tick - b.badge.tick,
+    )
+    .slice(0, count);
+}
+
+export type Fall = { tick: number; victim: ParticipantSummary };
+
+/**
+ * Whom a participant felled, in order; with `alone`, only after the last of
+ * their side's others had fallen, as a one against many counts.
+ */
+export function felledBy(
+  summary: BattleSummary,
+  participant: number,
+  alone: boolean,
+): Fall[] {
+  const of = (id: number) =>
+    summary.participants.find((p) => p.participant === id);
+  const side = of(participant)?.side;
+  const mates = new Set(
+    summary.participants
+      .filter((p) => p.side === side && p.participant !== participant)
+      .map((p) => p.participant),
+  );
+  const falls: Fall[] = [];
+  for (const m of summary.moments) {
+    if (m.kind !== "kill" || m.target === undefined) continue;
+    const victim = of(m.target);
+    if (
+      m.participant === participant &&
+      victim !== undefined &&
+      victim.side !== side &&
+      (!alone || mates.size === 0)
+    ) {
+      falls.push({ tick: m.tick, victim });
+    }
+    mates.delete(m.target);
+  }
+  return falls;
+}
+
+/** What earns a badge, in a sentence. */
+export function badgeRule(badge: Badge, params: BadgeParams): string {
+  switch (badge.kind) {
+    case "multiKill":
+      return `Um jogador derruba ${params.multiKill} ou mais numa batalha.`;
+    case "oneAgainstMany":
+      return `Derrubou ${params.oneAgainstManyKills} ou mais inimigos sendo o último vivo do seu lado, vencendo ou não.`;
+    case "loneWinner":
+      return `Venceu como o último do lado, com ${params.loneWinnerHpPermille / 10}% do HP ou menos.`;
+    case "duelistCombo":
+      return "Um triângulo aparou, ripostou, deu o passo sombrio e matou pelas costas, nessa ordem.";
+    case "flawless":
+      return "O lado venceu sem perder ninguém.";
+  }
 }
 
 export const shortWinner = (winnerSide: number | null): string =>
@@ -121,16 +209,4 @@ export function coverError(error: unknown): string {
   return error instanceof ApiError
     ? roomHttpText(error.code)
     : "sem replay: o registro não abre";
-}
-
-/** "triple kill · ■ Elias"; "sem baixas" names nobody (plan 7.6, note 2). A bot
- * says so: "último de pé · ● Taro (bot)". */
-export function cardBadge(badge: Badge, summary: BattleSummary): string {
-  if (badge.kind === "flawless") return badgeName(badge);
-  const who = summary.participants.find(
-    (p) => p.participant === badge.participant,
-  );
-  if (who === undefined) return badgeName(badge);
-  const bot = who.player === null ? " (bot)" : "";
-  return `${badgeName(badge)} · ${DNA_GLYPHS[who.dna]} ${who.name}${bot}`;
 }

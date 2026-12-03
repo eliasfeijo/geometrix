@@ -87,7 +87,7 @@ export async function startApp(options: AppOptions): Promise<App> {
       rooms: {
         rooms,
         store,
-        session: roomParams.session,
+        session: { ...roomParams.session, badges: roomParams.badges },
         questionsFile: config.questionsFile,
         clock,
       },

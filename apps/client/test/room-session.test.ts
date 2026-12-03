@@ -1,21 +1,29 @@
 // The session screen's order and texts (M2 combat mode spec S-1, D32; plan
 // section 7.6), and its place in the URL.
 
-import type { Badge, RoomBattleListing } from "@geometrix/protocol";
+import type {
+  Badge,
+  BadgeParams,
+  RoomBattleListing,
+} from "@geometrix/protocol";
 import { describe, expect, it } from "vitest";
+import roomParams from "../../../params/room.json?raw";
 import { locationForSession, roomOf, sessionOf } from "../src/room/location.ts";
 import {
-  badgeCounts,
-  cardBadge,
+  badgeScore,
   cardGroups,
   cardLine,
   cardSides,
+  felledBy,
   rankedBadges,
   sessionTitle,
+  topStandouts,
 } from "../src/room/session/texts.ts";
 import { openedRoomScreen, playsIn } from "../src/room/store.ts";
 import { testBattle } from "./room-helpers.ts";
 import { listing } from "./session-helpers.ts";
+
+const BADGES = (JSON.parse(roomParams) as { badges: BadgeParams }).badges;
 
 const combo: Badge = { kind: "duelistCombo", participant: 1, tick: 10 };
 const flawless: Badge = { kind: "flawless", side: 0, tick: 90 };
@@ -36,16 +44,51 @@ describe("the session screen", () => {
     listing(6, []),
   ];
 
-  it("puts the rarest badge first, then the newest, and the others after", () => {
-    const { standouts, others } = cardGroups(battles);
-    // One combo (#3), one triple (#5), three flawless: ties by the newest.
+  it("orders the standouts by their best badge, then all of theirs (D56)", () => {
+    const { standouts, others } = cardGroups(battles, BADGES);
+    // The triple (500), the combo's battle (300), then flawless, newest first.
     expect(standouts.map((b) => b.n)).toEqual([5, 3, 4, 1]);
     expect(others.map((b) => b.n)).toEqual([6, 2]);
   });
 
-  it("ranks a card's badges the rarest first", () => {
-    const ranked = rankedBadges(battles[2]!.summary, badgeCounts(battles));
+  it("scores the badges and ranks a card's the worthiest first", () => {
+    const quadra: Badge = { ...triple, kind: "multiKill", count: 4 };
+    const alone: Badge = {
+      kind: "oneAgainstMany",
+      participant: 1,
+      tick: 5,
+      count: 2,
+    };
+    expect(
+      [quadra, triple, alone, combo, flawless].map((b) =>
+        badgeScore(b, BADGES),
+      ),
+    ).toEqual([750, 500, 400, 300, 200]);
+    const ranked = rankedBadges(battles[2]!.summary, BADGES);
     expect(ranked.map((b) => b.kind)).toEqual(["duelistCombo", "flawless"]);
+    expect(topStandouts(battles, BADGES, 3).map((s) => s.battle.n)).toEqual([
+      5, 3, 4,
+    ]);
+  });
+
+  it("counts a one against many's falls after the side's last other fell", () => {
+    const { summary } = listing(8, []);
+    const mate = { ...summary.participants[0]!, participant: 3 };
+    const foe = { ...summary.participants[1]!, participant: 4 };
+    const falls = felledBy(
+      {
+        ...summary,
+        participants: [...summary.participants, mate, foe],
+        moments: [
+          { kind: "kill", tick: 3, participant: 1, target: 2 },
+          { kind: "kill", tick: 5, participant: 4, target: 3 },
+          { kind: "kill", tick: 9, participant: 1, target: 4 },
+        ],
+      },
+      1,
+      true,
+    );
+    expect(falls.map((f) => [f.tick, f.victim.participant])).toEqual([[9, 4]]);
   });
 
   it("writes a card as plan 7.6 draws it", () => {
@@ -64,11 +107,6 @@ describe("the session screen", () => {
         names: [{ glyph: "●", name: "Taro", human: false }],
       },
     ]);
-    expect(cardBadge(triple, battle.summary)).toBe("triple kill · ■ Elias");
-    expect(cardBadge(flawless, battle.summary)).toBe("sem baixas");
-    expect(cardBadge({ ...combo, participant: 2 }, battle.summary)).toBe(
-      "combo do duelista · ● Taro (bot)",
-    );
     expect(sessionTitle("K7Q2M9XA4T3B", 12, 6)).toBe(
       "Sessão da sala K7Q2 M9XA 4T3B · 12 batalhas · 6 jogadores",
     );

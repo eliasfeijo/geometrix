@@ -4,13 +4,14 @@
 
 import { BotTag, Glyph } from "../creep-name.tsx";
 import type {
-  Badge,
   RoomBattleListing,
   RoomBattlesResponse,
 } from "@geometrix/protocol";
 import { useState } from "preact/hooks";
 import { ApiError } from "../../api.ts";
 import { sideColor } from "../../battle/arena-view.tsx";
+import { BadgeLine } from "./badge-line.tsx";
+import { Podium } from "./podium.tsx";
 import { roomHttpText } from "../texts.ts";
 import { sessionFile } from "./api.ts";
 import { Cover, useCover } from "./cover.tsx";
@@ -18,8 +19,6 @@ import type { SessionPagesProps } from "./live.ts";
 import { Preview } from "./preview.tsx";
 import { RunningNotice } from "./session-pages.tsx";
 import {
-  badgeCounts,
-  cardBadge,
   cardGroups,
   cardLine,
   cardSides,
@@ -116,22 +115,31 @@ function Cards(props: CardsProps) {
   if (data.battles.length === 0) {
     return <p class="muted">Nenhuma batalha ainda.</p>;
   }
-  const { standouts, others } = cardGroups(data.battles);
-  const counts = badgeCounts(data.battles);
+  const params = data.session.badges;
+  const { standouts, others } = cardGroups(data.battles, params);
   const group = (title: string, battles: RoomBattleListing[]) =>
     battles.length > 0 && (
       <section>
         <h2>{title}</h2>
         <ul class="session-cards">
           {battles.map((battle) => (
-            <Card key={battle.n} {...props} battle={battle} counts={counts} />
+            <Card key={battle.n} {...props} battle={battle} />
           ))}
         </ul>
       </section>
     );
   return (
     <>
-      {group("Com destaque (o mais raro primeiro)", standouts)}
+      <Podium
+        code={props.code}
+        token={props.token}
+        battles={data.battles}
+        params={params}
+        ticksPerSecond={props.live?.ticksPerSecond ?? null}
+        you={props.live?.you ?? null}
+        onSession={props.onSession}
+      />
+      {group("Com destaque (a maior pontuação primeiro)", standouts)}
       {group("As outras (a mais nova primeiro)", others)}
       <p class="muted">
         Mouse sobre um card: o replay roda acelerado (×
@@ -141,13 +149,8 @@ function Cards(props: CardsProps) {
   );
 }
 
-function Card(
-  props: CardsProps & {
-    battle: RoomBattleListing;
-    counts: ReadonlyMap<Badge["kind"], number>;
-  },
-) {
-  const { battle, counts, live, code, token } = props;
+function Card(props: CardsProps & { battle: RoomBattleListing }) {
+  const { battle, live, code, token, data } = props;
   const { summary } = battle;
   const cover = useCover(code, battle.n, token);
   const [over, setOver] = useState(false);
@@ -193,10 +196,14 @@ function Card(
           ))}
         </span>
         <span class="session-badges">
-          {rankedBadges(summary, counts).map((badge, i) => (
-            <span key={i} class="session-badge">
-              {cardBadge(badge, summary)}
-            </span>
+          {rankedBadges(summary, data.session.badges).map((badge, i) => (
+            <BadgeLine
+              key={i}
+              badge={badge}
+              summary={summary}
+              params={data.session.badges}
+              ticksPerSecond={tps}
+            />
           ))}
         </span>
       </button>
