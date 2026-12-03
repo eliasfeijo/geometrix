@@ -384,7 +384,7 @@ the command that restarts the server with the same room and the one that downloa
 there is no button for it); the `room` and `room-battle` capture scenes; the PLAYTEST V1 groups. `battle`, `sim`,
 `junction`, `client`, `protocol` and the versions untouched. No screenshot copied to `docs/img/` (the owner's call).
 
-**Owner's request (2026-12-04, relayed by the orchestrator):** the soak's default cut to about 10 minutes at most.
+**Owner's request (2026-12-03, relayed by the orchestrator):** the soak's default cut to about 10 minutes at most.
 The default is now 4 battles per room, two of them 5×5; the plan's 20 per room is `--battles 20` and **was not run
 to the end in this phase** (the first run of it was stopped).
 

@@ -6,7 +6,7 @@
 
 ## Now
 
-**Updated:** 2026-12-04 (V F6b merged: the V1 fixes; F7 next, then V2 and P; wave V orchestrated)
+**Updated:** 2026-12-03 (V F6b merged: the V1 fixes; F7 next, then V2 and P; wave V orchestrated)
 
 | | |
 |---|---|
