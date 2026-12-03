@@ -83,10 +83,10 @@ the same outcomes). A draw is a battle with no winner.
       during a countdown (B-6; P3)
 - [x] `room/summary.ts`: per-participant counters, kills by player, badges and moments, the cover tick, on hand-built
       events (D19, D26, D32, D33; P12)
-- [ ] The end: the score updated, the result time, back to waiting; a stop counts nothing (B-4, B-5, D23)
-- [ ] Training: a private 1×1 against an easy bot, restart and leave, refused while seated in a running battle, ended
+- [x] The end: the score updated, the result time, back to waiting; a stop counts nothing (B-4, B-5, D23)
+- [x] Training: a private 1×1 against an easy bot, restart and leave, refused while seated in a running battle, ended
       by a start with the player seated, never scored (T-1..T-3; P16)
-- [ ] `room/rooms.ts`: codes (12 base32 chars), find, the empty-room close (V-8)
+- [x] `room/rooms.ts`: codes (12 base32 chars), find, the empty-room close (V-8)
 
 ## F3 — Network
 
