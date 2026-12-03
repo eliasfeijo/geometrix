@@ -21,6 +21,8 @@ export type RoomParams = {
     emptyRoomMs: number;
     resultMs: number;
     pingMs: number;
+    /** A socket that answers no ping for this long is closed (spec D36). */
+    pingTimeoutMs: number;
   };
   /** The thresholds of the session's badges (spec D32). */
   badges: {
@@ -45,6 +47,7 @@ const schema: { readonly [key: string]: Schema } = {
     emptyRoomMs: positive,
     resultMs: nonNegative,
     pingMs: positive,
+    pingTimeoutMs: positive,
   },
   badges: {
     // Two kills are the first that are more than one.
@@ -120,7 +123,12 @@ export function parseRoomParams(input: unknown): RoomParams {
   else if (!isRecord(battle)) issues.push("battle: expected an object");
   checkNode(schema, rest, "", issues);
   if (issues.length > 0) throw new RoomParamsError(issues);
-  return input as RoomParams;
+  const params = input as RoomParams;
+  // A pong cannot come back before its ping goes out.
+  if (params.times.pingTimeoutMs <= params.times.pingMs) {
+    throw new RoomParamsError(["times.pingTimeoutMs: must be > times.pingMs"]);
+  }
+  return params;
 }
 
 export function loadRoomParams(file: string | URL): RoomParams {

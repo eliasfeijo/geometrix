@@ -39,6 +39,7 @@ describe("params/room.json", () => {
         emptyRoomMs: 600_000,
         resultMs: 5000,
         pingMs: 2000,
+        pingTimeoutMs: 6000,
       },
       badges: {
         multiKill: 3,

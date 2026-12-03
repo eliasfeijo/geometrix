@@ -100,6 +100,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     resultMs: roomParams.times.resultMs,
     timers,
     pingMs: roomParams.times.pingMs,
+    pingTimeoutMs: roomParams.times.pingTimeoutMs,
   });
   // One upgrade handler for both sockets, routed by path (P8).
   server.on("upgrade", (req, socket, head) => {
