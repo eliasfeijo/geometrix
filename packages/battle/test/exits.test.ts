@@ -3,7 +3,15 @@ import { validateCommand } from "../src/commands.ts";
 import type { BattleEvent } from "../src/events.ts";
 import type { BattleState } from "../src/state.ts";
 import { stepBattle } from "../src/step.ts";
-import { battleOn, FIELD, humans, member, put, run } from "./helpers.ts";
+import {
+  battleOn,
+  FIELD,
+  humans,
+  member,
+  paramsWith,
+  put,
+  run,
+} from "./helpers.ts";
 
 /** FIELD with a third entry stretch on the top lap. */
 const THREE = [
@@ -92,6 +100,59 @@ describe("escape by the edge (spec F-1, D7)", () => {
     put(state, 1, 0, 3);
     expect(ofType(run(state, DWELL - 1), "escaped")).toEqual([]);
     expect(ofType(run(state, 1), "escaped")).toHaveLength(1);
+  });
+
+  test.each([
+    [
+      "a step along the ring",
+      { type: "intent", id: 1, move: "down", attack: false },
+    ],
+    ["a turn in place", { type: "face", id: 1, dir: "up" }],
+    ["an attack", { type: "attackOnce", id: 1 }],
+    ["Space held", { type: "intent", id: 1, move: null, attack: true }],
+    ["a drop of the load", { type: "drop", id: 1 }],
+  ])("%s starts the count over (R C4)", (_, command) => {
+    const state = onTheRing();
+    put(state, 1, 0, 3, "right");
+    run(state, 20);
+    run(state, 1, [command]);
+    // The tick of the act counts as the first, like the step in.
+    expect(byId(state, 1).exitTicks).toBe(1);
+  });
+
+  test("a dodge starts the count over (R C4)", () => {
+    const state = onTheRing();
+    state.params = paramsWith((params) => (params.kits.dodge.enabled = 1));
+    run(state, 20);
+    run(state, 1, [{ type: "dodge", id: 1, dir: "down" }]);
+    expect(byId(state, 1).exitTicks).toBe(1);
+  });
+
+  test("what does nothing leaves the count: an empty bag, the same facing", () => {
+    const state = onTheRing();
+    put(state, 1, 0, 3, "right");
+    byId(state, 1).carry = { materia: 0, cristal: 0 };
+    run(state, 20);
+    run(state, 1, [
+      { type: "drop", id: 1 },
+      { type: "face", id: 1, dir: "right" },
+    ]);
+    expect(byId(state, 1).exitTicks).toBe(21);
+  });
+
+  test("walking along the ring never escapes (R C4)", () => {
+    const state = onTheRing();
+    put(state, 1, 0, 0);
+    let events = run(state, 1, [
+      { type: "intent", id: 1, move: "down", attack: false },
+    ]);
+    // The ring's left side, down and back up, for longer than the dwell.
+    for (const move of ["down", "up", "down"] as const) {
+      events = events.concat(
+        run(state, DWELL, [{ type: "intent", id: 1, move, attack: false }]),
+      );
+    }
+    expect(ofType(events, "escaped")).toEqual([]);
   });
 
   test("when edge and inactivity run out together, it is the edge", () => {

@@ -350,6 +350,19 @@ describe("actions (spec D14)", () => {
     expect(commandsOf(state, 1, { type: "drop" })).toBeNull();
   });
 
+  test("drop: not on the exit ring, where it would start the escape over", () => {
+    const state = only(
+      battleOn(FIELD, [
+        [member("square", { carry: { materia: 30, cristal: 0 } })],
+        ["circle"],
+      ]),
+      1,
+      [always({ type: "drop" })],
+    );
+    put(state, 1, 0, 3);
+    expect(commandsOf(state, 1, { type: "drop" })).toBeNull();
+  });
+
   test("pickup: goes to the nearest pile and takes it; impossible when full", () => {
     const state = only(battleOn(FIELD, [["triangle"], ["circle"]]), 1, [
       always({ type: "pickup" }),

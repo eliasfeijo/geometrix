@@ -766,6 +766,9 @@ Interpretations in the code, to validate:
 ### F8b — The world sweeps
 
 - [x] The §7 sweeps again with the kits; the numbers that move
+- [x] **The border escape** (C4): any move or act on the ring starts the count over
+- [ ] **The strategist's strength weights** from the junction matrix, measured with the new escape (C4)
+- [ ] The §7 sweeps again after both
 - [ ] **Checkpoint C4:** the targets with the kits; R closes
 
 **Notes for the session** (the agent, 2026-12-02; pointers, no decision): branch `m2/rebalance-f8b-world-sweeps`;

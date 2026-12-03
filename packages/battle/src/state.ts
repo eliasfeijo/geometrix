@@ -10,7 +10,7 @@ import type { RngState } from "./rng.ts";
  * Bumped when the same log starts giving another result (plan section 11).
  * Snapshots and logs of another version are refused.
  */
-export const BATTLE_VERSION = 14;
+export const BATTLE_VERSION = 15;
 
 export type Carry = { materia: number; cristal: number };
 
@@ -187,7 +187,10 @@ export type Participant = {
   /** Progress towards the next cell, in CELL_COST units (plan P2). */
   movePoints: number;
   cooldownTicks: number;
-  /** Consecutive ticks on an exit cell without being hit (spec D7). */
+  /**
+   * Consecutive ticks on an exit cell without moving, acting or being hit
+   * (spec D7, as revised at R's C4).
+   */
   exitTicks: number;
   ai: { nextDecisionTick: number; target: number | null };
 };
@@ -269,6 +272,14 @@ export type BattleState = {
   idleTicks: number;
   ended: { tick: number; winnerSide: number | null } | null;
 };
+
+/**
+ * The escape count starts over (spec D7, owner at R's C4): whatever a creep
+ * does on the ring, moving, turning or acting, as a blow on it does.
+ */
+export function restartEscape(participant: Participant): void {
+  participant.exitTicks = 0;
+}
 
 export function carryTotal(carry: Carry): number {
   return carry.materia + carry.cristal;

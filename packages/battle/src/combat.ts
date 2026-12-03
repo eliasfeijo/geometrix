@@ -38,6 +38,7 @@ import {
   carryTotal,
   depart,
   findParticipant,
+  restartEscape,
   type BattleState,
   type Participant,
   type Projectile,
@@ -227,6 +228,7 @@ function landWindup(
 ): void {
   const windup = participant.kit.windup!;
   participant.kit.windup = null;
+  restartEscape(participant);
   emit(log, {
     type: "attacked",
     participant: participantRef(participant),
@@ -265,6 +267,7 @@ function riposte(
   const { kit } = participant;
   const taken = kit.riposting!;
   kit.riposting = null;
+  restartEscape(participant);
   cancelPendingWindup(state, log, participant, "riposte");
   if (taken.kind === "shadowStrike") {
     shadowStrike(state, log, hits, participant);
@@ -361,6 +364,7 @@ export function chargeStrike(
   const { kit } = participant;
   const { cooldownMs, damage } = state.params.dna[participant.dna];
   kit.released = kit.held;
+  restartEscape(participant);
   participant.cooldownTicks = msToTicks(state.params, cooldownMs);
   emit(log, {
     type: "collision",
@@ -490,6 +494,7 @@ export function attack(
     const kit = state.params.dna[participant.dna];
     const damage = participant.damage ?? kit.damage;
     intent.attackLatch = false;
+    restartEscape(participant);
     participant.cooldownTicks = msToTicks(state.params, kit.cooldownMs);
     const dir = participant.facing;
     const reach = fanned ? null : blowReach(state.params, participant);
@@ -703,7 +708,7 @@ export function applyHits(
     if (dealt > 0) steps.push(hit);
     target.hp -= dealt;
     if (dealt > 0) state.idleTicks = 0;
-    target.exitTicks = 0;
+    restartEscape(target);
     state.totals.find((t) => t.id === by)!.dealt += dealt;
     state.totals.find((t) => t.id === targetId)!.taken += dealt;
     emit(log, {
