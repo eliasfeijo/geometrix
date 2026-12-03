@@ -160,6 +160,7 @@ export function App() {
       }}
       onWatch={watch}
       onRoom={(code) => navigate(locationForRoom(code, where.slot))}
+      onRoomSession={(code) => navigate(locationForSession(code, where.slot))}
       onReplayFile={(file) => {
         setMessage(null);
         setFile({ kind: "file", file });

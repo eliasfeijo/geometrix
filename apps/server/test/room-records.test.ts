@@ -24,6 +24,7 @@ import {
   type RoomBattlesResponse,
   type RoomForm,
   type RoomSessionFile,
+  type RoomsResponse,
 } from "@geometrix/protocol";
 import Database from "better-sqlite3";
 import { afterAll, afterEach, describe, expect, test } from "vitest";
@@ -369,6 +370,12 @@ describe("after a restart (K-5, D31)", () => {
       ((await list.res.json()) as RoomBattlesResponse).room.closedAt,
     ).not.toBeNull();
     expect((await second.get(`/api/rooms/${code}/battles/1`)).status).toBe(200);
+    // D53: the lobby lists it, with no token's trace.
+    const { rooms } = (await (
+      await second.get("/api/rooms")
+    ).res.json()) as RoomsResponse;
+    expect(rooms.find((r) => r.code === code)).toMatchObject({ battles: 1 });
+    expect(JSON.stringify(rooms)).not.toContain("token");
     expect(
       (await second.get(`/api/rooms/${code}/session?token=${tokens[0]}`))
         .status,

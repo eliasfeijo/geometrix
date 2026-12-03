@@ -8,10 +8,13 @@ import type {
   JoinRoomResponse,
   RoomAnswersRequest,
   RoomQuestionsResponse,
+  RoomsResponse,
 } from "@geometrix/protocol";
 import { request } from "../api.ts";
 
 const room = (code: string) => `/api/rooms/${encodeURIComponent(code)}`;
+
+export const listRooms = () => request<RoomsResponse>("/api/rooms");
 
 export const createRoom = (body: CreateRoomRequest) =>
   request<CreateRoomResponse>("/api/rooms", body);

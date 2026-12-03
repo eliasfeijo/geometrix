@@ -1,4 +1,5 @@
 import type { BattleSummary, ParticipantSummary } from "@geometrix/protocol";
+import { roomCounts, roomState } from "../src/room/texts.ts";
 import { describe, expect, it } from "vitest";
 import { cardSeen, saveCardSeen } from "../src/room/card-seen.ts";
 import {
@@ -178,5 +179,25 @@ describe("the controls card (plan 7.5)", () => {
     expect(cardSeen(storage)).toBe(false);
     saveCardSeen(storage);
     expect(cardSeen(storage)).toBe(true);
+  });
+});
+
+describe("the lobby's rooms (D53)", () => {
+  const room = {
+    code: "K7Q2M9XA4T3B",
+    createdAt: "2026-12-03T10:00:00.000Z",
+    closedAt: null,
+    admin: "Elias",
+    players: 3,
+    connected: 1,
+    battles: 7,
+  };
+
+  it("says who and how much, and whether it is open", () => {
+    expect(roomCounts(room)).toBe("admin Elias · 3 jogadores · 7 batalhas");
+    expect(roomState(room)).toBe("aberta · 1 conectado");
+    expect(
+      roomState({ ...room, closedAt: "2026-12-03T14:05:00.000Z" }),
+    ).toMatch(/^encerrada em 0[34]\/12, \d\d:05$/);
   });
 });

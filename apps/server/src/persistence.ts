@@ -741,6 +741,18 @@ export class Store {
     return rows.map(toRoom);
   }
 
+  /** Every room, the newest first, with how many battles it stored. */
+  allRooms(): (RoomRow & { battles: number })[] {
+    const rows = this.db
+      .prepare(
+        `SELECT rooms.*, (SELECT COUNT(*) FROM room_battles
+           WHERE room_battles.code = rooms.code) AS battles
+         FROM rooms ORDER BY rooms.rowid DESC`,
+      )
+      .all() as (RoomRecordRow & { battles: number })[];
+    return rows.map((r) => ({ ...toRoom(r), battles: r.battles }));
+  }
+
   /** A scored battle with its ticks, all or nothing (K-1). */
   addRoomBattle(code: string, battle: RoomBattleRecord): void {
     const { n, startedAt, log, summary } = battle;

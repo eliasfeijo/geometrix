@@ -15,6 +15,7 @@ import {
 import { REJECT_TEXTS, teamName } from "./format.ts";
 import { lobbyResult } from "./match-end.ts";
 import { createRoom } from "./room/api.ts";
+import { LobbyRooms } from "./room/lobby-rooms.tsx";
 import { guestName, saveRoomToken } from "./room/location.ts";
 import { roomHttpText } from "./room/texts.ts";
 import { loadName, loadSession, saveName, saveSession } from "./session.ts";
@@ -30,6 +31,8 @@ type Props = {
   onWatch(worldId: number): void;
   /** Goes to a room whose token is stored (U-1). */
   onRoom(code: string): void;
+  /** A room's session screen (D53). */
+  onRoomSession(code: string): void;
   onReplayFile(file: File): void;
 };
 
@@ -114,6 +117,12 @@ export function Lobby(props: Props) {
         disabled={busy}
         onRoom={props.onRoom}
         onError={setError}
+      />
+
+      <LobbyRooms
+        refreshMs={REFRESH_MS}
+        onRoom={props.onRoom}
+        onSession={props.onRoomSession}
       />
 
       <CreateWorld

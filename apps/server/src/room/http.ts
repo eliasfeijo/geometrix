@@ -1,4 +1,5 @@
-// The room's HTTP routes (M2 combat mode plan section 6, P9, P13): create a
+// The room's HTTP routes (M2 combat mode plan section 6, P9, P13): list the
+// rooms (D53), create a
 // room, whose creator is its admin, and join one by its code, each answered
 // with the token the player's socket connects with (only its hash is kept);
 // and the session, read from the store, so it stays open after the room
@@ -17,6 +18,8 @@ import {
   type RoomBattlesResponse,
   type RoomHttpError,
   type RoomQuestionsResponse,
+  type RoomsResponse,
+  type RoomSummary,
 } from "@geometrix/protocol";
 import { hashToken } from "../hash.ts";
 import { HttpError, parse, readJson, type Reply } from "../http-util.ts";
@@ -52,6 +55,10 @@ export async function roomRoute(
   url: URL,
 ): Promise<Reply | null> {
   const { rooms, store } = context;
+  if (url.pathname === "/api/rooms" && req.method === "GET") {
+    const body: RoomsResponse = { rooms: listed(rooms, store) };
+    return { status: 200, body };
+  }
   if (url.pathname === "/api/rooms" && req.method === "POST") {
     const { name } = parse(createRoomRequest, await readJson(req));
     const token = newToken();
@@ -131,6 +138,31 @@ export async function roomRoute(
     default:
       return null;
   }
+}
+
+/**
+ * D53: the open rooms, then the closed ones that have battles to see, each
+ * group the newest first.
+ */
+function listed(rooms: Rooms, store: Store): RoomSummary[] {
+  const all = store.allRooms().map((row): RoomSummary => {
+    // The live room is ahead of its stored row in who is connected.
+    const host = rooms.find(row.code);
+    const model = host?.model ?? row.model;
+    return {
+      code: row.code,
+      createdAt: row.createdAt,
+      closedAt: row.closedAt,
+      admin: model.players.find((p) => p.id === model.admin)?.name ?? "?",
+      players: model.players.length,
+      connected: host?.model.players.filter((p) => p.connected).length ?? 0,
+      battles: row.battles,
+    };
+  });
+  return [
+    ...all.filter((r) => r.closedAt === null),
+    ...all.filter((r) => r.closedAt !== null && r.battles > 0),
+  ];
 }
 
 /** The stored room, open or closed. */

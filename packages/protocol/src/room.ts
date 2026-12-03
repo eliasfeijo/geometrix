@@ -408,6 +408,24 @@ export type RoomBattlesResponse = {
 /** GET /api/rooms/<code>/questions. */
 export type RoomQuestionsResponse = { questions: string[] };
 
+/** A room as the lobby lists it (D53). */
+export type RoomSummary = {
+  code: string;
+  createdAt: string;
+  /** Null while the room is open. */
+  closedAt: string | null;
+  /** The admin's name. */
+  admin: string;
+  players: number;
+  /** Players connected now; none in a closed room. */
+  connected: number;
+  /** Stored battles. */
+  battles: number;
+};
+
+/** GET /api/rooms: the open rooms, then the closed ones with battles. */
+export type RoomsResponse = { rooms: RoomSummary[] };
+
 /** One player's answers to the questionnaire (D28), one per question. */
 export type RoomAnswers = {
   player: number;
