@@ -31,11 +31,16 @@
 Chat, console and macros were slice C of M2, which left the milestone (2026-11-20): they wait for a milestone.
 
 ## Proposal
+- **Talking in the combat mode at P** (owner, 2026-12-03, slice V's checkpoint V1; "seria interessante de ter para o
+  P, se for viável"): **voice** by an audio stream from the microphone, so the playtest does not require a Discord
+  call, **only if viable and sensible**; the other option is a **simple chat** (the free chat decided above, which
+  waits for a milestone).
 - **One verb, one command** (agent): each console verb becomes a command of the same versioned vocabulary, with the
   same validations and refusals as a click. No verb has more power than the interface.
 - **LLM at authoring time** (agent): generate and review the template bank offline, outside the game.
 
 ## Open questions
+- For P: voice, a simple chat, or an outside call?
 - Which channels exist: team, global (BYOND's `OOC`), whisper? What does a bot "read" in the chat?
 - Verb syntax: `say`, `ooc`, `/command`?
 - The rate limit: how many messages and commands per window?

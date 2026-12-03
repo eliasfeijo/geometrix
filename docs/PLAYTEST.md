@@ -5,7 +5,7 @@ lab groups 1–6 and 8) are done; their scripts are summarized below, and their 
 `tasks.md`. The junction groups J1–J5 were played freely at slice D's checkpoint C2 (2026-11-25; J6 left to P).
 The rebalance groups (checkpoint C3) were played on 2026-11-28 (R4 and R5 skipped by the owner; findings in R's
 [F7 record](specs/m2-rebalance/tasks.md)).
-**Pending:** the combat mode's V1 (below) and lab group 7 (the movement options).
+**Pending:** the combat mode's V2 (after F7) and lab group 7 (the movement options).
 **Next:** the friends' playtest (slice P, [ROADMAP](ROADMAP.md)), whose script is written in P's spec.
 
 The game's interface is in Portuguese; the labels below are quoted as they appear on screen, with a gloss.
@@ -651,11 +651,12 @@ Q5 Did the AI's square charge a target that was only standing in the open (spec 
 Q6 The bots' battles on the map: did the results look sensible?
 ```
 
-## The combat mode (checkpoint V1)
+## The combat mode (checkpoint V1) — played 2026-12-03
 
 Slice V's room of battles ([spec](specs/m2-combat-mode/spec.md) §8, [tasks](specs/m2-combat-mode/tasks.md) F6): the
 owner runs a room alone with a few tabs, before P brings friends. The session's screens are not here (V2, after F7).
 The groups are **scenarios with a stop condition**; each is sent on its own, planned again from the earlier answers.
+The findings are in the [F6 record](specs/m2-combat-mode/tasks.md).
 
 The questions V1 answers: **can a newcomer learn it in minutes** and **can the owner run a session alone** (spec §1,
 questions 2 and 4), **which arena preset feels wrong in size**, and **what is missing before the friends**.
@@ -671,6 +672,10 @@ the command that restarts the server with the same room and the one that downloa
 Admin tab and one other side by side. **Only the focused window takes keys:** a creep of another tab stands still
 while its player does nothing, so make the places you do not drive **bots**. At the end, Ctrl+C and delete the
 scratch database.
+
+**The owner's way** (asked for during V1, and how friends will enter): in your own terminal, `npm run build`, then
+`GEO_PORT=8097 GEO_DB=/tmp/geo-v1.db npm run server`; open the address, "Criar sala" under "Modo combate", and open
+the copied link in a private window or with `&slot=2` for each other player, typing a name.
 
 ### Group V1-A: the first battle
 

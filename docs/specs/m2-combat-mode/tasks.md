@@ -373,7 +373,7 @@ what was typed only while the page is open.
 - [x] The PLAYTEST V1 group (spec §8 without the session screen), as scenarios with stop conditions
 - [x] `npm run check`, `npm run soak`, `geo verify --seed 42`, `geo battle verify` green; the dashboard (its Now is the
       orchestrator's in this wave)
-- [ ] **Checkpoint V1:** the owner's session with `dev:combat` (P17)
+- [x] **Checkpoint V1:** the owner's session with `dev:combat` (P17), 2026-12-03
 
 ### F6 record (2026-12-03)
 
@@ -429,7 +429,55 @@ and `dev:multi` smoke-run without a browser.
 **Seen in the captures, for V1:** at a battle's start the same side's creeps are adjacent in a column, and their
 names and HP bars overlap; the room's events use the world's words ("um jogador domina Bia").
 
-## F7 — The session's screens (cut if it delays P)
+### V1 record (2026-12-03): the owner's session
+
+Played with `dev:combat` (port 8097, a scratch database), then the owner's own `npm run server`. Seven scored
+battles in the first room (1×1, 3×3, 5×5, 3×3×3, 5×5×5), downloaded and verified: every battle reaches its hash.
+Nothing below was implemented in this phase.
+
+| Group | The owner's findings |
+|---|---|
+| A — first battle | Building it: fine. **The result is abrupt:** from the arena to a screen of text with no transition; it could be drawn over the match's last state, after a transition saying who won, to release the tension |
+| B — learning | **The card is drawn too small to read** and could be friendlier; **H should pause the training**. The owner did not stop to read it because it was not inviting, and expects others will not read it unless it is right in front of them with time to read |
+| C — formats | No preset felt wrong in size; watching was easy to follow. **The top zone of some three-side arenas is better:** it spawns farther away and flanks the other two while they fight. The square is worth picking: in the large arena the charge repositions it, and with teamwork it has its place (micro-stun, high melee and charge damage); a charge into a full-HP circle's back is a one-hit knockout |
+| D — running it | **"Passar admin para:" was not found**: it is a well-hidden select. The terminal was needed only to download and verify the session. The rules panel and params file: "acredito que sim". The owner suggested a disconnected creep should fight by the gambits: it already does (D22; checked headless against a real server during the session: control to the gambits and the creep moving within 3 s) |
+| D2 — lobby | Opening a second tab of one browser needs a hand-written `?slot=2` (acceptable: it eases local testing); a private window on the room's link asks for the name. **The setup should be the owner running the server and creating the room from the lobby**, each human typing a name |
+| E — world keys | The world's battle screen keys: normal |
+
+**Asked for as the next fix:** "Todos humanos" and "Todos bots" buttons (D39). The agent recommended a short fix
+branch after V1 and before F7, for these buttons and groups A, B and D's findings.
+
+**Decisions (group F):** (1) three-side zones drawn at random each battle (D37); (2) compression on the room's socket
+(D38); (3) the square's back charge stays; (4) a dead player cannot pause and a disconnected creep plays at normal
+reaction: confirmed; (5) the questionnaire's questions are P's; (6) **the session's screens (F7) come before P** (D30).
+The owner also proposed, not placed: a **capture-the-flag** experiment next to the session screens (GDD 06; **scope
+warning:** a battle package change with its version, and team tactics for the bots) and, for P, **voice** if viable or
+a **simple chat** (GDD 08). "What is missing before the friends" got no other item.
+
+**Compression, measured for D38** (offline, the seven V1 battles replayed, frames through one Node raw-deflate stream
+with context kept, level 6, flushed per frame):
+
+| Format | Frames, JSON | Compressed |
+|---|---|---|
+| 1×1 | 3.2 KB/s | 0.4 KB/s |
+| 3×3 | 13.9 KB/s | 1.0 KB/s |
+| 5×5 | 21.8 KB/s | 1.5 KB/s |
+| 3×3×3 | 18.9 KB/s | 1.3 KB/s |
+| 5×5×5 (three battles) | 24.5–29.6 KB/s | 1.6–1.9 KB/s |
+
+Not measured: the server's CPU compressing for 12 sockets (`ws` compresses per socket), its memory per socket, and
+the tunnel.
+
+**Seen during the session:**
+
+- The first room's "Admin" player connected and left 36 s after the server started, never played, and the role passed
+  to "Jogador 2"; slot 1 later asked for a name. The cause is not established (the tab links were pasted in a chat;
+  the client removes the token from the address bar, so a copied address has none).
+- Not exercised by the owner: importing a params file and sending the questionnaire (neither is in the databases).
+- Group D2 was only partly answered: a tab of the first room reconnected to the restarted server (the database), and
+  no battle was played in the room created from the lobby, so the owner did not watch a closed window's creep fight.
+
+## F7 — The session's screens (before P: owner, V1)
 
 - [ ] The session screen from the room and from `?room=<code>&session`: cards with format, players, winner,
       duration and badges, ordered by the rarest badge then newest (S-1, D32, D34; plan §7.6)
