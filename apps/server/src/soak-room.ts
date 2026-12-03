@@ -209,6 +209,8 @@ export type SocketBattle = {
   stateBytes: number;
   /** The most frame bytes in any second of the battle. */
   peakFrameBytes: number;
+  /** Everything read from the wire, compressed (D38). */
+  wireBytes: number;
 };
 
 export type Spread = { median: number; mean: number; max: number };
@@ -229,6 +231,7 @@ export type Bandwidth = {
   frames: Spread;
   states: Spread;
   peak: number;
+  wire: Spread;
 };
 
 /** Bytes per socket per second, by format, over every socket and battle. */
@@ -242,6 +245,7 @@ export function bandwidth(readings: readonly SocketBattle[]): Bandwidth[] {
       frames: spread(own.map((r) => r.frameBytes / r.seconds)),
       states: spread(own.map((r) => r.stateBytes / r.seconds)),
       peak: Math.max(0, ...own.map((r) => r.peakFrameBytes)),
+      wire: spread(own.map((r) => r.wireBytes / r.seconds)),
     };
   });
 }
@@ -313,6 +317,8 @@ export type SoakRoomResult = {
   sessions: SessionCheck[];
   /** The database file and its WAL at the end, MB. */
   dbMb: number;
+  /** Sockets that agreed on permessage-deflate (D38), of all of them. */
+  compressed: { sockets: number; of: number };
   /** Sockets the server dropped, rejects by reason and client errors. */
   drops: number;
   rejects: Record<string, number>;
@@ -337,7 +343,7 @@ export function verdicts(result: SoakRoomResult) {
       ),
     connected: result.drops === 0,
     onTime: result.server.late === 0,
-    bandwidth: five === undefined ? null : five.frames.max <= FRAME_BUDGET,
+    bandwidth: five === undefined ? null : five.wire.max <= FRAME_BUDGET,
   };
 }
 
@@ -393,17 +399,23 @@ export function report(result: SoakRoomResult): string {
     `- Server memory max ${server.maxRssMb.toFixed(0)} MB; database ` +
       `${result.dbMb.toFixed(1)} MB at the end`,
     "",
-    "## Bytes per socket per second, during battles (KB, JSON payload)",
+    `- Compression (permessage-deflate): agreed on ` +
+      `${result.compressed.sockets} of ${result.compressed.of} sockets`,
+    "",
+    "## Bytes per socket per second, during battles (KB)",
     "",
     "One reading per socket per battle, from the battle's opening to its " +
-      "result. Frames are the budgeted ones; roomState goes out on every " +
-      "change, the RTTs included.",
+      "result. The wire columns are everything the socket read, compressed " +
+      "and framed (frames, roomState, pings, acks): the budgeted ones. The " +
+      "others are the messages' JSON before compression; roomState goes out " +
+      "on every change, the RTTs included.",
     "",
-    "| Format | Readings | Frames median | Frames mean | Frames worst | Frames, peak second | roomState mean | roomState worst |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| Format | Readings | Wire mean | Wire worst | Frames JSON median | Frames mean | Frames worst | Frames, peak second | roomState mean | roomState worst |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...bandwidth(result.readings).map(
       (b) =>
-        `| ${b.format} | ${b.readings} | ${kb(b.frames.median)} | ` +
+        `| ${b.format} | ${b.readings} | ${kb(b.wire.mean)} | ` +
+        `${kb(b.wire.max)} | ${kb(b.frames.median)} | ` +
         `${kb(b.frames.mean)} | ${kb(b.frames.max)} | ${kb(b.peak)} | ` +
         `${kb(b.states.mean)} | ${kb(b.states.max)} |`,
     ),
@@ -416,7 +428,7 @@ export function report(result: SoakRoomResult): string {
 
 export function battlesCsv(result: SoakRoomResult): string {
   return [
-    "room,battle,format,socket,seconds,frames,frameBytes,stateBytes,peakFrameBytes",
+    "room,battle,format,socket,seconds,frames,frameBytes,stateBytes,peakFrameBytes,wireBytes",
     ...result.readings.map((r) =>
       [
         r.room,
@@ -428,6 +440,7 @@ export function battlesCsv(result: SoakRoomResult): string {
         r.frameBytes,
         r.stateBytes,
         r.peakFrameBytes,
+        r.wireBytes,
       ].join(","),
     ),
     "",

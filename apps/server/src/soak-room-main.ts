@@ -125,6 +125,7 @@ for (const room of rooms) {
   }
 }
 server.send("stop");
+const sockets = rooms.flatMap((room) => room.clients);
 
 const result: SoakRoomResult = {
   id,
@@ -135,6 +136,11 @@ const result: SoakRoomResult = {
   battles,
   sessions,
   dbMb,
+  compressed: {
+    sockets: sockets.filter((c) => c.extensions.includes("permessage-deflate"))
+      .length,
+    of: sockets.length,
+  },
   drops,
   rejects,
   errors,
@@ -236,6 +242,7 @@ async function play(room: Room): Promise<void> {
           stateBytes: tally.stateBytes,
           // A hole in the array is a second with no frame.
           peakFrameBytes: Math.max(0, ...tally.seconds.filter(Boolean)),
+          wireBytes: tally.wireBytes,
         });
       }
     }

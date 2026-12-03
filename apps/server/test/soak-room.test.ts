@@ -163,6 +163,7 @@ describe("the readings", () => {
     frameBytes,
     stateBytes: 1000,
     peakFrameBytes: frameBytes / 5,
+    wireBytes: frameBytes / 10,
   });
 
   const result = (over: Partial<SoakRoomResult> = {}): SoakRoomResult => ({
@@ -183,6 +184,7 @@ describe("the readings", () => {
     battles: [{ room: 0, n: 1, format: "5x5", seconds: 10, winner: 0 }],
     sessions: [{ battles: 1, mismatches: [] }],
     dbMb: 1,
+    compressed: { sockets: 12, of: 12 },
     drops: 0,
     rejects: {},
     errors: [],
@@ -199,6 +201,7 @@ describe("the readings", () => {
         frames: { median: 30_000, mean: 20_000, max: 30_000 },
         states: { median: 100, mean: 100, max: 100 },
         peak: 60_000,
+        wire: { median: 3000, mean: 2000, max: 3000 },
       },
     ]);
   });
@@ -206,7 +209,8 @@ describe("the readings", () => {
   test("a sound run passes, its bandwidth told apart", () => {
     expect(passed(result())).toBe(true);
     expect(report(result())).toContain("bandwidth within budget");
-    const over = result({ readings: [reading("5x5", 200_000)] });
+    // The budget is what travels, compressed (D38).
+    const over = result({ readings: [reading("5x5", 2_000_000)] });
     expect(passed(over)).toBe(true);
     expect(report(over)).toContain("bandwidth OVER");
   });
@@ -268,6 +272,10 @@ describe("the soak's client", () => {
     const [tally] = client.tallies;
     expect(tally!.frames).toBe(client.results[0]!.summary.ticks);
     expect(tally!.frameBytes).toBeGreaterThan(0);
+    // The room's socket is compressed (D38): less travels than the JSON.
+    expect(client.extensions).toContain("permessage-deflate");
+    expect(tally!.wireBytes).toBeGreaterThan(0);
+    expect(tally!.wireBytes).toBeLessThan(tally!.frameBytes / 2);
     const session = await t.get(`/api/rooms/${code}/session?token=${token}`);
     const file = (await session.res.json()) as RoomSessionFile;
     expect(checkSession(file)).toEqual({ battles: 1, mismatches: [] });
