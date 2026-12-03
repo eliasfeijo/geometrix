@@ -53,7 +53,7 @@ A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
 
 ## 3. Scope decisions this spec assumes
 
-D1–D10, D29–D30, D35 and D44–D49 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
+D1–D10, D29–D30, D35 and D44–D51 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
 after V F3, 2026-12-03). The others were the
 **agent's proposals**, **accepted by the owner with the spec** (2026-12-03); those marked **(gameplay)** complete the
 GDD and are in GDD 06. The numbers are in §6 and are guesses.
@@ -109,6 +109,8 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D47 | The card in room battles **(owner, 2026-12-03, V2)** | The large card no longer opens over a room battle's countdown; H still shows it. It still opens on a browser's first visit to a room and over every training's pause (D42) | 3 s are not enough to read it, and it was noise in every battle |
 | D48 | Following a replay **(owner, 2026-12-03, V2)** | The moment asked for (from the list or a mark) is outlined, apart from the filled highlight of the ones the replay is on, and the list stays on it until the replay reaches it. The timeline's marks are in their side's color, and hovering one shows a card with its moments and, for a fall, the final blow and what the killer took from the fallen | A click highlighting an earlier moment looked like a bug |
 | D49 | The result table **(owner, 2026-12-03, V2)** | At a battle's end and in the replay: who survived longest first, then by kills, damage dealt and id; a column with when each fell; hovering HP, damage dealt, damage taken or kills shows who did it | The table did not tell the battle's story |
+| D50 | Leaving the result **(owner, 2026-12-03, V2; gameplay)** | The result time (§6) goes from 8 s to 15 s, and "Voltar à sala" takes only who clicks it out of the result. The admin may start the next battle while a result still shows: who still looks at it is taken to the new one | The table's cards need more than 8 s |
+| D51 | The arena's place **(owner, 2026-12-03, V2)** | The room's battle and training center the arena in the room left for it | It hung from the top left corner |
 
 ## 4. Scope
 
@@ -227,7 +229,7 @@ are new, in a room params file:
 | 5×5×5 arena (and 4 sides) | 51 × 51 | a fourth zone for 4 sides |
 | Admin handover | 60 s disconnected | |
 | Empty room closes | 10 min | |
-| Result before going back | 8 s | the announcement, then the table (D40); 5 s until V1 |
+| Result before going back | 15 s | the announcement, then the table (D40); 5 s until V1, 8 s until V2 (D50) |
 | RTT ping | every 2 s | |
 | Ping timeout | 6 s with no ping answered | the owner's (D36); provisional |
 | Multi-kill | 3 kills by one player in a battle | the owner's "triple kill" |

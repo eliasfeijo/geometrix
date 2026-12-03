@@ -78,7 +78,7 @@ keys refused), loaded from `GEO_ROOM_PARAMS` (default `params/room.json`):
 {
   "battle": { "inactivity": { "timeoutMs": 30000 } },
   "pause": { "countdownMs": 3000 },
-  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 8000, "pingMs": 2000, "pingTimeoutMs": 6000 },
+  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 15000, "pingMs": 2000, "pingTimeoutMs": 6000 },
   "badges": { "multiKill": 3, "loneWinnerHpPermille": 250, "flawlessMinPerSide": 2, "oneAgainstManyKills": 2 },
   "session": { "momentLeadInMs": 3000, "previewSpeed": 8 }
 }
@@ -549,7 +549,8 @@ Then the announcement moves up and the table comes over the dimmed arena (11):
     time: the result shows as in 11, with "[ De novo ]" and "[ Voltar à sala ]" in place of the countdown.
 11. The announcement: the winning side and its creeps still up, or "Empate" ("por inatividade", D18). The table is
     the world's `ResultTable` with the player's name and kills instead of the load; an `escapedIdle` outcome reads
-    "empate". "De volta à sala em N s" counts down. Its order and columns are D49's: who survived longest first (then
+    "empate". "De volta à sala em N s" counts down beside "[ Voltar à sala ]", which takes only that player out; the
+    admin may start again meanwhile (D50). Its order and columns are D49's: who survived longest first (then
     kills, damage dealt, id), "caiu em", and a hover card over HP, damage dealt, damage taken and kills. Their data
     is the battle's hits and falls, added up from the frames; a screen that opened mid-battle replays the stored log
     (a training stores none, so such a screen has no cards).
