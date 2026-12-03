@@ -77,9 +77,9 @@ the same outcomes). A draw is a battle with no winner.
       `parseBattleParams`; `clearScore`; `passAdmin`; every admin command refused to others (`notAdmin`)
 - [x] `startIssue` (V-7) and `setupOf`: names, the DNA's default preset for humans, bots' preset and reaction, full HP,
       empty carry, the seed (B-1; P7)
-- [ ] `room/battle.ts`: `RoomBattle` on `BattleClock`; control commands on tick 0, at a disconnect and a reconnect
+- [x] `room/battle.ts`: `RoomBattle` on `BattleClock`; control commands on tick 0, at a disconnect and a reconnect
       (B-3, D22; P4); inputs only from the seat's player (B-2)
-- [ ] `room/pause.ts`: pausing, paused, resuming; the clock stopped while held; refused to non-seated players and
+- [x] `room/pause.ts`: pausing, paused, resuming; the clock stopped while held; refused to non-seated players and
       during a countdown (B-6; P3)
 - [ ] `room/summary.ts`: per-participant counters, kills by player, badges and moments, the cover tick, on hand-built
       events (D19, D26, D32, D33; P12)
