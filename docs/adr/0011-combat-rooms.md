@@ -1,6 +1,6 @@
 # ADR-0011: Combat rooms: battles hosted by the server with no world
 
-**Status:** Proposed · **Date:** 2026-12-03
+**Status:** Accepted (2026-12-03) · **Date:** 2026-12-03
 **Related:** ADR-0001 (world and battle separated: a room is the battle side alone), ADR-0004 (the world's
 persistence, which rooms do not use), ADR-0005 (the tunnel and the one server), ADR-0008 (the battle package, driven
 directly here), ADR-0010 (the junction host, which rooms do not go through),
@@ -24,7 +24,7 @@ handful of humans, battles of 1 to 3 minutes, a session of a few hours on the ow
 
 ## Alternatives
 
-- **A. A room host on the server that drives the battle package directly** (recommended).
+- **A. A room host on the server that drives the battle package directly** (chosen).
   - Pros: the battle package already exposes everything (create from a setup, step with commands, the view, the
     events, the log, the hash); the lab's host shows the real-time loop, free of the worker API; no world, so no
     locked creeps, no pace and no results to send back. The same server, port and tunnel serve worlds and rooms.

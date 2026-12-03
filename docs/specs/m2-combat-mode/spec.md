@@ -1,9 +1,9 @@
 # M2 spec — The combat mode
 
-**Status:** Draft · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice V
+**Status:** Approved (2026-12-03) · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice V
 **Related GDD:** [06](../../gdd/06-battles.md) (the combat mode, the grid, the kits, the arcane duelist),
 [02](../../gdd/02-creeps-and-domination.md) (the DNAs and their kits), [07](../../gdd/07-autopilot.md) (battle
-gambits) · **ADR:** [0011](../../adr/0011-combat-rooms.md) (combat rooms, `Proposed`, §9);
+gambits) · **ADR:** [0011](../../adr/0011-combat-rooms.md) (combat rooms, `Accepted`);
 [0008](../../adr/0008-battle-package.md) (the battle package), [0005](../../adr/0005-mvp-deploy-vps-websocket.md)
 (deploy through a tunnel), [0009](../../adr/0009-prediction-in-the-lab.md) (prediction, `Proposed`, unchanged here)
 
@@ -53,9 +53,9 @@ A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
 
 ## 3. Scope decisions this spec assumes
 
-D1–D10, D29–D30 and D35 are the owner's (the round of 2026-12-03 and the spec's review, §2). The others are the **agent's proposals**, to be accepted with the
-spec; those marked **(gameplay)** complete the GDD and go into GDD 06 on acceptance. The numbers are in §6 and are
-guesses.
+D1–D10, D29–D30 and D35 are the owner's (the round of 2026-12-03 and the spec's review, §2). The others were the
+**agent's proposals**, **accepted by the owner with the spec** (2026-12-03); those marked **(gameplay)** complete the
+GDD and are in GDD 06. The numbers are in §6 and are guesses.
 
 | # | Decision | Default | Why |
 |---|---|---|---|
@@ -250,9 +250,10 @@ are new, in a room params file:
 
 ## 9. Prerequisites before the `plan.md`
 
-- The owner's acceptance of the agent's proposals (D11–D28, D31–D34); the gameplay ones go into GDD 06.
-- **ADR-0011** (`Proposed`): combat rooms, battles hosted by the server with no world, live in memory, their
-  sessions in SQLite, with their own protocol messages. To be accepted with the spec.
+- The owner's acceptance of the agent's proposals (D11–D28, D31–D34) ✅ with the spec (2026-12-03); the gameplay
+  ones are in GDD 06.
+- **ADR-0011** ✅ `Accepted` (2026-12-03): combat rooms, battles hosted by the server with no world, live in memory,
+  their sessions in SQLite, with their own protocol messages.
 
 ## 10. Open questions
 
