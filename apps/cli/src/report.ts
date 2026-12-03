@@ -135,6 +135,9 @@ export function renderReport(run: RunData): string {
         ],
         ["Estrategistas", botsLine(meta.strategists, meta.difficulties)],
         ["Parâmetros", `\`${meta.paramsSource}\``],
+        ...(meta.battleParamsSource === undefined
+          ? []
+          : [["Parâmetros de batalha", `\`${meta.battleParamsSource}\``]]),
         ["Versão do sim", String(meta.simVersion)],
         ...(meta.shock === null
           ? []

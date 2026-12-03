@@ -20,6 +20,7 @@ import {
   type StrategistId,
   type WorldState,
 } from "@geometrix/sim";
+import type { BattleParams } from "@geometrix/battle";
 import { strategistChoices } from "./choices.ts";
 import { EncounterTracker, type EncounterTally } from "./encounters.ts";
 import {
@@ -62,6 +63,8 @@ export type RunMeta = {
   difficulties?: Difficulty[];
   balanced: typeof BALANCED;
   paramsSource: string;
+  /** The battle params' file, when not params/battle.json (--battle-params). */
+  battleParamsSource?: string;
   finalHash: string;
   /** Wall-clock seconds the simulation took. */
   wallSeconds: number;
@@ -86,11 +89,15 @@ export type SimResult = {
   state: WorldState;
 };
 
+export type BattleSource = { params: BattleParams; source: string };
+
 export type SimOptions = {
   id: string;
   seed: number;
   params: Params;
   paramsSource: string;
+  /** The battles' params and their file; params/battle.json by default. */
+  battle?: BattleSource | null;
   ticks: number;
   /** ×N for real time; the params' world.multiplier by default. */
   multiplier?: number;
@@ -141,7 +148,7 @@ export function simulate(
         pace.shocked(s, shock, before, applyShock(s, shock).length);
       }
     },
-    defaultBattleParams(),
+    options.battle?.params ?? defaultBattleParams(),
     options.concede ?? null,
   );
   const wallSeconds = (clock() - started) / 1000;
@@ -167,6 +174,7 @@ export function simulate(
       difficulties,
       balanced: BALANCED,
       paramsSource: options.paramsSource,
+      ...(options.battle ? { battleParamsSource: options.battle.source } : {}),
       finalHash: stateHash(state),
       wallSeconds,
       commands: log.length,
