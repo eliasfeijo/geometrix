@@ -53,7 +53,8 @@ A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
 
 ## 3. Scope decisions this spec assumes
 
-D1–D10, D29–D30 and D35 are the owner's (the round of 2026-12-03 and the spec's review, §2). The others were the
+D1–D10, D29–D30 and D35 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
+after V F3, 2026-12-03). The others were the
 **agent's proposals**, **accepted by the owner with the spec** (2026-12-03); those marked **(gameplay)** complete the
 GDD and are in GDD 06. The numbers are in §6 and are guesses.
 
@@ -89,6 +90,7 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D28 | The questionnaire **(agent)** | An "end of session" form each player can open in the room: its questions come from a text file on the server (P writes them, not this slice), and the answers are saved in SQLite with the session, by player name | §2; the owner gets the answers next to the battles they talk about |
 | D29 | The session's history **(owner)** | §2; how: D26, D31 | §2 |
 | D35 | The inactivity clock **(owner)** | The room's params start with `inactivity.timeoutMs` at **30,000 ms** instead of the world's 15,000; the admin changes it in the rules panel (D20), per battle | §2 |
+| D36 | A silent socket **(owner, 2026-12-03, after V F3; gameplay)** | A room socket that answers no ping for the ping timeout (§6, 6 s) is treated as disconnected: the same path as a closed socket (D22), so a player with no other socket open has their creep played by its DNA's preset gambits | A dropped tunnel closes nothing: without it the player stays "connected" until TCP gives up, and their creep stands idle |
 | D30 | The session's screens **(owner)** | §2; the last phase of V, cut if it delays P (the persistence stays) | §2 |
 | D31 | A session outlives its room **(agent)** | The room's form, params, score, players and their tokens are stored with the session. After a server restart the room **reopens from its link** with them; a battle that was running is lost and not stored. When the room closes, its session stays readable by the same link: the screens of D34, with no room | A restart during P should cost one battle, not the evening's score; the friends can see the session afterwards |
 | D32 | Battles that stood out **(owner's examples; agent's list; gameplay)** | Each stored battle gets **badges**, and the session's screen shows the battles with badges first, the rarest first. The owner's: a **multi-kill** (one player kills 3 or more in a battle: triple, quadra…) and a **lone winner** (the winning side ends with a single creep, at 25% of its HP or less). The agent's: **flawless** (the winning side of a battle of at least 2 per side loses nobody), **the duelist's combo** (a parry, a riposte, a shadow step and a backstab by one triangle ending in a kill) and **one against many** (a creep that kills 2 or more enemies while it is the last of its side). Thresholds in §6 | The owner's examples, plus the moments the kits and the duelist were built for |
@@ -168,6 +170,7 @@ Requirements in EARS form. **V-** for the room, **B-** for its battles, **T-** f
 - **K-5** When the server restarts, it shall reopen each open room from its session (D31), without the battle that
   was running.
 - **K-2** The server shall measure each connection's RTT and give it to the room.
+- **K-6** While a room socket has answered no ping for the ping timeout, the server shall treat it as closed (D36).
 - **K-3** When the admin asks, the server shall give the session (summaries and logs) as one file.
 - **K-4** When a player sends the questionnaire, the server shall save the answers with the session.
 
@@ -208,6 +211,7 @@ are new, in a room params file:
 | Empty room closes | 10 min | |
 | Result table before going back | 5 s | |
 | RTT ping | every 2 s | |
+| Ping timeout | 6 s with no ping answered | the owner's (D36); provisional |
 | Multi-kill | 3 kills by one player in a battle | the owner's "triple kill" |
 | Lone winner | the last creep of the winning side at 25% HP or less | the owner's "pouco hp" |
 | Flawless | at least 2 per side, no death on the winning side | |
