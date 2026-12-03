@@ -767,7 +767,7 @@ Interpretations in the code, to validate:
 
 - [x] The §7 sweeps again with the kits; the numbers that move
 - [x] **The border escape** (C4): any move or act on the ring starts the count over
-- [ ] **The strategist's strength weights** from the junction matrix, measured with the new escape (C4)
+- [x] **The strategist's strength weights** from the junction matrix, measured with the new escape (C4)
 - [ ] The §7 sweeps again after both
 - [ ] **Checkpoint C4:** the targets with the kits; R closes
 
