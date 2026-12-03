@@ -6,6 +6,7 @@
 // "@geometrix/protocol/stream". The client's messages and the HTTP bodies,
 // checked with zod, are in room-messages.ts.
 
+import { NAMES, nameAt } from "@geometrix/sim";
 import type {
   Arena,
   BattleLog,
@@ -488,4 +489,18 @@ export function roomSlug(title: string): string {
     .replace(/^-/, "")
     .slice(0, ROOM_SLUG_MAX)
     .replace(/-$/, "");
+}
+
+/** Room enough for a side's places before the next side's names start. */
+const NAMES_PER_SIDE = 40;
+
+/**
+ * A bot's name (D55): one of the world's creep names, its own for each place
+ * of a room and the same in every battle there, so the form shows it before
+ * the start. The room's code picks where in the list its names begin.
+ */
+export function botName(code: string, side: number, place: number): string {
+  let from = 0;
+  for (const c of code) from = (from * 31 + c.charCodeAt(0)) % NAMES.length;
+  return nameAt((from + side * NAMES_PER_SIDE + place) % NAMES.length);
 }

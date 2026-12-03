@@ -69,7 +69,11 @@ export function ResultRows({ summary, tally, ticksPerSecond }: RowProps) {
             return (
               <tr key={p.participant}>
                 <td style={{ color: sideColor(p.side) }}>
-                  {DNA_GLYPHS[p.dna]} {p.name} ({sideLetter(p.side)})
+                  {DNA_GLYPHS[p.dna]}{" "}
+                  <span class={p.player === null ? undefined : "human-name"}>
+                    {p.name}
+                  </span>{" "}
+                  ({sideLetter(p.side)})
                 </td>
                 <td>{p.player === null ? "IA" : p.name}</td>
                 <td>{outcomeText(p.outcome)}</td>

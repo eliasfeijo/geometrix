@@ -51,6 +51,20 @@
   stroke-width: 0.14px;
 }
 
+/* A human's name glows, in the arena and in the pages' lists (combat mode
+   D55): bots have names of their own. */
+.battle-name-human {
+  font-weight: 700;
+  filter: drop-shadow(0 0 0.25px #fff) drop-shadow(0 0 0.25px #fff);
+}
+
+.human-name {
+  font-weight: 700;
+  text-shadow:
+    0 0 4px rgb(255 255 255 / 0.9),
+    0 0 9px rgb(255 255 255 / 0.6);
+}
+
 .battle-effect {
   pointer-events: none;
 }

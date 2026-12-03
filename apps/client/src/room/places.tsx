@@ -2,6 +2,7 @@
 // section 7.2, notes 2 to 4): the format and arena, each side's places and
 // one's own DNA picker.
 
+import { botName } from "@geometrix/protocol";
 import { DNAS, type Dna } from "@geometrix/battle";
 import type { Place } from "@geometrix/protocol";
 import { sideColor } from "../battle/arena-view.tsx";
@@ -48,7 +49,7 @@ export function PlaceList() {
             <h3 style={{ color: sideColor(side) }}>Lado {sideLetter(side)}</h3>
             <ul>
               {places.map((place, i) => (
-                <PlaceLine key={i} place={place} />
+                <PlaceLine key={i} place={place} side={side} index={i} />
               ))}
             </ul>
           </div>
@@ -58,11 +59,21 @@ export function PlaceList() {
   );
 }
 
-function PlaceLine({ place }: { place: Place }) {
+function PlaceLine({
+  place,
+  side,
+  index,
+}: {
+  place: Place;
+  side: number;
+  index: number;
+}) {
   const { control } = useRoom();
   const room = useRoomView()!;
   const { view, me } = room;
-  if (place.kind === "bot") return <li>{botText(place)}</li>;
+  if (place.kind === "bot") {
+    return <li>{botText(place, botName(view.code, side, index))}</li>;
+  }
   const locked = place.locked ? " · travado" : "";
   if (place.player === null) {
     return (
@@ -75,7 +86,8 @@ function PlaceLine({ place }: { place: Place }) {
   return (
     <li class={own ? "room-own-place" : undefined}>
       <span>
-        {DNA_GLYPHS[place.dna]} {playerName(view, place.player)}
+        {DNA_GLYPHS[place.dna]}{" "}
+        <span class="human-name">{playerName(view, place.player)}</span>
         {own && " (você)"}
       </span>
       {own && !place.locked ? (

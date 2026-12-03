@@ -184,7 +184,7 @@ function Player(props: PlayerProps) {
                 />
               </section>
             ) : (
-              <Stage playback={playback} />
+              <Stage playback={playback} summary={summary} />
             )}
           </div>
           <div class="session-controls">
@@ -381,10 +381,22 @@ function ControlButton(props: {
   );
 }
 
-function Stage({ playback }: { playback: Playback }) {
+function Stage({
+  playback,
+  summary,
+}: {
+  playback: Playback;
+  summary: BattleSummary;
+}) {
+  const humans = new Set(
+    summary.participants
+      .filter((p) => p.player !== null)
+      .map((p) => p.participant),
+  );
   return (
     <ReplayArena
       hud
+      humans={humans}
       arena={playback.replay.arena}
       params={playback.params}
       screen={playback.screen}
@@ -414,7 +426,12 @@ function InArena({ record, playback }: Loaded) {
                 return (
                   <li key={p.id}>
                     <span style={{ color: sideColor(side) }}>
-                      {DNA_GLYPHS[p.dna]} {p.name}
+                      {DNA_GLYPHS[p.dna]}{" "}
+                      <span
+                        class={who.player === null ? undefined : "human-name"}
+                      >
+                        {p.name}
+                      </span>
                     </span>
                     <span class="battle-hint">
                       {who.player !== null

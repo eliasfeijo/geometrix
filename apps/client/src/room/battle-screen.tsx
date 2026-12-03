@@ -158,6 +158,7 @@ export function RoomBattleScreen({ screen }: { screen: RoomScreen }) {
               predictor={predictor}
               effects={screen.effects}
               dominated={played}
+              humans={humansOf(screen.seats)}
               selected={null}
               onSelect={() => {}}
               sides={ROOM_SIDES}
@@ -265,6 +266,10 @@ function HoldBanner(props: { who: string; canResume: boolean }) {
   );
 }
 
+/** The participants a player has (D55). */
+const humansOf = (seats: RoomScreen["seats"]) =>
+  new Set(seats.filter((s) => s.player !== null).map((s) => s.participant));
+
 /** Each side's participants in the arena (note 5). */
 function InArena({
   screen,
@@ -295,7 +300,12 @@ function InArena({
                     class={p.id === played ? "battle-played" : undefined}
                   >
                     <span style={{ color: sideColor(side) }}>
-                      {DNA_GLYPHS[p.dna]} {p.name}
+                      {DNA_GLYPHS[p.dna]}{" "}
+                      <span
+                        class={seat.player === null ? undefined : "human-name"}
+                      >
+                        {p.name}
+                      </span>
                     </span>
                     <span class="battle-hint">
                       {whoText(seat, view, me.id, screen.training)}

@@ -3,6 +3,7 @@
 // sides and their places, seat and free; clear the score. The role passes from
 // the players' list (D43).
 
+import { botName } from "@geometrix/protocol";
 import { DNAS, REACTIONS, type Dna, type Reaction } from "@geometrix/battle";
 import { ROOM_PRESETS } from "@geometrix/protocol/stream";
 import type { Place, RoomForm, RoomPreset } from "@geometrix/protocol";
@@ -212,6 +213,7 @@ function AdminPlace(props: {
       <div class="room-place-row room-place-who">
         {place.kind === "bot" ? (
           <>
+            <span>{botName(view.code, side, index)}</span>
             <select
               aria-label={`Gambits, ${label}`}
               value={place.preset}

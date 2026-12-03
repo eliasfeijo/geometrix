@@ -31,7 +31,7 @@ function participant(
   return {
     participant: id,
     side,
-    name: player === null ? "Círculo (bot)" : "Elias",
+    name: player === null ? "Taro" : "Elias",
     dna: player === null ? "circle" : "square",
     player,
     outcome: side === 0 ? "won" : "died",

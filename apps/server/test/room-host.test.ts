@@ -4,6 +4,7 @@
 // the result time, the stop, a disconnect mid-battle, the admin's handover,
 // training, the rooms by code and the empty-room close.
 
+import { botName } from "@geometrix/protocol";
 import { replayLog, countdownTicks } from "@geometrix/battle";
 import { describe, expect, test } from "vitest";
 import { battleHash } from "../src/hash.ts";
@@ -284,7 +285,7 @@ describe("training (T-1..T-3)", () => {
       reaction: "normal",
     });
     expect(bot).toMatchObject({
-      name: "Círculo (bot)",
+      name: botName(host.code, 1, 0),
       dna: "circle",
       reaction: "easy",
     });

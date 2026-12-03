@@ -7,6 +7,7 @@
 // The phase: `waiting` (the room screen), `running` (a battle on), `result`
 // (its result table, for `resultMs`), then `waiting` again (D23).
 
+import { botName } from "@geometrix/protocol";
 import {
   DEFAULT_PRESETS,
   DNAS,
@@ -29,7 +30,6 @@ import {
   clearScore,
   connect,
   disconnect,
-  DNA_LABELS,
   fighter,
   free,
   handover,
@@ -571,7 +571,7 @@ export class RoomHost {
         ],
         [
           fighter(
-            `${DNA_LABELS[botDna]} (bot)`,
+            botName(this.current.code, 1, 0),
             botDna,
             presetGambits(DEFAULT_PRESETS[botDna]),
             "easy",

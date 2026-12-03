@@ -95,20 +95,21 @@ export function cardLine(
   ].join(" · ");
 }
 
-/** A participant as a card names it: its shape and name, a bot's saying so. */
+/** A participant as a card names it: its shape and name. */
 const cardName = (p: ParticipantSummary) => `${DNA_GLYPHS[p.dna]} ${p.name}`;
 
-/** Per side, its letter and players: "■ Elias · ● Círculo (bot)". */
-export function cardSides(
-  summary: BattleSummary,
-): { side: number; letter: string; names: string }[] {
+/** Per side, its letter and participants: "■ Elias", "● Taro". */
+export function cardSides(summary: BattleSummary): {
+  side: number;
+  letter: string;
+  names: { text: string; human: boolean }[];
+}[] {
   return summarySizes(summary).map((_, side) => ({
     side,
     letter: sideLetter(side),
     names: summary.participants
       .filter((p) => p.side === side)
-      .map(cardName)
-      .join(" · "),
+      .map((p) => ({ text: cardName(p), human: p.player !== null })),
   }));
 }
 

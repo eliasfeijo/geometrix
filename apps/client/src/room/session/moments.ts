@@ -26,19 +26,21 @@ export const MOMENT_LEGEND =
   "marcas: k kill · p apara perfeita · c combo · g guarda · K triple · b costas";
 
 /** A stretch of a moment's line; `side` colors a creep's name and shape. */
-export type MomentPart = { text: string; side: number | null };
+export type MomentPart = { text: string; side: number | null; human?: true };
 
 const plain = (text: string): MomentPart => ({ text, side: null });
 
-/** A creep as a moment names it, in its side's color: "Elias ■", "bot ●". */
+/** A creep as a moment names it, in its side's color: "Elias ■", "Taro ●". */
 export function creepPart(
   summary: BattleSummary,
   id: number | undefined,
 ): MomentPart {
   const p = summary.participants.find((q) => q.participant === id);
   if (p === undefined) return plain("?");
-  const name = p.player === null ? "bot" : p.name;
-  return { text: `${name} ${DNA_GLYPHS[p.dna]}`, side: p.side };
+  const text = `${p.name} ${DNA_GLYPHS[p.dna]}`;
+  return p.player === null
+    ? { text, side: p.side }
+    : { text, side: p.side, human: true };
 }
 
 /** The kills' name of the multi-kill a moment closes: "triple kill". */
@@ -49,7 +51,7 @@ function multiKillName(summary: BattleSummary, moment: Moment): string {
   return badge === undefined ? "multi kill" : badgeName(badge);
 }
 
-/** "kill · Elias ■ derruba bot ●" (plan 7.7), in parts. */
+/** "kill · Elias ■ derruba Taro ●" (plan 7.7), in parts. */
 export function momentParts(
   summary: BattleSummary,
   moment: Moment,

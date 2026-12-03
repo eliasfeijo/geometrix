@@ -173,7 +173,13 @@ function Card(
         <strong>{cardLine(battle, tps)}</strong>
         {cardSides(summary).map((s) => (
           <span key={s.side} class="session-lineup">
-            <b style={{ color: sideColor(s.side) }}>{s.letter}</b> {s.names}
+            <b style={{ color: sideColor(s.side) }}>{s.letter}</b>{" "}
+            {s.names.map((n, i) => (
+              <span key={i}>
+                {i > 0 && " · "}
+                <span class={n.human ? "human-name" : undefined}>{n.text}</span>
+              </span>
+            ))}
           </span>
         ))}
         <span class="session-badges">

@@ -33,6 +33,7 @@ import {
   type RoomPreset,
   type RoomRefusal,
   type ScoreRow,
+  botName,
 } from "@geometrix/protocol";
 import type { Params } from "@geometrix/sim";
 import { arenaFits, drawZones, type RoomArena } from "./arenas.ts";
@@ -602,7 +603,7 @@ export function fighter(
  * The battle of the form (B-1, plan section 4): each side's places in order.
  * A human place is named after its player and gets its DNA's default preset,
  * which plays while the player is away (D22), at the normal reaction (the
- * world's for a team with no bot); a bot is "<DNA> (bot)" with its preset and
+ * world's for a team with no bot); a bot has its place's name (D55), its preset and
  * difficulty (D7). `seats` lists who plays each participant, in the setup's
  * order, which is the battle's participant order (ids 1, 2, ...). With three
  * sides or more the seed draws which side gets which zone (D37). The form
@@ -622,7 +623,7 @@ export function setupOf(
       if (at.kind === "bot") {
         seats.push({ side, place, player: null });
         return fighter(
-          `${DNA_LABELS[at.dna]} (bot)`,
+          botName(model.code, side, place),
           at.dna,
           presetGambits(at.preset),
           at.reaction,

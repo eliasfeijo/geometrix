@@ -3,6 +3,7 @@
 // clock, modes and places, the admin's form and commands, the start's
 // refusals, the setup and the score. No sockets.
 
+import { botName } from "@geometrix/protocol";
 import {
   createBattle,
   DEFAULT_PRESETS,
@@ -443,7 +444,7 @@ describe("the start and the setup (V-7, B-1)", () => {
       gambits: presetGambits(DEFAULT_PRESETS.square),
     });
     expect(circleBot).toMatchObject({
-      name: "Círculo (bot)",
+      name: botName(model.code, 0, 1),
       reaction: "hard",
       gambits: presetGambits("skirmisher"),
     });
@@ -451,9 +452,9 @@ describe("the start and the setup (V-7, B-1)", () => {
     const state = createBattle(setup, model.params);
     expect(state.participants.map((p) => [p.id, p.side, p.name])).toEqual([
       [1, 0, "P2"],
-      [2, 0, "Círculo (bot)"],
+      [2, 0, botName(model.code, 0, 1)],
       [3, 1, "P3"],
-      [4, 1, "Quadrado (bot)"],
+      [4, 1, botName(model.code, 1, 1)],
     ]);
   });
 

@@ -13,6 +13,7 @@ import {
   type RoomCommand,
   type RoomForm,
   type RoomServerMessage,
+  botName,
 } from "@geometrix/protocol";
 import { afterEach, describe, expect, test } from "vitest";
 import { WebSocket } from "ws";
@@ -227,9 +228,9 @@ describe("/ws/room", () => {
       });
       expect(open.seats.map((s) => [s.name, s.player, s.reaction])).toEqual([
         ["Ana", 1, null],
-        ["Círculo (bot)", null, "normal"],
+        [botName(host.code, 0, 1), null, "normal"],
         ["Bia", 2, null],
-        ["Quadrado (bot)", null, "hard"],
+        [botName(host.code, 1, 1), null, "hard"],
       ]);
     }
     const now = () => JSON.stringify(battleView(battle.state));

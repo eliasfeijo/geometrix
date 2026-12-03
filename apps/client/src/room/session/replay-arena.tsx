@@ -17,6 +17,8 @@ export function ReplayArena(props: {
   glideMs: number;
   /** The names, HP and clocks of the live battle; none on a cover. */
   hud?: boolean;
+  /** The participants a player had (D55). */
+  humans?: ReadonlySet<number>;
 }) {
   const { arena, params, screen } = props;
   const stepGlides = useMemo(() => new StepGlides(), []);
@@ -34,6 +36,7 @@ export function ReplayArena(props: {
       predictor={predictor}
       effects={screen.effects}
       dominated={null}
+      humans={props.humans}
       selected={null}
       onSelect={() => {}}
       sides={ROOM_SIDES}

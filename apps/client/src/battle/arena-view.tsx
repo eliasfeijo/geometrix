@@ -112,6 +112,8 @@ type Props = {
   /** The signals of the attack of the last frames (effects.ts). */
   effects: readonly Effect[];
   dominated: number | null;
+  /** The participants a player has, whose names glow (a room's, D55). */
+  humans?: ReadonlySet<number>;
   selected: number | null;
   onSelect(id: number): void;
   /** The sides' colors and names; the lab's by default. */
@@ -915,7 +917,11 @@ export function ArenaView(props: Props) {
             )}
             {hud && (
               <text
-                class="battle-name"
+                class={
+                  props.humans?.has(p.id)
+                    ? "battle-name battle-name-human"
+                    : "battle-name"
+                }
                 x={cx}
                 y={cy + 1.2}
                 text-anchor="middle"
