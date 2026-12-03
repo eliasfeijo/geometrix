@@ -172,18 +172,26 @@ function Card(
           )}
         </Cover>
         <strong>{cardLine(battle, tps)}</strong>
-        {cardSides(summary).map((s) => (
-          <span key={s.side} class="session-lineup">
-            <b style={{ color: sideColor(s.side) }}>{s.letter}</b>{" "}
-            {s.names.map((n, i) => (
-              <span key={i}>
-                {i > 0 && " · "}
-                <Glyph glyph={n.glyph} human={n.human} /> {n.name}
-                {!n.human && <BotTag />}
-              </span>
-            ))}
-          </span>
-        ))}
+        <span class="session-sides">
+          {cardSides(summary).map((s) => (
+            <span key={s.side} class="session-lineup">
+              <b style={{ color: sideColor(s.side) }}>Lado {s.letter}</b>
+              {s.names.map((n, i) => (
+                <span
+                  key={i}
+                  class="session-name"
+                  style={{ borderColor: sideColor(s.side) }}
+                >
+                  <span style={{ color: sideColor(s.side) }}>
+                    <Glyph glyph={n.glyph} human={n.human} />
+                  </span>{" "}
+                  {n.name}
+                  {!n.human && <BotTag />}
+                </span>
+              ))}
+            </span>
+          ))}
+        </span>
         <span class="session-badges">
           {rankedBadges(summary, counts).map((badge, i) => (
             <span key={i} class="session-badge">

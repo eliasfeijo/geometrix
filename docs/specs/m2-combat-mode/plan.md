@@ -656,6 +656,9 @@ The large card (D41), over the room on a browser's first visit and over the aren
 back in the room after it. Anyone else stays on this screen or on the player (7.7), with a line under the top bar:
 "Batalha em andamento" **[ assistir ]**, which goes to the battle.
 
+As built after V2, a card lists its sides in columns, two to a row, a participant to a line (the wireframe's one
+line per side did not read with fifteen to twenty names).
+
 ### 7.7 The replay player (S-3, S-4)
 
 ```text
