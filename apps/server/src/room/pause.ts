@@ -23,6 +23,8 @@ export type PauseHooks = {
 
 export class RoomPause {
   private current: PauseState | null = null;
+  /** The player who pressed P to pause, until the battle runs again. */
+  private pauser: number | null = null;
   private timer: { handle: unknown; endsAt: number } | null = null;
   private readonly timers: Timers;
   private readonly countdownMs: number;
@@ -37,6 +39,11 @@ export class RoomPause {
   /** Null while the battle runs freely. */
   get state(): PauseState | null {
     return this.current;
+  }
+
+  /** Who paused it, or null while it runs freely. */
+  get by(): number | null {
+    return this.pauser;
   }
 
   /** Whether the battle stands still: paused, or counting down to resume. */
@@ -54,8 +61,9 @@ export class RoomPause {
    * P (B-6): pauses a running battle or resumes a paused one, after the
    * countdown; refused while one counts down.
    */
-  request(): "countingDown" | null {
+  request(player: number): "countingDown" | null {
     if (this.current === null) {
+      this.pauser = player;
       this.countdown("pausing");
     } else if (this.current === "paused") {
       this.countdown("resuming");
@@ -74,6 +82,7 @@ export class RoomPause {
   stop(): void {
     this.clearTimer();
     this.current = null;
+    this.pauser = null;
   }
 
   private countdown(state: PauseState): void {
@@ -93,6 +102,7 @@ export class RoomPause {
       this.hooks.hold(true);
     } else {
       this.current = null;
+      this.pauser = null;
       this.hooks.hold(false);
     }
     this.hooks.changed();

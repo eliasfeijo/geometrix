@@ -51,6 +51,7 @@ export type RoomSocketContext = {
   /** A new room's battle params. */
   defaultParams: BattleParams;
   resultMs: number;
+  pauseCountdownMs: number;
   timers: Timers;
   pingMs: number;
   /** A socket with no pong for this long is dropped (D36). */
@@ -161,7 +162,7 @@ class RoomChannel {
     };
     this.sockets.set(socket, connection);
     this.expect(socket, connection);
-    const { arenas, defaultParams, resultMs } = this.context;
+    const { arenas, defaultParams, resultMs, pauseCountdownMs } = this.context;
     send(socket, {
       type: "roomWelcome",
       protocol: PROTOCOL_VERSION,
@@ -170,6 +171,7 @@ class RoomChannel {
       presets: [...ROOM_PRESETS],
       defaultParams,
       resultMs,
+      pauseCountdownMs,
       room: this.host.view(),
     });
     this.sync(socket, connection);

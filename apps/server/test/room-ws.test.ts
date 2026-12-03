@@ -185,6 +185,7 @@ describe("/ws/room", () => {
       playerId: 2,
       presets: ["frontline", "marksman", "skirmisher"],
       resultMs: 5000,
+      pauseCountdownMs: 3000,
     });
     expect(welcome.arenas.map((a) => a.name)).toContain("duelo-1x1");
     expect(welcome.defaultParams.inactivity.timeoutMs).toBe(30_000);
@@ -291,6 +292,7 @@ describe("/ws/room", () => {
       battle: 1,
       state: "paused",
       remainingMs: null,
+      by: 1,
     });
     expect(await back.request({ type: "roomBattlePause", battle: 1 })).toBe(
       "ok",

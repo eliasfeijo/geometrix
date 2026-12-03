@@ -238,6 +238,7 @@ export class RoomHost {
       params: m.params,
       score: m.score.map((r) => ({ ...r })),
       phase: this.currentPhase,
+      battles: m.battles,
       battle: this.running?.id ?? null,
       training: [...this.trainings.keys()].sort((a, b) => a - b),
       startIssue: startIssue(

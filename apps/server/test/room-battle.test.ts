@@ -218,6 +218,7 @@ describe("the pause (B-6, P3)", () => {
       battle: 3,
       state: "pausing",
       remainingMs: COUNTDOWN,
+      by: 1,
     });
     expect(battle.requestPause(2)).toBe("countingDown");
     // The battle runs through the pausing countdown; the tick due at its
@@ -228,6 +229,7 @@ describe("the pause (B-6, P3)", () => {
       battle: 3,
       state: "paused",
       remainingMs: null,
+      by: 1,
     });
     const tick = battle.state.tick;
     timers.advance(60_000);
@@ -237,11 +239,12 @@ describe("the pause (B-6, P3)", () => {
     battle.input(1, { type: "attackOnce", id: 1 });
     battle.input(1, { type: "intent", id: 1, move: null, attack: false });
     expect(battle.requestPause(2)).toBeNull();
-    expect(battle.hold().state).toBe("resuming");
+    // Another player resumes: `by` stays whoever paused.
+    expect(battle.hold()).toMatchObject({ state: "resuming", by: 1 });
     timers.advance(COUNTDOWN - 1);
     expect(battle.state.tick).toBe(tick);
     timers.advance(1);
-    expect(battle.hold().state).toBeNull();
+    expect(battle.hold()).toMatchObject({ state: null, by: null });
     // Time held is not owed: one tick after the resume, one tick more.
     timers.advance(TICK);
     expect(battle.state.tick).toBe(tick + 1);
