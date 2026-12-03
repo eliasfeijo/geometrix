@@ -292,6 +292,37 @@
     battle where nobody commands plays as before;
   - **the embodied creep's glow and its player's name** show in the arena too.
 
+- **The combat mode** (owner, design round 2026-12-03, after R's C4; slice **V**, before P; numbers provisional):
+  a mode of the game with **no RTS world and no economy**: a room joined by a link, administered by one player (at
+  first the owner), that runs battles one after another. Why: it tests what the kits and the arcane duelist built,
+  the most fun part of the game today, while the RTS world has no well-defined gameplay yet and may not go on (the
+  owner has other multiplayer directions in mind, to be settled after the friends' playtest).
+  - **the friends' playtest (P) tests only the combat mode;** the RTS world waits, and whether it goes on is decided
+    at P's checkpoint (slice G pauses until then; [ROADMAP](../ROADMAP.md));
+  - **the admin builds each battle freely, as in the lab** (2 to 4 sides, 1 to 5 participants each, each place a
+    human or a bot), with **shortcuts** for the usual formats that fill the form;
+  - **each player picks the DNA** of their place before the battle; the admin may lock a place's DNA;
+  - **loose battles and a score in the room:** each battle ends and everyone goes back to the room, which adds up
+    wins and kills per player; the admin reconfigures freely between battles;
+  - **no escape and no load:** the arena has no exit ring and nobody carries a purse; the battle ends when one side
+    is left, or with no winner by the inactivity clock;
+  - **arena presets per scenario:** arenas of different sizes, each made for a format. The owner's example, "estou
+    dando um exemplo, mas penso em algo nessa direção": 1×1, 3×3, 5×5, 1×1×1, 3×3×3, 5×5×5;
+  - **bots in any place,** allies or enemies, each with its own difficulty, as in the lab;
+  - **every combat rule that makes sense is the admin's to set:** the experiments that came with the kits (the kit
+    switches, the wind-ups and the like) are configurable in the room; the world's and the economy's rules do not
+    apply to the combat mode;
+  - **spectators:** whoever enters the room while a battle runs watches it and stays as a spectator in the room until
+    taking a place; anyone may switch between "play in the next battle" and "watch" (a spectator follows the battles
+    and the room);
+  - **only one way to win:** the last side standing; other victory sub-modes are parked;
+  - **help for newcomers:** a controls card in the room and on the battle screen (the keys and each DNA's kit in a few
+    lines), and a "train" button that opens a 1×1 against an easy bot for that player alone;
+  - **what P collects:** each battle recorded automatically (who, DNA, result, parries, ripostes, shadow steps,
+    backstabs, each player's measured RTT), exportable, and a short questionnaire at the end of the session;
+  - **readability waits for P:** nothing new on the battle's visual clarity before P; the questionnaire asks what was
+    confusing, and the visual and sound feedback round (parked below) uses the answers.
+
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is
 [ADR-0010](../adr/0010-world-side-of-the-battle-contract.md) (`Accepted`): battle instances next to the world, run by
@@ -322,10 +353,8 @@ sequenceDiagram
 ```
 
 ## Parked (the owner's ideas, no milestone)
-- **A "combat" mode** (owner, 2026-12-03, at R's C4; being considered, to get a design round of its own): a mode of
-  the game with no RTS world or economy. Players join a lobby (for example through a room's link) that one player, at
-  first the owner, administers, configuring the next match: like the lab, made an official mode, possibly with its own
-  configurable combat sub-modes. The owner is thinking of using it in the first playtest with friends.
+- **Victory sub-modes in the combat mode** (owner, 2026-12-03, at R's C4: "possibly with its own configurable combat
+  sub-modes"): beyond the last side standing. Not in the first version (design round, 2026-12-03); after P.
 - **A round of visual and sound feedback** (K+ checkpoint AD1, 2026-12-01): cues for the square's charge about to
   happen and for a successful parry, possibly with sound effects, together with the choice of the libraries or
   framework that make such effects easier. A separate round, later (see the battle sound below). At AD2

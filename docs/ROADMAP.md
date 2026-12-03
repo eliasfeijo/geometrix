@@ -21,10 +21,11 @@ milestone** and what comes **right after it**; ideas with no milestone stay in t
 | **E-min — The minimal end** | Before the siege: defeat by elimination in fact, a team's concession, the bot conceding with no chance, a draw at the clock; the world ends when one team remains and freezes read-only; the end screen with the chronicle summary; replay markers; written for N teams ([GDD 01](gdd/01-world.md)); first blood in the chronicle and the end's five events ([spec](specs/m2-minimal-end/spec.md)) | ✅ 2026-11-27 (C1) |
 | **K — The DNA kits** | A dodge for every DNA; the square's charged strike and charge; the triangle's frontal guard; the circle's fan ([GDD 02](gdd/02-creeps-and-domination.md), [GDD 06](gdd/06-battles.md)). In the lab first, behind params; the gambits use them; the battle screen shows charge and cooldowns | ✅ 2026-11-28 (K1, K2); K1's changes in K+ and R F8a |
 | **K+ — The arcane duelist** ([spec](specs/m2-arcane-duelist/spec.md)) | The triangle as a high-skill duelist: a melee basic; a per-DNA melee wind-up (the square's as a controlled experiment, decided before P); the guard against frontal melee (K1's change 2); a frontal parry with a perfect parry, one attempt per incoming attack; the manual melee and projectile ripostes; the shadow step; a **global** 2× backstab; the gambits that play them. The whole loop enters P ([GDD 06](gdd/06-battles.md), [GDD 07](gdd/07-autopilot.md)). Lab first, F1–F6 | **Design decided** (2026-11-28, 29 and the review of 2026-12-01); spec, plan and tasks approved 2026-12-01; ✅ 2026-12-01 (F1–F6, AD1–AD4) |
-| **G — Groups and formations** | **Squads** ([GDD 02](gdd/02-creeps-and-domination.md)): the player builds the squad with Ctrl (a click or a drag box) and a creep in it obeys only that player until released, while a plain order to a free creep is one-shot; dominating (Shift+N) picks the **embodied creep** (a glow and the player's name for everyone); N, Tab and a drag box select; the squad's symbol; a disconnected player keeps the squad; bots lead several squads by difficulty; **C**'s panel, with the squad numbered and reorderable. Formations in the world (the squad follows the embodied creep in the default formation by DNA; the orders follow, hold, attack a target from each DNA's side, release) and in battle (the leader's priority over its squad; Z's commands 1–4: form on me, hold, attack freely, fall back; the battle bots use them); the side each DNA engages from, which revises where a joiner is born in the arena; the battle bot's load experiment, lab only and cuttable. Lab first ([GDD 06](gdd/06-battles.md), [GDD 07](gdd/07-autopilot.md)) | **Design round done** (2026-11-25); [spec](specs/m2-groups/spec.md) approved (2026-11-25), [plan](specs/m2-groups/plan.md) draft; F1–F2 (world only) may run next to R F8b, F3+ (battle) after R F8b; before P |
-| **P — The friends' playtest** | Prepare the ground for a multiplayer playtest with more than one human: the local server reached through a free tunnel, friends joining from their machines, several humans in the same world and the same battle; two teams, humans against humans or in co-op against the bot | After R, E-min, K, K+ and G |
-| **E — Siege and repair** | HP of the core, finished roads and road jobs; how a building is attacked; paid repair; victory by the core. Needs its own design round | After P (C2) |
-| **T — More teams** | Worlds of up to 4 teams, with a map that adapts and the wanderers adjusted ([GDD 01](gdd/01-world.md), proposal with the agent's analysis). Needs its own design round | After P, a candidate competing with E; the order at P's checkpoint (2026-11-25) |
+| **G — Groups and formations** | **Squads** ([GDD 02](gdd/02-creeps-and-domination.md)): the player builds the squad with Ctrl (a click or a drag box) and a creep in it obeys only that player until released, while a plain order to a free creep is one-shot; dominating (Shift+N) picks the **embodied creep** (a glow and the player's name for everyone); N, Tab and a drag box select; the squad's symbol; a disconnected player keeps the squad; bots lead several squads by difficulty; **C**'s panel, with the squad numbered and reorderable. Formations in the world (the squad follows the embodied creep in the default formation by DNA; the orders follow, hold, attack a target from each DNA's side, release) and in battle (the leader's priority over its squad; Z's commands 1–4: form on me, hold, attack freely, fall back; the battle bots use them); the side each DNA engages from, which revises where a joiner is born in the arena; the battle bot's load experiment, lab only and cuttable. Lab first ([GDD 06](gdd/06-battles.md), [GDD 07](gdd/07-autopilot.md)) | **Design round done** (2026-11-25); [spec](specs/m2-groups/spec.md) approved (2026-11-25), [plan](specs/m2-groups/plan.md) draft. **Paused** (owner, the combat mode's design round, 2026-12-03): P tests only the combat mode, and whether the RTS world goes on, G with it, is decided at P's checkpoint |
+| **V — The combat mode** | A mode with no RTS world and no economy ([GDD 06](gdd/06-battles.md)): a room joined by a link and run by an admin who builds each battle as in the lab (sides, places for humans or bots with their difficulty, format shortcuts, arena presets per format, the combat rules and kit experiments), each player picking their DNA; loose battles with a score in the room; no escape and no load; spectators who switch between playing and watching; a controls card and a training 1×1 against an easy bot; each battle recorded for P's checkpoint. Needs its spec | **Next** (owner, 2026-12-03), before P |
+| **P — The friends' playtest** | The combat mode (slice V) played by friends: the local server reached through a free tunnel, friends joining from their machines with the room's link, several humans in the same battle, the real network's latency measured, and a questionnaire at the end of the session. The RTS world is not in P (owner, 2026-12-03) | After V |
+| **E — Siege and repair** | HP of the core, finished roads and road jobs; how a building is attacked; paid repair; victory by the core. Needs its own design round | After P (C2), if the RTS world goes on |
+| **T — More teams** | Worlds of up to 4 teams, with a map that adapts and the wanderers adjusted ([GDD 01](gdd/01-world.md), proposal with the agent's analysis). Needs its own design round | After P, a candidate competing with E; the order at P's checkpoint (2026-11-25), if the RTS world goes on |
 
 ```mermaid
 flowchart LR
@@ -35,13 +36,14 @@ flowchart LR
     D --> K["K · the DNA kits ✅"]
     K --> KP["K+ · the arcane duelist"]
     KP -. "F8a, F8b: final balance pass" .-> R
-    R --> G["G · groups and formations"]
+    R --> G["G · groups and formations (paused)"]
     KP --> G
-    R --> P["P · the friends' playtest"]
-    M --> P
-    G --> P
-    P --> E["E · siege and repair"]
-    P --> T["T · more teams"]
+    KP --> V["V · the combat mode"]
+    R --> V
+    V --> P["P · the friends' playtest"]
+    P -. "if the RTS world goes on" .-> G
+    P -. "if the RTS world goes on" .-> E["E · siege and repair"]
+    P -. "if the RTS world goes on" .-> T["T · more teams"]
 ```
 
 ### Before P: the triangle and the kits' follow-ups (owner, 2026-12-01)
@@ -92,14 +94,23 @@ adds a battle phase to R, so P moves later; the owner chose the duelist's identi
   slice of their own after P, a candidate next to E (GDD 01).
 - **Slice C** (chat, console and macros) left M2 (2026-11-20); it waits for a milestone.
 
+### The combat mode before P (owner, design round, 2026-12-03)
+
+The owner wants the friends' playtest to test what the kits and the arcane duelist built, the most fun part of the
+game today: the RTS world with its economy has no well-defined gameplay yet and may not go on (the owner has other
+multiplayer directions in mind, to settle after P). So **P tests only the combat mode** (slice V), and G pauses. The
+round's decisions are in [GDD 06](gdd/06-battles.md). **Scope warning:** V adds a product to M2 (a room, an admin, a
+link, spectators), but most of it exists: the battle package, the lab's setup form, the junction host's battles on
+the server with several humans, and the world client's battle screen. The new part is a room on the server that hosts
+battles with no world, and its lobby and setup screens. It is a shorter path to P than G.
+
 ### What P should contain (agent's proposal, to approve in P's spec)
 
 - A tunnel how-to in the [PLAYTEST](PLAYTEST.md), tested from outside the owner's network (WSL2 included).
-- Friends joining with a link: the lobby, the token in the URL, a reconnection that does not lose the domination.
-- Several humans per team and in the same battle (`teams.maxHumans` is 3 today), and spectators. Two teams:
-  humans against humans, or humans in co-op against the bot (owner, 2026-11-25).
+- Friends joining the combat mode's room with its link, and a reconnection that does not lose their place.
+- Several humans in the same battle, and spectators (slice V).
 - The latency over a real network measured in the battle, which decides client prediction (C10, ADR-0009).
-- A short in-game help for someone who has never seen the game, and a session script with a questionnaire.
+- A session script with the end-of-session questionnaire (slice V records each battle).
 
 ## Decisions along the way (condensed)
 
