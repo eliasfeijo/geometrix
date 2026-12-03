@@ -15,4 +15,4 @@ Flow: a draft enters as `Proposed` and only becomes `Accepted` with the owner's 
 | [0008](0008-battle-package.md) | Battle package: its own deterministic simulation and the internal contract v0 | Accepted | 2026-11-15 |
 | [0009](0009-prediction-in-the-lab.md) | Predicting your own creep as a lab experiment option | Proposed | 2026-11-20 |
 | [0010](0010-world-side-of-the-battle-contract.md) | The world side of the battle contract: battle instances next to the world | Accepted | 2026-11-24 |
-| [0011](0011-combat-rooms.md) | Combat rooms: battles hosted by the server with no world | Proposed | 2026-12-03 |
+| [0011](0011-combat-rooms.md) | Combat rooms: battles hosted by the server with no world | Accepted | 2026-12-03 |

@@ -328,6 +328,27 @@
     session's battles as **cards with a cover and the replay's preview on mouse hover**, a replay player, the
     **battles that stood out in the session** ("triple kill de um jogador, 1 creep sozinho vencedor com pouco hp, e
     coisas do tipo") and, inside each battle, its best moments (the agent's suggestion, accepted);
+  - **V's gameplay details** (agent, approved with the [combat mode spec](../specs/m2-combat-mode/spec.md) D17–D19,
+    D22, D24, D31–D33, 2026-12-03; numbers provisional):
+    - **the first arena presets:** six closed arenas, one per format of the owner's example (1×1, 3×3, 5×5 on two
+      sides; 1×1×1, 3×3×3, 5×5×5 on three), each sized for its creeps, with a few rocks and the lab's spawn zones;
+      4 sides use the largest with a fourth zone; the lab's three arenas come too, closed; a format shortcut picks
+      its arena and the admin may pick another that fits;
+    - **no escape, no load, by data:** the room's arenas have rock on the outer ring and everyone enters with an
+      empty purse, so the combat rule does not change; an end by inactivity is a **draw** (no win; the kills count);
+    - **the score:** per player, battles, wins (every human of the winning side, alive or dead), kills (the last
+      blow) and deaths; a bot's are nobody's; the score is the player's, not the place's; the admin may clear it;
+    - **a disconnected player's creep** plays by its DNA's preset gambits until the player is back and takes it
+      again; their place stays theirs;
+    - **training** runs on the server: a private 1×1 in the duel arena against an easy bot of a chosen DNA, not
+      scored, not recorded, ended when the admin starts a battle with that player seated;
+    - **a session outlives its room:** after a server restart the room reopens from its link with its score (the
+      running battle is lost); a closed room's session stays readable by the same link;
+    - **the standouts:** badges per battle, the rarest first: the owner's multi-kill (3+ kills by one player) and
+      lone winner (the winning side's single creep at 25% HP or less), and the agent's flawless, the duelist's combo
+      ending in a kill, and one against many;
+    - **each battle's moments** on the replay's timeline (kills, multi-kill, the combo, a perfect parry, a guard
+      broken, a killing backstab), with a list that jumps to each, 3 s before;
   - **readability waits for P:** nothing new on the battle's visual clarity before P; the questionnaire asks what was
     confusing, and the visual and sound feedback round (parked below) uses the answers.
 
