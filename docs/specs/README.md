@@ -17,6 +17,6 @@ findings.
 | K — The DNA kits | M2 | [m2-kits](m2-kits/spec.md) | Spec and plan approved (2026-11-25); F1 next |
 | G — Groups and formations | M2 | [m2-groups](m2-groups/spec.md) | Spec approved (2026-11-25); plan draft; paused until P's checkpoint |
 | V — The combat mode | M2 | [m2-combat-mode](m2-combat-mode/spec.md) | Spec and plan approved (2026-12-03); F1 next |
-| P — The friends' playtest | M2 | — | After V (only the combat mode) |
+| P — The friends' playtest | M2 | [m2-friends-playtest](m2-friends-playtest/spec.md) | Spec draft (2026-12-03) |
 | E — Siege and repair | M2 | — | After P |
 | T — More teams | M2 | — | After P, competing with E |

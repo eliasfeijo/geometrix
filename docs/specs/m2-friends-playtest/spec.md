@@ -1,0 +1,221 @@
+# M2 spec — The friends' playtest
+
+**Status:** Draft · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice P
+**Related GDD:** [06](../../gdd/06-battles.md) (the combat mode, the kits, the arcane duelist),
+[08](../../gdd/08-chronicle-chat-and-console.md) (talking on Discord) · **ADR:**
+[0005](../../adr/0005-mvp-deploy-vps-websocket.md) (local playtests through a tunnel),
+[0011](../../adr/0011-combat-rooms.md) (combat rooms), [0009](../../adr/0009-prediction-in-the-lab.md) (prediction,
+`Proposed`: P's numbers decide it) · **Builds on:** [V's spec](../m2-combat-mode/spec.md) and its
+[V1 and V2 records](../m2-combat-mode/tasks.md)
+
+## 1. Hypothesis
+
+Slice V built the combat mode and answered its four questions on the owner's machine only (V1, V2). P asks them
+again with friends, over a real network:
+
+1. **Is the battle fun between humans?** Friends who play a battle want another, and the duelist's loop (parry,
+   riposte, shadow step, backstab) and the other kits happen between humans, not only against the AI.
+2. **Can a newcomer learn it in minutes?** With the large card and a training, a friend who never saw the game plays
+   a real battle within about 10 minutes.
+3. **Does the real network hold the battle?** Each player's RTT through the tunnel, measured in every battle, against
+   what they say about responsiveness. It decides client prediction (ADR-0009, C10).
+4. **Can the owner run a session alone?** Seating friends, building battles and collecting the records with no
+   terminal after the start.
+
+And, for the owner at P's checkpoint: **what comes after P** — whether the RTS world goes on (G, then E or T) or the
+game turns toward the combat mode and another direction (ROADMAP, "The combat mode before P"). P only brings the
+evidence; the decision is the owner's.
+
+## 2. What the owner already decided
+
+| Topic | Decision | Where |
+|---|---|---|
+| What P plays | **Only the combat mode**; the RTS world is not in P | ROADMAP (2026-12-03), V's D1 |
+| Where it runs | The owner's machine, a **free tunnel**, no VPS | ADR-0005, ROADMAP |
+| Talking | **Discord**; no voice or chat in the game | GDD 08 (V1) |
+| What is recorded | Every battle in SQLite, replayable; RTT per player per battle; the questionnaire's answers with the session | V's D26–D29 |
+| The questionnaire's questions | Written by P (`params/questions.txt` is a placeholder) | V's §10 |
+| Capture the flag | After P | GDD 06, parked |
+| G | Paused until P's checkpoint | ROADMAP |
+
+## 3. Scope decisions this spec assumes
+
+All are the **agent's proposals**, to hold only with the owner's acceptance. None adds gameplay.
+
+| # | Decision | Default (the agent's recommendation) | Alternatives | Why |
+|---|---|---|---|---|
+| D1 | The tunnel | **Cloudflare Quick Tunnel** (`cloudflared tunnel --url http://localhost:8080`), run **inside WSL** next to the server (§5.1) | Tailscale Funnel as the fallback; ngrok; a named Cloudflare Tunnel; port forwarding (§5.1's table) | No account, no install beyond one binary, an outbound connection (WSL2's NAT and the router do not matter), WebSocket with no setup, Cloudflare edges in Brazil |
+| D2 | The tunnel's address changes on each run | Accepted for P: the tunnel is started once and kept up for the session. If it drops, the owner restarts it and posts the new address on Discord; the friends **enter again with the same name** (§5.1, "If the tunnel drops") | A stable address: Tailscale Funnel (free, needs an account) or a named tunnel (needs a domain, not free) | A room's token is kept per origin (`localStorage`): a new address is a new origin, so the friend is a new player in the room. The session, its battles and the score so far stay; only that friend's line in the score splits |
+| D3 | The server for P | The `main` build (`npm run build`), `npm run server` on port 8080, with a **new database** on WSL's own disk (`GEO_DB=~/geo-p/p.db`) and the default room params. Nothing else heavy runs on the machine during the session (no sweeps, lanes or `dev:*`) | The V2 database | A new database lists only P's room in the lobby (D53 lists every room to whoever opens the site); SQLite on `/mnt/c` is slow; the session must not compete for the CPU |
+| D4 | The lobby's world entry | **No code:** the script tells the friends to use only "Modo combate" | A server option that hides "Novo mundo" | A friend who creates a world starts a bot world on the owner's CPU, but a sentence on Discord prevents it; G is paused, so no world code for P |
+| D5 | Rules during the session | The room's **default params** (AD3's values, every kit on, the 30 s inactivity clock), **unchanged** for the whole session; the rules panel is not used | One block with a kit experiment | Battles comparable with each other and with V1 and V2; the one controlled experiment (the square's wind-up) was decided before P |
+| D6 | Pre-flight | Before the session, two checks from outside the machine: **(a)** the agent runs `soak:room` with its clients going **through the tunnel** (a new `--via <url>` option: the server stays local, the clients connect to the tunnel's address); **(b)** the owner opens the tunnel's address on a **phone on mobile data** (no Wi-Fi), enters the room as a spectator and watches a battle, its RTT shown next to its name | (b) with one friend playing a 1×1 instead of the phone | ROADMAP's "tested from outside the owner's network (WSL2 included)". (a) measures compression through Cloudflare, bytes and drops; (b) measures a real outside RTT with zero friends' time |
+| D7 | The session script | Groups P-0 to P-6 (§5.2), about **2 hours**, played as **sequential groups, each sent on its own** to the owner on the day, re-planned from what came before (as V1 and V2) | One fixed script read in advance | The way every earlier checkpoint ran; the friends' number and pace are only known on the day |
+| D8 | The questionnaire | **The game's form** (V's D28): 10 questions (§5.3), in Portuguese, **free text**, scales written into the question ("de 0 a 10") | A Google Form | The answers stay with the session and its battles, by name; free text keeps V's form unchanged |
+| D9 | The debrief | After the form, **10–15 min of open talk on Discord**, with the owner's notes; **not recorded** | Recording the call, with everyone's consent | Notes are enough for a first playtest, and nobody needs to consent to a recording |
+| D10 | The friends in the repo | The P record in the repository names the friends **J1, J2, …**, never by name; the database, the session file and the answers stay in `runs/` (ignored by git) | Real names | The repository may become public; the friends did not agree to be named in it |
+| D11 | The report | A small `geo room report <session.json>` (in `apps/cli`) writing `runs/<id>/room.md`: per battle (format, duration, winner or draw, the humans), per player (battles, DNAs, wins, kills, deaths, the kit moves, **RTT median and p95 per battle**) and the answers | The agent reads the session JSON by hand | The checkpoint's two decisions (prediction, what comes after P) rest on these tables; by hand, 15 battles × 8 players is error-prone. Small, and it reads the file the session already exports |
+| D12 | Prediction's decision rule (provisional) | **No prediction** if every friend's p95 RTT is ≤ 100 ms in most battles **and** at most one friend reports delay in question 8; **prediction is planned after P** if any friend's p95 is > 150 ms in most battles **or** two or more report delay; in between, the owner judges at the checkpoint | The owner judges with no rule | The lab's blind F5 checkpoint graded the grid 4 or more up to 100 ms (ADR-0009); 150 ms is the PLAYTEST's comparison point. Guesses, to break |
+| D13 | A plan | **No `plan.md`:** the code is two small items (D6's `--via`, D11's report); this spec and a short `tasks.md` | A `plan.md` | The spec-slice skill: a small slice may skip the plan with the owner's OK |
+
+## 4. Scope
+
+### In
+
+- The tunnel's how-to in [PLAYTEST](../../PLAYTEST.md), with the fallback, run and checked from outside (D1, D6).
+- `soak:room --via <url>` (D6) and its pre-flight reading (bytes per socket on the wire, whether permessage-deflate
+  is negotiated through Cloudflare, RTT, drops).
+- The questionnaire in `params/questions.txt` (§5.3).
+- The session script as PLAYTEST groups (§5.2), and the message the owner sends the friends beforehand (§5.2, P-0).
+- `geo room report` (D11).
+- The session itself (checkpoint P) and its record, with the owner's decisions.
+- Fixing what blocks the session, if the pre-flight finds it (a tunnel or connection bug). Anything else found goes
+  to the record.
+
+### Out
+
+- The RTS world, G, E and T; the world's validations listed for P in the dashboard (junction F4, F5, F7, J6, R's F1
+  record) wait with the world.
+- Client prediction (decided at the checkpoint, D12), a VPS deploy, accounts.
+- Voice or chat in the game (Discord, GDD 08), capture the flag, new arenas, rules or modes.
+- Balance changes before the session; readability changes (V's D10: the questionnaire asks what was confusing).
+- Mobile play: the game needs a keyboard (a phone only watches, D6).
+
+## 5. Behavior
+
+### 5.1 The tunnel
+
+**Recommended: Cloudflare Quick Tunnel**, inside WSL, where the server runs:
+
+```sh
+# once: the cloudflared binary for Linux amd64, from Cloudflare's GitHub releases, in ~/bin
+cd /mnt/c/Users/Elias/workspace/geometrix && npm run build
+GEO_DB=~/geo-p/p.db npm run server          # terminal 1
+cloudflared tunnel --url http://localhost:8080   # terminal 2: prints https://<random>.trycloudflare.com
+```
+
+The client already builds `wss://` from an `https://` page, so nothing changes in the code. The how-to in PLAYTEST
+also covers: checking the address from the phone (D6b), keeping both terminals and the machine awake (no sleep on
+Windows during the session), and where the session file is downloaded ("Baixar sessão", the session screen).
+
+**Known limits** (Cloudflare's docs, 2026): a Quick Tunnel is for testing, with no uptime guarantee; a **new random
+address** each run (D2); **200 in-flight requests** at most (a session needs about one WebSocket per friend plus the
+page's files: far below, though whether a WebSocket counts against it is not documented); no Server-Sent Events (the
+game does not use them). Unknown until D6a: whether Cloudflare negotiates **permessage-deflate** with the browser (V's
+D38). If it does not, a 5×5 costs a friend ~22–30 KB/s instead of ~2–3 KB/s: above V's 16 KB/s budget, but under
+0.3 Mbit/s, so it is a reading for the record, not a blocker.
+
+**If the tunnel drops** during the session: the battle running goes on for the friends still connected and the
+disconnected ones' creeps fight by their gambits (V's D22, D36). The owner restarts `cloudflared`, posts the new
+address on Discord, and each friend opens it, enters the room from the lobby and types the **same name** (D2).
+
+**The alternatives**, for the record and as the fallback:
+
+| Option | Account | Address | Latency path | Limits and friction | Verdict |
+|---|---|---|---|---|---|
+| **Cloudflare Quick Tunnel** | None | Random, new per run | Friend → nearest Cloudflare edge → Cloudflare's network → the edge `cloudflared` holds | 200 in-flight requests; testing only; no SSE | **Recommended** |
+| Tailscale Funnel | Tailscale (free) | **Stable** (`<machine>.<tailnet>.ts.net`) | Friend → a Tailscale relay → the machine; relay locations not published | Bandwidth capped at an unpublished level (one report: ~1 Mbit/s; P needs ~0.2); TLS ports 443/8443/10000 only; `tailscaled` in WSL | **Fallback** if D6 fails with Cloudflare, or if the owner prefers a stable address |
+| ngrok (free) | ngrok | Random (or one free static domain) | Friend → ngrok edge (fewer regions) → the machine | An **interstitial warning page** before the site for every new visitor; monthly bandwidth cap; free-plan terms changed often | Not recommended: the interstitial confuses friends |
+| Named Cloudflare Tunnel | Cloudflare | Stable, on the owner's domain | As the Quick Tunnel | Needs a domain on Cloudflare (not free) | Later, if P is repeated often |
+| Port forwarding | None | The home IP | Direct | Brazilian ISPs often use CGNAT; WSL2 needs a Windows port proxy and firewall rule; exposes the home IP | Rejected |
+
+### 5.2 The session script (outline; the groups are written in PLAYTEST)
+
+About **2 hours**, the owner as admin and on Discord. Each group has a goal and a stop condition; the agent sends one
+group at a time on the day (D7). Battle formats assume 3 to 7 friends (open question 1); bots fill the empty places.
+
+| Group | Time | What happens | Answers |
+|---|---|---|---|
+| **P-0 — Before** (the day before and 30 min before) | — | The owner sends the friends a short message: a computer with a keyboard, Chrome or Firefox, headphones, Discord; "use only Modo combate". 30 min before: server, tunnel, phone check (D6b), the room created and **named** (e.g. "Playtest 1"), its link posted on Discord | Q4 |
+| **P-1 — Arrival and training** | ~15 min | Each friend opens the link, types a name; the large card opens by itself (first visit). Each one **trains** (1×1 against an easy bot) until they feel ready, while the others arrive. The owner watches each RTT next to the names | Q2, Q3 |
+| **P-2 — Together against bots** | ~15 min | 2–3 battles of **all humans on one side** against bots (e.g. 3×3 or 5×5 with hard bots), free DNA. Low pressure, first teamwork | Q1, Q2 |
+| **P-3 — Humans against humans** | ~30 min | Teams mixed by the owner, bots filling: 3×3, 5×5, and a three-side format (1×1×1 or 3×3×3). Teams reshuffled each battle so nobody always loses | Q1, Q3 |
+| **P-4 — The duelist** | ~15 min | One or two battles with **every place locked to the triangle**, then **1×1 duels between humans**, the winner stays (the others watch) | Q1 (the loop between humans) |
+| **P-5 — Free, and a friend as admin** | ~15 min | The owner passes the admin role to a friend ("tornar admin"), who builds the next battles as the group asks | Q4, Q1 |
+| **P-6 — Questionnaire and talk** | ~15 min | Everyone opens **"Questionário"** and sends it **before the room closes** (a closed room refuses answers); then the open talk on Discord (D9). The owner downloads the session ("Baixar sessão") and stops the server and the tunnel | All |
+
+During the session the owner does not change the rules (D5) and notes only what the game does not record: who
+struggled, what they said aloud, any stutter, any restart.
+
+### 5.3 The questionnaire (`params/questions.txt`, one question per line)
+
+In Portuguese, like the rest of the UI. Free text; about 5 minutes.
+
+1. De 0 a 10, quanto você quer jogar de novo? O que mais pesou na nota?
+2. Qual foi o melhor momento da sessão para você?
+3. O que foi frustrante, chato ou injusto?
+4. Com qual forma (quadrado, triângulo, círculo) você mais gostou de jogar, e por quê? Alguma pareceu forte ou fraca demais?
+5. Jogando de triângulo: você conseguiu aparar, contra-atacar, dar o passo das sombras ou acertar pelas costas? O que foi difícil?
+6. Depois de quanto tempo você sentiu que estava jogando e não mais aprendendo? O cartão de controles e o treino ajudaram?
+7. O que ficou confuso na tela (quem é quem, quem acertou quem, o que significa cada sinal)?
+8. O jogo respondeu na hora aos seus comandos? Em algum momento travou, pulou ou atrasou?
+9. O que você preferiu: lutar junto com os outros, contra eles, ou os duelos 1×1? E os bots: fáceis, justos ou difíceis?
+10. Seu computador, navegador e conexão (cabo ou Wi-Fi), e qualquer outra coisa que queira contar.
+
+Questions 1–3 and 9 answer hypothesis question 1; 4–5 the kits and the duelist; 6–7 question 2; 8 and 10 question 3
+(next to each one's RTT).
+
+### 5.4 After the session
+
+1. `npm run geo -- battle verify --log session.json`: every battle replays to its hash.
+2. `npm run geo -- room report session.json` (D11), and the agent writes P's record in `tasks.md`: the tables, the
+   answers condensed by question with J1…Jn (D10), the owner's notes, the pre-flight's readings.
+3. **Checkpoint P** with the owner (§7): the decisions go to the ROADMAP, ADR-0009 and the GDD.
+
+## 6. Initial parameters (guesses, made to be broken)
+
+| Parameter | Guess | Note |
+|---|---|---|
+| Friends | 3–7 | Open question 1; a 5×5 needs at most 10 seats, bots fill the rest |
+| Session length | ~2 h | P-1 to P-6 |
+| Scored battles | ≥ 12 | ~3–5 min each with the 45 s result |
+| Pre-flight soak through the tunnel | `soak:room -- --via <url>`, the default 2 rooms × 4 battles (~7 min) | D6a |
+| Prediction thresholds | p95 RTT 100 ms / 150 ms | D12 |
+| "Wants to play again" | median ≥ 7 of 10 in question 1 | A signal for the checkpoint, not a gate |
+
+## 7. Harness and acceptance criteria
+
+| Criterion | Target | How it is measured |
+|---|---|---|
+| The tunnel from outside | The phone on mobile data opens the lobby and watches a battle; its RTT shows | D6b, before the session |
+| Through Cloudflare | `soak:room --via`: 0 dropped sockets, every session replays to its hash; bytes per socket and whether compression was negotiated recorded | D6a's report |
+| Every battle recorded | Every scored battle has a record, replays to its hash, and has an RTT for every connected human | `battle verify --log`, D11's report |
+| The session ran | ≥ 12 scored battles; every friend played ≥ 4 and trained at least once; each DNA played by a human in ≥ 3 battles; ≥ 1 battle all triangles | D11's report |
+| The owner alone | No terminal after the start, except a tunnel restart; restarts recorded | The owner's notes |
+| The questionnaire | Every friend sent it | The session's answers |
+| Prediction | Decided by D12's rule or by the owner at the checkpoint | The record |
+
+## 8. Test protocol
+
+1. **F1 (agent):** `soak:room --via`, `geo room report` (tested on a V2 session file), `params/questions.txt`, the
+   PLAYTEST section (the tunnel's how-to and groups P-0 to P-6). `npm run check` green.
+2. **Pre-flight (agent, then owner):** the agent runs D6a with a Quick Tunnel; the owner runs D6b with the phone and
+   reads the questionnaire in the game. If D6 fails, the fallback tunnel (§5.1) and D6 again.
+3. **The session** (checkpoint P), on the day, group by group.
+4. **The record and the decisions** (§5.4), then the slice closes.
+
+### Checkpoint P: the owner's questions
+
+1. Is the battle fun between humans? Which DNA, format and moment carried it, and which hurt it?
+2. Client prediction: D12's reading, and the owner's call (ADR-0009 accepted, rejected or left `Proposed`).
+3. What comes after P: the RTS world goes on (G, then E or T), or the combat mode becomes the game's direction, or
+   something else. The ROADMAP's next slice.
+4. Another playtest: when, and whether it needs a stable address (a named tunnel or a VPS, ADR-0005).
+
+### Criteria to close the slice
+
+The session played, §7's criteria met or their failure recorded, the record in `tasks.md`, and the owner's answers to
+the checkpoint's questions in the ROADMAP (and ADR-0009 and the GDD where they apply).
+
+## 9. Prerequisites before the tasks
+
+- The owner's acceptance of D1–D13 (D13: no `plan.md`, a short `tasks.md`).
+- No new ADR: the tunnel is ADR-0005's own decision; D12 feeds ADR-0009 without changing it.
+
+## 10. Open questions
+
+1. **How many friends, and when?** The formats and the session's length assume 3–7 on one evening.
+2. **Where are they?** All in Brazil is assumed (Cloudflare edges near them); a friend abroad changes D12's reading.
+3. **Do the friends play on Windows with Chrome or Firefox?** The game was played only on the owner's browsers.
+4. **Should a friend's line in the score survive a tunnel restart** (D2)? Recommended: no code for P; if the owner
+   wants it, the alternative is a stable address (Tailscale Funnel), not a change to the room.
