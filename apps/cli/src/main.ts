@@ -17,6 +17,8 @@ import {
 } from "@geometrix/sim";
 import { parseBattleParams } from "@geometrix/battle";
 import { BATTLE_FILES, battleSweep, writeBattleSweep } from "./battle.ts";
+import { loadRoomParams, roomBattleParams } from "@geometrix/server/room";
+import { roomSweep, writeRoomSweep } from "./room-sweep.ts";
 import { battleVerify, verifyLogFile } from "./battle-verify.ts";
 import {
   junctionMatrix,
@@ -47,6 +49,7 @@ import { verify } from "./verify.ts";
 
 const DEFAULT_PARAMS = new URL("../../../params/default.json", import.meta.url);
 const BATTLE_PARAMS = new URL("../../../params/battle.json", import.meta.url);
+const ROOM_PARAMS = new URL("../../../params/room.json", import.meta.url);
 
 const USAGE = `usage: geo <command> [options]
 
@@ -120,6 +123,10 @@ commands:
                                  or "params": as the params file has them
                                  (a variant file isolates one); two modes
                                  are compared in one report
+             --room              instead, the combat mode's arena presets at
+                                 their formats, all hard, with the room's
+                                 params (no --kits)
+             --room-params <file>  with --room, default params/room.json
            geo battle verify: two runs, a snapshot -> restore halfway and
            a replay of the log must reach the same hash (a sample of the
            matrix on every arena, and a scripted human with lab commands)
@@ -544,11 +551,19 @@ function runBattleSweep(args: string[], out: Output): number {
       params: { type: "string" },
       out: { type: "string", default: "runs" },
       id: { type: "string" },
-      kits: { type: "string", default: "on" },
+      kits: { type: "string" },
       "max-seconds": { type: "string" },
+      room: { type: "boolean", default: false },
+      "room-params": { type: "string" },
     },
     strict: true,
   });
+  if (values.room && values.kits !== undefined) {
+    throw new UsageError("--room runs the room's params: no --kits");
+  }
+  if (!values.room && values["room-params"] !== undefined) {
+    throw new UsageError("--room-params needs --room");
+  }
   const seeds = parseSeeds(values.seeds ?? (values.quick ? "1-10" : "1-100"));
   const params = parseBattleParams(
     JSON.parse(readFileSync(values.params ?? BATTLE_PARAMS, "utf8")),
@@ -557,22 +572,41 @@ function runBattleSweep(args: string[], out: Output): number {
     values["max-seconds"] === undefined
       ? null
       : parseUint("max-seconds", values["max-seconds"], 1);
-  const id = values.id ?? `${runId(seeds[0]!).replace(/-s\d+$/, "")}-battle`;
+  const id =
+    values.id ??
+    `${runId(seeds[0]!).replace(/-s\d+$/, "")}-battle${values.room ? "-room" : ""}`;
   const dir = join(values.out, id);
   if (existsSync(dir)) throw new UsageError(`run already exists: ${dir}`);
 
-  out.log(`geo battle sweep: seeds ${seeds[0]}-${seeds.at(-1)}`);
-  const result = battleSweep(
-    {
-      id,
-      params,
-      paramsSource: battleParamsSource(values.params),
-      seeds,
-      kits: parseKits(values.kits),
-    },
-    out.clock,
+  out.log(
+    `geo battle sweep${values.room ? " --room" : ""}: seeds ${seeds[0]}-${seeds.at(-1)}`,
   );
-  writeBattleSweep(dir, result);
+  const options = {
+    id,
+    params,
+    paramsSource: battleParamsSource(values.params),
+    seeds,
+  };
+  let result;
+  if (values.room) {
+    const file = values["room-params"];
+    const room = loadRoomParams(file ?? ROOM_PARAMS);
+    result = roomSweep(
+      {
+        ...options,
+        params: roomBattleParams(params, room),
+        paramsSource: `\`${options.paramsSource}\` + \`${file ?? relative(process.cwd(), fileURLToPath(ROOM_PARAMS))}\``,
+      },
+      out.clock,
+    );
+    writeRoomSweep(dir, result);
+  } else {
+    result = battleSweep(
+      { ...options, kits: parseKits(values.kits ?? "on") },
+      out.clock,
+    );
+    writeBattleSweep(dir, result);
+  }
   const battles = result.cells.reduce((n, c) => n + c.records.length, 0);
   out.log(`  ${battles} battles in ${result.wallSeconds.toFixed(1)} s`);
   out.log(`  ${join(dir, BATTLE_FILES.report)}`);
