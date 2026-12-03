@@ -15,10 +15,15 @@ import {
   type WorldSummary,
 } from "@geometrix/protocol";
 import { stateHash } from "./hash.ts";
+import {
+  HttpError,
+  parse,
+  readJson,
+  sendJson,
+  type Reply,
+} from "./http-util.ts";
 import type { Store } from "./persistence.ts";
 import type { Worlds } from "./worlds.ts";
-
-const MAX_BODY_BYTES = 64 * 1024;
 
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -36,16 +41,6 @@ export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-class HttpError extends Error {
-  readonly status: number;
-  readonly body: unknown;
-  constructor(status: number, body: unknown) {
-    super(`HTTP ${status}`);
-    this.status = status;
-    this.body = body;
-  }
-}
-
 export type HttpContext = {
   store: Store;
   worlds: Worlds;
@@ -55,9 +50,7 @@ export type HttpContext = {
   clock: () => string;
 };
 
-type Reply =
-  | { status: number; body: unknown }
-  | { status: 200; file: Buffer; contentType: string };
+type FileReply = { status: 200; file: Buffer; contentType: string };
 
 export function createHttpHandler(context: HttpContext) {
   return (req: IncomingMessage, res: ServerResponse): void => {
@@ -84,7 +77,7 @@ export function createHttpHandler(context: HttpContext) {
 async function route(
   context: HttpContext,
   req: IncomingMessage,
-): Promise<Reply> {
+): Promise<Reply | FileReply> {
   const url = new URL(req.url ?? "/", "http://localhost");
   const path = url.pathname;
   if (path === "/api/config" && req.method === "GET") {
@@ -200,34 +193,6 @@ function joinWorld(
   return { playerId, team: request.team, token };
 }
 
-function parse<T>(
-  schema: {
-    safeParse(
-      v: unknown,
-    ): { success: true; data: T } | { success: false; error: unknown };
-  },
-  value: unknown,
-): T {
-  const result = schema.safeParse(value);
-  if (!result.success) throw new HttpError(400, { error: "invalidRequest" });
-  return result.data;
-}
-
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += (chunk as Buffer).length;
-    if (size > MAX_BODY_BYTES) throw new HttpError(413, { error: "tooLarge" });
-    chunks.push(chunk as Buffer);
-  }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
-  } catch {
-    throw new HttpError(400, { error: "invalidJson" });
-  }
-}
-
 /**
  * Short paths of the client's pages: the game at "/", the battle lab
  * (M2 laboratório, plan section 13) at "/lab".
@@ -248,9 +213,4 @@ function staticFile(
     file: readFileSync(file),
     contentType: CONTENT_TYPES[extname(file)] ?? "application/octet-stream",
   };
-}
-
-function sendJson(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { "content-type": "application/json" });
-  res.end(JSON.stringify(body));
 }
