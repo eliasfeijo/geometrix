@@ -2,8 +2,8 @@
 // npm run capture: screenshots of the real game and the battle lab, for the
 // docs (docs/OVERVIEW.md). It builds the client, starts a private server on
 // its own port with a throwaway database, creates two bot-vs-bot worlds with a
-// human guest on Blue, and drives the pages in a headless Chromium
-// (Playwright). Everything lands in runs/capture-<id>/ (ignored by git): pick
+// human guest on Blue, and a combat room with three guests, and drives the
+// pages in a headless Chromium (Playwright). Everything lands in runs/capture-<id>/ (ignored by git): pick
 // the frames worth keeping and copy them to docs/img/ by hand.
 //
 // The worlds run in real time, so two runs never give the same pictures.
@@ -26,7 +26,7 @@ const USAGE = `usage: npm run capture -- [options]
 
   --port <n>      the private server's port (default 8097)
   --seed <n>      the worlds' seed (default 7)
-  --only <a,b>    only these scenes (default: all). Scenes: ${"\n                  "}lobby, world-start, inspector, battle, lab, world-late, replay
+  --only <a,b>    only these scenes (default: all). Scenes: ${"\n                  "}lobby, world-start, inspector, battle, lab, room, room-battle,${"\n                  "}world-late, replay
   --no-build      serve the client build already in apps/client/dist
   --width <n>     viewport width (default 1440)
   --height <n>    viewport height (default 900)
@@ -38,6 +38,8 @@ const SCENES = [
   "inspector",
   "battle",
   "lab",
+  "room",
+  "room-battle",
   "world-late",
   "replay",
 ] as const;
@@ -228,6 +230,91 @@ async function lab(page: Page, server: Server, capture: Capture) {
   await capture.shot(page, "lab");
 }
 
+/** A room player's tab, as npm run dev:combat hands it over. */
+async function roomTab(
+  newPage: () => Promise<Page>,
+  server: Server,
+  code: string,
+  slot: number,
+  token: string,
+): Promise<Page> {
+  const page = await newPage();
+  await page.goto(`${server.base}/?room=${code}&slot=${slot}#token=${token}`);
+  await page.getByText("Na sala").first().waitFor();
+  return page;
+}
+
+/**
+ * The combat mode: a room of three tabs (the admin, a player and a
+ * spectator) setting up a 3 x 3 of two humans and four bots; with
+ * "room-battle", the battle itself, as played and as watched, its result, and
+ * the spectator's training.
+ */
+async function combatRoom(
+  newPage: () => Promise<Page>,
+  server: Server,
+  scenes: Set<Scene>,
+  capture: Capture,
+): Promise<void> {
+  const { code, token } = await server.post<{ code: string; token: string }>(
+    "/api/rooms",
+    { name: "Ana" },
+  );
+  const join = async (name: string) =>
+    (
+      await server.post<{ token: string }>(`/api/rooms/${code}/players`, {
+        name,
+      })
+    ).token;
+  const bia = await join("Bia");
+  const caio = await join("Caio");
+  const admin = await roomTab(newPage, server, code, 1, token);
+  const player = await roomTab(newPage, server, code, 2, bia);
+  const watcher = await roomTab(newPage, server, code, 3, caio);
+  await admin.getByRole("button", { name: "3×3", exact: true }).click();
+  await admin.getByLabel("Tipo, lado B, lugar 3").waitFor();
+  for (const page of [admin, player]) {
+    await page.getByRole("button", { name: "Jogar", exact: true }).click();
+    await sleep(300);
+  }
+  const bots = ["A, lugar 3", "B, lugar 1", "B, lugar 2", "B, lugar 3"];
+  for (const place of bots) {
+    await admin.getByLabel(`Tipo, lado ${place}`).selectOption("bot");
+    await admin.getByLabel(`Dificuldade, lado ${place}`).waitFor();
+  }
+  // A round of pings, so the latencies show.
+  await sleep(2500);
+  if (scenes.has("room")) {
+    await capture.shot(admin, "room-admin");
+    await capture.shot(player, "room-player");
+  }
+  if (!scenes.has("room-battle")) return;
+  await admin.getByRole("button", { name: "Iniciar batalha" }).click();
+  await sleep(1200);
+  await capture.shot(admin, "room-countdown");
+  // Tap Space until a few hits show, then shoot the fight on both screens.
+  const fighting = await waitUntil(async () => {
+    await admin.keyboard.press("Space");
+    return (await admin.getByText(/ acerta /).count()) >= 3;
+  }, 60_000);
+  if (fighting) {
+    await capture.shot(admin, "room-battle");
+    await capture.shot(watcher, "room-battle-watch");
+  }
+  const ended = await waitUntil(
+    async () => (await admin.getByText(/De volta à sala/).count()) > 0,
+    180_000,
+  );
+  if (ended) await capture.shot(admin, "room-result");
+  await watcher.getByRole("button", { name: "Treinar" }).click({
+    timeout: 30_000,
+  });
+  await watcher.getByRole("button", { name: "Começar" }).click();
+  await sleep(4500);
+  await capture.shot(watcher, "room-training");
+  for (const page of [admin, player, watcher]) await page.close();
+}
+
 /** The replay of the fast world, once it ended, halfway through. */
 async function replay(
   page: Page,
@@ -318,6 +405,9 @@ async function main(): Promise<void> {
       await page.close();
     }
     if (scenes.has("lab")) await lab(await newPage(), server, capture);
+    if (scenes.has("room") || scenes.has("room-battle")) {
+      await combatRoom(newPage, server, scenes, capture);
+    }
     if (fast !== null && fastPage !== null && scenes.has("world-late")) {
       // Day 3 of 3: about 0.85 of the world at ×2000.
       await sleep(Math.max(0, 110_000 - (Date.now() - fastStart)));
