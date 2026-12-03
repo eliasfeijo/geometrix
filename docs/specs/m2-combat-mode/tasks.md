@@ -366,7 +366,7 @@ what was typed only while the page is open.
 
 ## F6 — Harness and the owner's tools
 
-- [ ] `npm run soak:room`: 2 rooms, 8 players and 4 spectators each, 20 battles; late ticks, CPU per room, bytes per
+- [x] `npm run soak:room`: 2 rooms, 8 players and 4 spectators each, 20 battles; late ticks, CPU per room, bytes per
       socket per second in a 5 × 5; report in `runs/soak-room-<id>/`, recorded here (P18)
 - [ ] `npm run dev:combat -- --clients 3` (`--no-build`, `--no-open`, `--room-params`); in `CLAUDE.md`'s commands
 - [ ] `npm run capture` scenes for the room and the room's battle; the overview's screenshots if the owner wants them
