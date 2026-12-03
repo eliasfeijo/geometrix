@@ -541,15 +541,18 @@ Then the announcement moves up and the table comes over the dimmed arena (11):
    <difficulty>", "desconect." while its player is away and the gambits play it, D22) and HP.
 6. "Kit de <name>": the world's `KitPanel`, only for a seated player.
 7. The world's events list.
-8. The countdown's number and, over the arena for the countdown, the large controls card (7.5); afterwards H
-   shows and hides it. In a training, the battle opens paused with the card in front, H pauses at once and closing
-   the card resumes after the pause's countdown (D42).
+8. The countdown's number; the large controls card (7.5) comes up only on H (D47). In a training, the battle opens
+   paused with the card in front, H pauses at once and closing the card resumes after the pause's countdown (D42);
+   the opening pause resumes straight into the battle's own countdown (D46).
 9. The pause banner: who paused, the state ("pausando em 2 s", "PAUSA", "retomando em 2 s"), as the world's.
 10. Training: "Reiniciar" starts a new 1 × 1 with the same DNAs, "Sair do treino" goes back to the room. No result
     time: the result shows as in 11, with "[ De novo ]" and "[ Voltar à sala ]" in place of the countdown.
 11. The announcement: the winning side and its creeps still up, or "Empate" ("por inatividade", D18). The table is
     the world's `ResultTable` with the player's name and kills instead of the load; an `escapedIdle` outcome reads
-    "empate". "De volta à sala em N s" counts down.
+    "empate". "De volta à sala em N s" counts down. Its order and columns are D49's: who survived longest first (then
+    kills, damage dealt, id), "caiu em", and a hover card over HP, damage dealt, damage taken and kills. Their data
+    is the battle's hits and falls, added up from the frames; a screen that opened mid-battle replays the stored log
+    (a training stores none, so such a screen has no cards).
 
 ### 7.5 Dialogs and the controls card
 
@@ -675,9 +678,10 @@ back in the room after it. Anyone else stays on this screen or on the player (7.
 2. "Momentos" (D33): each with its time and a short line; a click jumps to it minus `momentLeadInMs`. Creeps are
    named in their side's color, the target too ("kill · Elias ■ derruba bot ●"), and a long line wraps beside the
    time. The latest moment the replay reached stands out and the list scrolls with it; before the first, none (D45).
+   The moment asked for is outlined, and the list stays on it until the replay reaches it (D48).
 3. Play and pause (also Space), the speeds, the time.
-4. The timeline: a range input with the moments' marks over it (their letters in the legend); dragging seeks (a seek
-   back replays from the start). At the end, the result table (7.4, 11) in place of the arena.
+4. The timeline: a range input with the moments' marks over it (their letters in the legend), in their side's color
+   and with a hover card of details (D48); dragging seeks (a seek back replays from the start). At the end, the result table (7.4, 11) in place of the arena.
 
 ### The room's code
 

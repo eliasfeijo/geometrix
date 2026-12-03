@@ -53,7 +53,7 @@ A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
 
 ## 3. Scope decisions this spec assumes
 
-D1–D10, D29–D30, D35, D44 and D45 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
+D1–D10, D29–D30, D35 and D44–D49 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
 after V F3, 2026-12-03). The others were the
 **agent's proposals**, **accepted by the owner with the spec** (2026-12-03); those marked **(gameplay)** complete the
 GDD and are in GDD 06. The numbers are in §6 and are guesses.
@@ -105,6 +105,10 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D43 | Passing the admin role **(owner, 2026-12-03, V F6b)** | In the admin's "Na sala" list, each other connected player has a "tornar admin" button, with a confirmation; the select goes | V1: "Passar admin para:" was not found |
 | D44 | A battle starts while someone reviews the session **(owner, 2026-12-03, V F7; gameplay)** | Only who plays in it is taken to the battle (and back to the room after it); anyone else on the session screen or the replay player stays there, with a notice that a battle is running and a button to watch it | A spectator may go on reviewing; a seated player's creep is theirs to play |
 | D45 | The replay's moments list **(owner, 2026-12-03, V2)** | Each creep a moment names is in its side's color, the target too, with its player's name; a long line wraps beside the time, not under it. As the replay's time reaches them, the latest moment stands out and the list scrolls with it; before the first, none stands out and the list is at the top | Following the replay in the list helps to catch a moment |
+| D46 | Resuming a training's opening pause **(owner, 2026-12-03, V2; gameplay)** | While the battle's own countdown to its start is still to run, resuming a training has no countdown of the pause's: the arena's countdown is the resume's. Mid-fight it still counts down (D42) | The two ran one after the other: 6 s, the arena stuck on 3 |
+| D47 | The card in room battles **(owner, 2026-12-03, V2)** | The large card no longer opens over a room battle's countdown; H still shows it. It still opens on a browser's first visit to a room and over every training's pause (D42) | 3 s are not enough to read it, and it was noise in every battle |
+| D48 | Following a replay **(owner, 2026-12-03, V2)** | The moment asked for (from the list or a mark) is outlined, apart from the filled highlight of the ones the replay is on, and the list stays on it until the replay reaches it. The timeline's marks are in their side's color, and hovering one shows a card with its moments and, for a fall, the final blow and what the killer took from the fallen | A click highlighting an earlier moment looked like a bug |
+| D49 | The result table **(owner, 2026-12-03, V2)** | At a battle's end and in the replay: who survived longest first, then by kills, damage dealt and id; a column with when each fell; hovering HP, damage dealt, damage taken or kills shows who did it | The table did not tell the battle's story |
 
 ## 4. Scope
 
