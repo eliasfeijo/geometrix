@@ -14,9 +14,9 @@
 
 - [x] `params/room.json` and `room/params.ts`: the schema (integers, unknown keys refused), `GEO_ROOM_PARAMS`,
       `roomBattleParams` (the partial override over the server's battle params, validated whole) (P6)
-- [ ] The six closed arenas in `params/arenas/room/` (spec §6 sizes, zones a quarter in, a few rocks); each parses and
+- [x] The six closed arenas in `params/arenas/room/` (spec §6 sizes, zones a quarter in, a few rocks); each parses and
       spawns its format in a battle test (P5)
-- [ ] `closeRing` and the catalog (`room/arenas.ts`): the lab's three closed, name, size, zones, smallest zone; the
+- [x] `closeRing` and the catalog (`room/arenas.ts`): the lab's three closed, name, size, zones, smallest zone; the
       fit rule (sides ≤ zones, places ≤ the zone's cells) (P5)
 - [ ] A battle test: in a closed arena a low-HP bot's `flee` passes over and the next rule acts; nobody ever escapes
 - [ ] `geo battle sweep --room`: each preset at its format, hard bots, default presets, the room's params, seeds
