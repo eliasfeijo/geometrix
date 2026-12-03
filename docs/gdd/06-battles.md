@@ -367,7 +367,9 @@
   - **the first playtest talks on Discord**, with no voice or chat in the game;
   - **learning** (same day, at the V1 fixes): the controls card opens by itself the first time someone enters a room,
     and **every training starts paused** with it in front; in a training **H (and P) pauses at once**, and resuming
-    counts down as usual; in a room battle H only shows the card.
+    counts down as usual; in a room battle H only shows the card;
+  - **reviewing the session during a battle** (owner, 2026-12-03, V F7): only who plays in a battle that starts is
+    taken to it; anyone else on the session screen or a replay stays, with a notice offering to watch.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is

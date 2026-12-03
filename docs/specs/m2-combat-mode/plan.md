@@ -647,6 +647,10 @@ The large card (D41), over the room on a browser's first visit and over the aren
 3. On hover the cover plays the battle from the start at `previewSpeed`, with no HUD, and goes back to the still cover
    when the mouse leaves. Covers load lazily (P16); one not ready yet shows the arena empty.
 
+**While a battle runs** (spec D44, S-6): a player with a place in it is taken to the battle screen from here and is
+back in the room after it. Anyone else stays on this screen or on the player (7.7), with a line under the top bar:
+"Batalha em andamento" **[ assistir ]**, which goes to the battle.
+
 ### 7.7 The replay player (S-3, S-4)
 
 ```text
