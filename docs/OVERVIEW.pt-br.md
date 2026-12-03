@@ -6,7 +6,7 @@ Esta página é para quem nunca viu o projeto: alguém curioso pelo jogo, um ami
 abre o repositório pela primeira vez. Ela explica o que é o jogo, o que já dá para jogar, o que está planejado, como
 ele funciona por dentro e o vocabulário que os outros documentos usam. Não precisa saber nada antes.
 
-> **Situação (fim de novembro de 2026):** pré-alfa. Tudo o que aparece aqui como *jogável hoje* roda numa máquina
+> **Situação (início de dezembro de 2026):** pré-alfa. Tudo o que aparece aqui como *jogável hoje* roda numa máquina
 > local. O retrato atualizado do projeto fica no [painel de status](dashboard/current-status.md) (em inglês, como o
 > resto do repositório; só esta página tem versão em português).
 
@@ -32,9 +32,10 @@ time nunca viu fica preto.*
 
 Uma **partida** é um **mundo** persistente: um mapa gerado a partir de um número (a **seed**), espelhado para que os
 dois times tenham condições equivalentes, com selva, pedras que bloqueiam a visão, um rio e alguns vaus para
-atravessá-lo. A meta de design é uma partida que dura **dias** (três, por enquanto), em que você dá uma passada
-algumas vezes por dia, como um jardim que continua crescendo enquanto você está fora. Para o primeiro playtest com
-amigos, o mesmo jogo está sendo reajustado para caber em **cerca de duas horas reais**.
+atravessá-lo. A meta de design de longo prazo é uma partida que dura **dias** (três, por enquanto), em que você dá
+uma passada algumas vezes por dia, como um jardim que continua crescendo enquanto você está fora. Para o primeiro
+playtest com amigos, o mundo padrão é um mais curto, que dura **cerca de duas horas reais** (16 horas de mundo a ×8);
+o mundo de três dias continua como um conjunto de números à parte.
 
 O mundo tem seu próprio relógio, que avança um tick por segundo de mundo. Um **multiplicador** (escrito **×N**) diz
 quantas vezes mais rápido que o tempo real esse relógio anda: a ×6, uma hora de mundo passa em dez minutos reais; a
@@ -48,9 +49,9 @@ Toda unidade é um **creep**: tem nome, pontos de vida (HP), uma bolsa, e morre 
 
 | Forma | Papel | No mundo | Na batalha |
 |---|---|---|---|
-| ■ Quadrado | Carregador pesado, tanque corpo a corpo | Carrega mais (30), anda mais devagar, enxerga menos (3 células) | Mais HP (300); golpeia a célula à frente e bloqueia a passagem |
-| ▲ Triângulo | Meio-termo | Carrega 20, velocidade média, enxerga 4 células | 200 HP; atira a média distância |
-| ● Círculo | Batedor rápido, atirador frágil | Carrega menos (10), anda mais rápido, enxerga mais longe (6 células) | 120 HP; atira projéteis de longe |
+| ■ Quadrado | Carregador pesado, tanque corpo a corpo | Carrega mais (30), anda mais devagar, enxerga menos (3 células) | Mais HP (300); um golpe lento e pesado na célula à frente, e uma investida que alcança quem foge |
+| ▲ Triângulo | Meio-termo; na batalha, um duelista | Carrega 20, velocidade média, enxerga 4 células | 200 HP; um golpe rápido na célula à frente; apara e contra-ataca |
+| ● Círculo | Batedor rápido, atirador frágil | Carrega menos (10), anda mais rápido, enxerga mais longe (6 células) | 120 HP; atira projéteis de longe, ou um leque de três |
 
 Os números são provisórios: ficam em arquivos de dados e mudam conforme playtests e simulações ensinam alguma coisa.
 As três formas foram pensadas para mover mais ou menos a mesma riqueza por hora (uma bolsa grande e lenta ou uma
@@ -76,7 +77,8 @@ andar mais rápido, e as estradas são **neutras**: o inimigo também anda nas s
 Como ninguém fica olhando um mundo 24 horas por dia, cada creep segue uma lista ordenada de **regras**, cada uma uma
 `condição → ação`: a primeira regra com condição verdadeira decide o que o creep faz. É a mesma ideia dos *gambits*
 de Final Fantasy XII. Listas prontas, os **presets**, cobrem os trabalhos comuns (Coletor de matéria, Coletor de
-cristal, Construtor de estrada, Batedor, Salteador), e qualquer regra pode ser editada.
+cristal, Construtor de estrada, Batedor, Salteador), e qualquer regra pode ser editada. Um creep também pode
+**seguir** um aliado: anda junto com ele e entra na briga quando o líder ataca ou é atacado.
 
 ![Um creep selecionado: HP, estado, ordem e carga cheia de cristal, o botão Dominar e as regras do piloto automático, de entrar numa briga próxima a entregar no Núcleo](img/overview/inspector.png)
 
@@ -105,21 +107,25 @@ Quando um creep alcança um inimigo, começa um **encontro**. O agressor:
   paz por um tempo) ou **recusa**, o que abre uma batalha.
 
 Creeps no piloto automático respondem pela **postura** deles (regras como "pagar se pedirem menos de um quarto da
-minha carga, lutar no resto, fugir se o HP estiver baixo").
+minha carga, lutar no resto, fugir se o HP estiver baixo"). Um creep que vai atrás de outro para atacar ou extorquir
+mostra um **sinal vermelho** em cima dele (uma espada ou uma bolsa), e o time do alvo vê uma linha vermelha até o
+creep dele, então a ameaça é vista chegando.
 
 ### Batalhas: uma pequena arena em tempo real
 
 Uma batalha é um joguinho à parte. As células do mundo em volta do encontro viram uma **arena** em grade (pedra
-continua pedra). Os creeps olham para uma de quatro direções: o quadrado golpeia a célula à frente, enquanto
-triângulos e círculos disparam projéteis que andam célula a célula e podem ser desviados. Há uma contagem curta no
-começo, e ninguém ganha pelo relógio: a luta acaba quando sobra um lado só, ou quando passam 15 segundos sem dano e
-todo mundo foge. Para escapar, você fica um instante na borda da arena sem levar dano, talvez depois de largar a
-bolsa para correr mais.
+continua pedra). Os creeps olham para uma de quatro direções: o quadrado e o triângulo golpeiam a célula à frente,
+depois de um curto **preparo** que mostra onde o golpe vai cair, enquanto o círculo dispara projéteis que andam
+célula a célula e podem ser desviados. Há uma contagem curta no começo, e ninguém ganha pelo relógio: a luta acaba
+quando sobra um lado só, ou quando passam 15 segundos sem dano e todo mundo foge. Para escapar, você fica um instante
+na borda da arena sem levar dano, talvez depois de largar a bolsa para correr mais. Um humano na batalha pode
+**pausá-la** (P), depois de uma contagem de 3 segundos, e qualquer humano a retoma.
 
-![Uma batalha no mundo, jogada ao vivo: um quadrado Azul controlado pelo jogador, andarilhos atirando num aliado Azul, a lista de participantes e os eventos](img/overview/battle-live.png)
+![Uma batalha no mundo, jogada ao vivo: um triângulo Azul controlado pelo jogador, dois círculos Azuis atirando em dois andarilhos, os participantes, o kit do triângulo e os eventos](img/overview/battle-live.png)
 
-*Uma batalha aberta a partir do mundo e jogada ao vivo. O jogador controla Abo (o quadrado Azul à direita, "você"),
-três andarilhos se juntam contra Jabu, e a coluna da direita lista quem está na arena e cada golpe.*
+*Uma batalha aberta a partir do mundo e jogada ao vivo. O jogador controla Udo (o triângulo Azul, "você"); dois
+círculos Azuis trocam tiros com dois andarilhos, que respondem com leques de três. A coluna da direita lista quem está
+na arena, o kit de Udo (guarda e esquiva prontas) e cada golpe e movimento.*
 
 Outros creeps podem **entrar** numa batalha em andamento, como reforço ou como oportunistas, e uma batalha pode ter
 até quatro lados. Quando nenhum humano está jogando, a mesma simulação roda sozinha, guiada pela IA de batalha (os
@@ -132,11 +138,77 @@ dos perdedores (o que não cabe fica no chão como **espólio**, que qualquer um
 *O fim de uma batalha de 67 segundos que não parou de crescer: dois quadrados e um triângulo Azuis contra cinco
 andarilhos. A tabela mostra o destino de cada participante; a crônica à direita conta a mesma história em frases.*
 
+### Cada forma tem seus movimentos: os kits
+
+Cada forma tem um **kit**: seus próprios movimentos, todos numa tecla só, o **Espaço**. Um toque é o ataque básico;
+segurar o Espaço enche uma barra que alimenta o movimento da forma. Toda forma também **esquiva**: dois toques numa
+direção dão um impulso de duas células, intocável enquanto dura. Qualquer acerto por trás é um **golpe pelas
+costas** e causa o dobro de dano, venha de quem vier. A IA de batalha usa os mesmos movimentos, então uma batalha sem
+humano joga o mesmo jogo, e a tela de batalha do mundo os desenha do mesmo jeito para todos. Os números são
+provisórios.
+
+Os clipes abaixo são batalhas de verdade do [laboratório de batalha](#o-laboratório-de-batalha), a IA contra ela
+mesma, recortadas em volta dos lutadores.
+
+**■ O quadrado: o golpe carregado e a investida reta.** O golpe básico dele é lento e pesado: um preparo de quase
+meio segundo mostra as células que ele vai acertar. Segurar o Espaço parado enche a barra, e soltar dá um **golpe
+carregado**, até o dobro do dano, com um atordoamento curto; com pelo menos metade da barra, ele quebra uma guarda
+levantada. Segurar o Espaço andando é a **investida reta**: o rumo trava, a corrida acelera de 3 para 6 células por
+segundo (mais rápido que o círculo), e trombar com um inimigo golpeia com a barra acumulada no caminho. Esbarrar em
+pedra, num aliado ou na borda da arena encerra a investida sem golpe.
+
+![O quadrado esquiva e depois investe contra um círculo pela arena aberta, com linhas de velocidade atrás, até acertar o círculo pelas costas](img/overview/kit-square-charge.gif)
+
+*O quadrado esquiva e depois investe contra um círculo que mantém distância. A corrida acelera até alcançar o círculo
+pelas costas: um golpe com a barra cheia, dobrado pelas costas, 120 de dano, e o círculo cai.*
+
+**▲ O triângulo: um duelista arcano.** Uma forma exigente, que transforma defesa precisa em ataque. O golpe básico é
+rápido, com um preparo de um quarto de segundo. Um toque rápido no Espaço logo antes de um ataque frontal chegar o
+**apara** (uma tentativa por ataque, e um tempo mais justo é uma aparada *perfeita*, com sinal próprio); um segundo
+toque logo depois é a **riposta**, um contra-ataque que cai na hora com duas vezes e meia o dano. Um tiro aparado é
+segurado e **devolvido** pelo caminho por onde veio. Depois de o triângulo causar dano, dois toques na direção do alvo
+são o **passo sombrio**: ele aparece atrás do alvo, que fica preso por um instante, e um toque na hora é um golpe sem
+preparo, dobrado pelas costas. Segurar o Espaço levanta a **guarda**: o triângulo fica parado e bloqueia o que vem de
+frente, tiros e golpes (menos um golpe carregado forte), até a barra encher.
+
+![O triângulo apara três golpes de um quadrado, responde a cada um com uma riposta, depois passa às costas do quadrado e o golpeia por trás](img/overview/kit-triangle-combo.gif)
+
+*O combo inteiro contra um quadrado, em meia velocidade: o triângulo apara três golpes seguidos ("APAROU"), responde a
+cada um com uma riposta ("RIPOSTA", −50); depois do terceiro, passa às costas do quadrado e o golpeia por trás
+("COSTAS", −40), e apara de novo.*
+
+![O triângulo apara um tiro de um círculo, segura e devolve; o círculo esquiva; o tiro seguinte é uma aparada perfeita](img/overview/kit-triangle-return.gif)
+
+*Contra um círculo, em meia velocidade: o triângulo apara um tiro, segura e devolve; o círculo esquiva dele. O tiro
+seguinte encontra uma aparada perfeita ("PERFEITO") e volta também.*
+
+![O círculo dispara um leque de três tiros; o triângulo levanta a guarda e bloqueia o que vem de frente](img/overview/kit-triangle-guard.gif)
+
+*O círculo dispara um leque; o triângulo levanta a guarda (a barra à frente dele), bloqueia o tiro que vem de frente,
+baixa a guarda e esquiva.*
+
+**● O círculo: o leque.** Ele continua andando enquanto a barra enche; soltar dispara um **leque** de três tiros em
+raias paralelas, com alcance que cresce com a barra, de 3 a 8 células. O leque recarrega por 6 segundos, e enquanto
+isso segurar é só o tiro básico.
+
+![O círculo enche a barra e dispara três tiros paralelos num quadrado](img/overview/kit-circle-fan.gif)
+
+*O círculo enche a barra enquanto mantém distância e dispara o leque no quadrado.*
+
+**Todos: a esquiva.** Um impulso de duas células, intocável (desenhado esmaecido) enquanto dura, e depois 3 segundos
+de recarga, mais com a bolsa cheia. A IA esquiva para sair de um tiro ou de um preparo, para longe de um quadrado
+colado nela, e na direção de um alvo para encurtar a distância.
+
+![Um triângulo esquiva duas células para longe de um quadrado colado nele, desenhado esmaecido durante o impulso; depois o quadrado esquiva também](img/overview/kit-dodge.gif)
+
+*Em meia velocidade: o triângulo esquiva para fora do alcance do quadrado, e o quadrado esquiva também.*
+
 ### Os andarilhos
 
 Nem tudo na selva pertence a um time. Os **andarilhos** são creeps neutros e hostis (círculos cor de areia) que
 vagam ao longo do rio, perseguem creeps **carregados**, entram em qualquer briga por perto e carregam o que roubam até
-alguém matá-los. Eles nunca entram na zona do Núcleo de um time: em casa você está a salvo deles.
+alguém matá-los. Na batalha, lutam com os movimentos do círculo. Eles nunca entram na zona do Núcleo de um time: em
+casa você está a salvo deles.
 
 ### A crônica e o replay
 
@@ -153,9 +225,12 @@ qualquer momento da partida.*
 ### Como uma partida termina
 
 O objetivo de longo prazo é que **destruir o Núcleo inimigo vença**. Enquanto não dá para atacar construções (o
-cerco, planejado para depois do primeiro playtest), uma partida termina no relógio. O próximo passo, já desenhado e
-aprovado, é um **fim mínimo**: um time sem creeps e sem como fazer outros é eliminado, um humano pode desistir, o bot
-desiste quando não tem chance, o relógio dá empate, e uma tela de fim resume a partida.
+cerco, planejado para depois do primeiro playtest), uma partida tem um **fim mínimo**: um time sem creep vivo, sem
+nada em produção e sem estoque para um creep novo é **eliminado**; um time pode **desistir** depois do primeiro quarto
+de hora (com dois humanos ou mais, por uma votação curta); o bot desiste quando não tem chance; e, quando o relógio
+acaba, os times ainda na partida **empatam**. Uma **tela de fim** então resume a partida (o resultado e como ele
+veio, os creeps nascidos e perdidos de cada time, as batalhas, as entregas e os melhores momentos da partida), e o
+replay marca esses momentos na linha do tempo.
 
 ```mermaid
 flowchart LR
@@ -171,14 +246,16 @@ flowchart LR
 ## O laboratório de batalha
 
 O combate é desenhado numa página à parte, o **laboratório de batalha**, antes de chegar ao mundo. Lá você monta uma
-batalha à mão (arena, lados, formas, dificuldade da IA), assiste a IA lutar ou assume qualquer creep, e acrescenta
-atraso de rede falso para sentir como o jogo fica pela internet. É onde ideias novas de combate são testadas e
-ajustadas.
+batalha à mão (arena, lados, formas, dificuldade da IA), liga ou desliga cada movimento dos kits, assiste a IA lutar
+ou assume qualquer creep, e acrescenta atraso de rede falso para sentir como o jogo fica pela internet. É onde ideias
+novas de combate são testadas e ajustadas: cada movimento dos kits acima foi jogado lá num checkpoint antes de chegar
+ao mundo.
 
-![O laboratório de batalha: uma arena com paredes de pedra, cinco creeps de três lados lutando, o HP dos participantes à direita e a lista de eventos](img/overview/lab.png)
+![O laboratório de batalha: uma arena com paredes de pedra, cinco creeps de três lados lutando, a riposta de um triângulo, o HP dos participantes à direita e a lista de eventos](img/overview/lab.png)
 
 *O laboratório com três lados (A em azul, B em laranja, C em verde-amarelado) lutando entre paredes de pedra, todos
-jogados pela IA. Os controles no topo reiniciam, pausam ou aceleram a batalha, e os painéis embaixo montam a próxima.*
+jogados pela IA: Eco, o triângulo de C, acaba de aparar Brasa com perfeição e responde com uma riposta. Os controles
+no topo reiniciam, pausam ou aceleram a batalha, e os painéis embaixo montam a próxima.*
 
 ## O que existe hoje, e o que vem depois
 
@@ -199,26 +276,14 @@ Cada marco é cortado em **fatias** (*slices*, pedaços de trabalho com uma letr
 | **A · O encontro** | Nomes, HP, morte; atacar, extorquir, pagar, recusar; espólios; a crônica | ✅ Feita |
 | **B · O laboratório de batalha** | O combate em tempo real e a IA dele, numa página própria | ✅ Feita |
 | **D · A junção** | Juntar os dois: um encontro abre uma batalha de verdade, humanos jogam a partir do mundo, o resultado volta; os andarilhos | ✅ Feita |
-| **R · Rebalanceamento e ritmo** | Uma partida de duas horas, andarilhos mais cedo, bots mais espertos com três dificuldades, "seguir" um aliado, ajudar aliados numa briga, um sinal vermelho sobre um creep com intenção hostil, pausa na batalha | 🟡 Em andamento |
-| **E-min · O fim mínimo** | Eliminação, desistência, empate no relógio, a tela de fim, marcadores no replay | Desenhada, a seguir |
-| **K · Os kits de DNA** | Um movimento especial por forma (abaixo) | Desenhada, a seguir |
-| **G · Grupos e formações** | Esquadrões que seguem o creep que você joga, em formação (abaixo) | Desenhada |
-| **P · O playtest com amigos** | Amigos entrando pela internet, vários humanos por time e por batalha | Depois de R, E-min, K e G |
+| **E-min · O fim mínimo** | Eliminação, desistência, empate no relógio, a tela de fim, marcadores no replay | ✅ Feita |
+| **K · Os kits de DNA** | Um movimento por forma no Espaço, e a esquiva ([acima](#cada-forma-tem-seus-movimentos-os-kits)) | ✅ Feita |
+| **K+ · O duelista arcano** | O triângulo refeito como duelista corpo a corpo (preparo, aparar, riposta, passo sombrio), o golpe pelas costas para todos, a investida reta do quadrado | ✅ Feita |
+| **R · Rebalanceamento e ritmo** | Uma partida de duas horas, andarilhos mais cedo, bots mais espertos com três dificuldades, "seguir" um aliado, ajudar aliados numa briga, um sinal vermelho sobre um creep com intenção hostil, pausa na batalha; a esquiva de ataque da IA | 🟡 Pronta; falta o passe final de balanceamento |
+| **G · Grupos e formações** | Esquadrões que seguem o creep que você joga, em formação (abaixo) | Desenhada, a seguir |
+| **P · O playtest com amigos** | Amigos entrando pela internet, vários humanos por time e por batalha | Depois de R e G |
 | **E · Cerco e reparo** | Atacar o Núcleo e as estradas; reparo pago; vitória destruindo o Núcleo | Depois de P |
 | **T · Mais times** | Mundos com até quatro times | Depois de P, disputando a vez com E |
-
-### Planejado: um movimento especial por forma (fatia K)
-
-Hoje todo creep só tem um ataque básico. A fatia K dá a cada forma uma habilidade numa tecla só, a **barra de
-espaço**: um toque ataca, e segurar o espaço enche uma barra que alimenta o movimento da forma. Toda forma também
-ganha uma **esquiva** (dois toques numa direção).
-
-![Mock-up dos quatro movimentos dos kits na arena: o quadrado investindo contra um círculo, o escudo do triângulo bloqueando um tiro, o leque de três raias do círculo e uma esquiva atravessando um projétil](img/overview/mockup-kits.svg)
-
-*Mock-up, ainda não está no jogo. Da esquerda para a direita: ■ o quadrado segura o espaço para carregar, correndo
-mais e batendo mais forte, com um atordoamento curto; ▲ o triângulo se defende, bloqueando os tiros que chegam pela
-frente e protegendo os aliados atrás dele; ● o círculo dispara um leque de três tiros cujo alcance cresce com a
-barra; e qualquer forma se esquiva duas células, intocável durante o avanço.*
 
 ### Planejado: esquadrões e formações (fatia G)
 
@@ -232,7 +297,7 @@ na batalha.
 
 *Mock-up, ainda não está no jogo. O esquadrão de Ana (★) se move para a direita na formação padrão; o esquadrão de um
 bot (⬢) mostra o símbolo mas não o brilho, já que nenhum humano o joga. O líder dele leva a espada vermelha de uma
-intenção hostil (que chega na fatia R), com uma linha vermelha até o creep Azul que está perseguindo.*
+intenção hostil (já no jogo desde a fatia R), com uma linha vermelha até o creep Azul que está perseguindo.*
 
 ### Mais tarde: o cerco (fatia E)
 
@@ -313,7 +378,7 @@ flowchart LR
 | `apps/cli` | `geo`: mundos sem interface, varreduras de batalha, verificações de determinismo e de rede |
 | `params/` | Todo número de balanceamento (custos, velocidades, HP), como dado |
 | `docs/` | Design, decisões, specs, playtests e status |
-| `scripts/capture/` | A ferramenta que tirou as capturas de tela desta página |
+| `scripts/capture/` | As ferramentas que tiraram as capturas de tela e os clipes desta página |
 
 ## Como o projeto é tocado
 
@@ -341,7 +406,7 @@ Os outros documentos são em inglês; a tabela mostra o termo como aparece lá.
 | Termo | Em palavras simples |
 |---|---|
 | **M0, M1, M1.5, M2** | Marcos: os grandes passos do [roadmap](ROADMAP.md). O M2, "a emboscada", é o atual |
-| **Slice** (A, B, D, R, E-min, K, G, P, E, T) | Fatia: um pedaço de um marco, com nome de letra (veja a tabela acima) |
+| **Slice** (A, B, D, R, E-min, K, K+, G, P, E, T) | Fatia: um pedaço de um marco, com nome de letra (veja a tabela acima) |
 | **Phase** (F1, F2…) | Fase: um passo dentro de uma fatia, um branch do git cada. "R F3" é a fase 3 da fatia R |
 | **Spec / plan / tasks** | Os três documentos de uma fatia: o quê, como e os passos |
 | **GDD** | Documento de game design: as regras do jogo, um arquivo por sistema |
@@ -377,7 +442,8 @@ Os outros documentos são em inglês; a tabela mostra o termo como aparece lá.
 | **Wanderers** | Andarilhos: creeps neutros e hostis que caçam creeps carregados |
 | **Chronicle** | Crônica: a história da partida, contada em frases |
 | **Battle lab** | Laboratório de batalha: a página onde o combate é testado sozinho (`npm run lab`) |
-| **Kit** | Os movimentos especiais de uma forma na batalha (fatia K, planejada) |
+| **Kit** | Os movimentos de uma forma na batalha, na tecla Espaço, mais a esquiva |
+| **Preparo, aparar, riposta, passo sombrio, golpe pelas costas** | Palavras dos kits: o aviso antes de um golpe; o bloqueio do triângulo num toque rápido, o contra-ataque dele, o salto dele para trás do alvo; um acerto por trás, com o dobro do dano |
 | **Sweep, matrix** | Varredura: muitos mundos ou batalhas simulados em muitas seeds, para medir o equilíbrio |
 | **Soak test** | Teste de resistência: uma execução longa que derruba e reinicia o servidor para provar que nada se perde |
 | **Playtest** | Uma sessão em que humanos jogam e contam o que foi divertido ou confuso |
@@ -394,6 +460,7 @@ npm run dev:multi -- --clients 1 --bot   # um mundo contra o bot, numa aba do na
 npm run lab                              # o laboratório de batalha
 npm run geo -- sim --seed 42 --days 3    # um mundo inteiro de bot contra bot, com relatório em runs/
 npm run capture                          # tira de novo as capturas desta página, em runs/
+npm run capture:kits                     # grava de novo os clipes dos kits (precisa do ffmpeg), em runs/
 ```
 
 A interface do jogo está em português; o repositório inteiro (código, documentos, commits) está em inglês, com
