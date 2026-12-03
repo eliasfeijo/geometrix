@@ -69,13 +69,13 @@ the same outcomes). A draw is a battle with no winner.
 
 ## F2 — The room in memory
 
-- [ ] `room/model.ts`: players, join, reconnect, disconnect, the admin's handover after `adminHandoverMs` (V-1..V-4;
+- [x] `room/model.ts`: players, join, reconnect, disconnect, the admin's handover after `adminHandoverMs` (V-1..V-4;
       fake clock)
-- [ ] Modes and places: "play" seats in the first free human place or waits, "watch" frees it for the next battle;
+- [x] Modes and places: "play" seats in the first free human place or waits, "watch" frees it for the next battle;
       `seat`, `free`, `pickDna`, `lock` (V-5, D14, D15)
-- [ ] The admin's form: `setForm` keeping the seated players whose places remain (V-6); `setParams` through
+- [x] The admin's form: `setForm` keeping the seated players whose places remain (V-6); `setParams` through
       `parseBattleParams`; `clearScore`; `passAdmin`; every admin command refused to others (`notAdmin`)
-- [ ] `startIssue` (V-7) and `setupOf`: names, the DNA's default preset for humans, bots' preset and reaction, full HP,
+- [x] `startIssue` (V-7) and `setupOf`: names, the DNA's default preset for humans, bots' preset and reaction, full HP,
       empty carry, the seed (B-1; P7)
 - [ ] `room/battle.ts`: `RoomBattle` on `BattleClock`; control commands on tick 0, at a disconnect and a reconnect
       (B-3, D22; P4); inputs only from the seat's player (B-2)
