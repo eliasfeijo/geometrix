@@ -13,6 +13,7 @@
 
 import {
   battleView,
+  countdownTicks,
   createBattle,
   createLog,
   findParticipant,
@@ -129,6 +130,7 @@ export class RoomBattle implements RealtimeTicking {
           if (held) this.clock.stop();
           else this.clock.start();
         },
+        starting: () => this.state.tick < countdownTicks(this.state.params),
         changed: () => this.pauseChanged(),
       },
       options.training,

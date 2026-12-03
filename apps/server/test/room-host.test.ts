@@ -4,7 +4,7 @@
 // the result time, the stop, a disconnect mid-battle, the admin's handover,
 // training, the rooms by code and the empty-room close.
 
-import { replayLog } from "@geometrix/battle";
+import { replayLog, countdownTicks } from "@geometrix/battle";
 import { describe, expect, test } from "vitest";
 import { battleHash } from "../src/hash.ts";
 import { arenaCatalog } from "../src/room/arenas.ts";
@@ -29,7 +29,7 @@ function counter(): (n: number) => Uint8Array {
     Uint8Array.from({ length: n }, (_, i) => (i === n - 1 ? next++ : 0));
 }
 
-function rooms(timers = new FakeTimers()) {
+function rooms(timers = new FakeTimers(), battleParams = params) {
   let seed = 100;
   const list = new Rooms({
     roomParams,
@@ -39,7 +39,7 @@ function rooms(timers = new FakeTimers()) {
     maxCatchUp: 40,
     seed: () => seed++,
     isoNow: () => "2026-12-03T00:00:00.000Z",
-    battleParams: params,
+    battleParams,
     randomBytes: counter(),
   });
   return { list, timers };
@@ -53,8 +53,8 @@ type Room = {
 };
 
 /** A room with the admin (1) and players 2 and 3, all connected. */
-function room(): Room {
-  const { list, timers } = rooms();
+function room(battleParams = params): Room {
+  const { list, timers } = rooms(new FakeTimers(), battleParams);
   const host = list.create("Admin", "h1");
   if (typeof host === "string") throw new Error(host);
   expect(host.join("Bia", "h2")).toBe(2);
@@ -97,7 +97,7 @@ function runToEnd(battle: RoomBattle, timers: FakeTimers): void {
   expect(battle.state.ended).not.toBeNull();
 }
 
-/** Resumes a player's paused training, past the countdown (D42). */
+/** Resumes a player's paused training, past any countdown (D42, D46). */
 function resume(host: RoomHost, timers: FakeTimers, player: number): void {
   const battle = host.trainingOf(player)!;
   expect(host.battlePause(player, battle.id)).toBeNull();
@@ -295,27 +295,33 @@ describe("training (T-1..T-3)", () => {
   });
 
   test("starts paused; P pauses at once and resumes after the countdown (D42)", () => {
-    const { host, timers } = room();
+    // The test params have no countdown to the start; the room's do.
+    const { host, timers } = room({ ...params, start: { countdownMs: 3000 } });
     host.command(3, { type: "train", dna: "square", botDna: "square" });
     const battle = host.trainingOf(3)!;
     const { countdownMs } = roomParams.pause;
     expect(battle.pause.state).toBe("paused");
     timers.advance(60_000);
     expect(battle.state.tick).toBe(0);
+    // D46: the battle's countdown to its start is still to run, and is the
+    // resume's: no countdown of the pause's before it.
+    expect(host.battlePause(3, battle.id)).toBeNull();
+    expect(battle.pause.state).toBeNull();
+    const start = countdownTicks(battle.log.params);
+    timers.advance((start + 10) * TICK);
+    expect(battle.state.tick).toBe(start + 10);
+    expect(host.battlePause(3, battle.id)).toBeNull();
+    expect(battle.pause.state).toBe("paused");
+    timers.advance(60_000);
+    expect(battle.state.tick).toBe(start + 10);
     expect(host.battlePause(3, battle.id)).toBeNull();
     expect(battle.pause.state).toBe("resuming");
     // A P during the resume's countdown stops it again, at once.
     expect(host.battlePause(3, battle.id)).toBeNull();
     expect(battle.pause.state).toBe("paused");
     timers.advance(countdownMs);
-    expect(battle.state.tick).toBe(0);
+    expect(battle.state.tick).toBe(start + 10);
     resume(host, timers, 3);
-    timers.advance(10 * TICK);
-    expect(battle.state.tick).toBe(10);
-    expect(host.battlePause(3, battle.id)).toBeNull();
-    expect(battle.pause.state).toBe("paused");
-    timers.advance(60_000);
-    expect(battle.state.tick).toBe(10);
   });
 
   test("restart and leave", () => {
