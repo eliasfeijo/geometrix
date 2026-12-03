@@ -49,7 +49,7 @@ All are the **agent's proposals**, to hold only with the owner's acceptance. Non
 | D3 | The server for P | The `main` build (`npm run build`), `npm run server` on port 8080, with a **new database** on WSL's own disk (`GEO_DB=~/geo-p/p.db`) and the default room params. Nothing else heavy runs on the machine during the session (no sweeps, lanes or `dev:*`) | The V2 database | A new database lists only P's room in the lobby (D53 lists every room to whoever opens the site); SQLite on `/mnt/c` is slow; the session must not compete for the CPU |
 | D4 | The lobby's world entry | **No code:** the script tells the friends to use only "Modo combate" | A server option that hides "Novo mundo" | A friend who creates a world starts a bot world on the owner's CPU, but a sentence on Discord prevents it; G is paused, so no world code for P |
 | D5 | Rules during the session | The room's **default params** (AD3's values, every kit on, the 30 s inactivity clock), **unchanged** for the whole session; the rules panel is not used | One block with a kit experiment | Battles comparable with each other and with V1 and V2; the one controlled experiment (the square's wind-up) was decided before P |
-| D6 | Pre-flight | Before the session, two checks from outside the machine: **(a)** the agent runs `soak:room` with its clients going **through the tunnel** (a new `--via <url>` option: the server stays local, the clients connect to the tunnel's address); **(b)** the owner opens the tunnel's address on a **phone on mobile data** (no Wi-Fi), enters the room as a spectator and watches a battle, its RTT shown next to its name | (b) with one friend playing a 1×1 instead of the phone | ROADMAP's "tested from outside the owner's network (WSL2 included)". (a) measures compression through Cloudflare, bytes and drops; (b) measures a real outside RTT with zero friends' time |
+| D6 | Pre-flight | Before the session, two checks from outside the machine: **(a)** the agent runs `soak:room` with its clients going **through the tunnel** (a new `--via <url>` option: the server stays local, the clients connect to the tunnel's address); **(b)** the owner opens the tunnel's address on a **phone on mobile data** (no Wi-Fi), enters the room as a spectator and watches a battle, its RTT shown next to its name | (b) with one friend playing a 1×1 instead of the phone | ROADMAP's "tested from outside the owner's network (WSL2 included)". (a) measures the bytes per socket through Cloudflare (with no compression, §5.1) and drops; (b) measures a real outside RTT with zero friends' time |
 | D7 | The session script | Groups P-0 to P-6 (§5.2), about **2 hours**, played as **sequential groups, each sent on its own** to the owner on the day, re-planned from what came before (as V1 and V2) | One fixed script read in advance | The way every earlier checkpoint ran; the friends' number and pace are only known on the day |
 | D8 | The questionnaire | **The game's form** (V's D28): 10 questions (§5.3), in Portuguese, **free text**, scales written into the question ("de 0 a 10") | A Google Form | The answers stay with the session and its battles, by name; free text keeps V's form unchanged |
 | D9 | The debrief | After the form, **10–15 min of open talk on Discord**, with the owner's notes; **not recorded** | Recording the call, with everyone's consent | Notes are enough for a first playtest, and nobody needs to consent to a recording |
@@ -63,8 +63,8 @@ All are the **agent's proposals**, to hold only with the owner's acceptance. Non
 ### In
 
 - The tunnel's how-to in [PLAYTEST](../../PLAYTEST.md), with the fallback, run and checked from outside (D1, D6).
-- `soak:room --via <url>` (D6) and its pre-flight reading (bytes per socket on the wire, whether permessage-deflate
-  is negotiated through Cloudflare, RTT, drops).
+- `soak:room --via <url>` (D6) and its pre-flight reading (bytes per socket on the wire, with no compression through
+  the tunnel (§5.1), RTT, drops).
 - The questionnaire in `params/questions.txt` (§5.3).
 - The session script as PLAYTEST groups (§5.2), and the message the owner sends the friends beforehand (§5.2, P-0).
 - `geo room report` (D11).
@@ -101,9 +101,19 @@ Windows during the session), and where the session file is downloaded ("Baixar s
 **Known limits** (Cloudflare's docs, 2026): a Quick Tunnel is for testing, with no uptime guarantee; a **new random
 address** each run (D2); **200 in-flight requests** at most (a session needs about one WebSocket per friend plus the
 page's files: far below, though whether a WebSocket counts against it is not documented); no Server-Sent Events (the
-game does not use them). Unknown until D6a: whether Cloudflare negotiates **permessage-deflate** with the browser (V's
-D38). If it does not, a 5×5 costs a friend ~22–30 KB/s instead of ~2–3 KB/s: above V's 16 KB/s budget, but under
-0.3 Mbit/s, so it is a reading for the record, not a blocker.
+game does not use them).
+
+**No compression through the tunnel** (the agent's check, 2026-12-03, `cloudflared` 2026.12.0): the same WebSocket
+handshake offering `permessage-deflate` gets `Sec-WebSocket-Extensions: permessage-deflate` back from the server
+directly, and **no extension** back through a Quick Tunnel. So V's D38 does not reach the friends: every frame
+crosses the tunnel as plain JSON. By V1's offline readings, a friend receives ~3 KB/s in a 1×1, ~14–19 KB/s in a 3×3
+or 3×3×3 and **~22–30 KB/s** in a 5×5 or 5×5×5, instead of ~0.4–1.9 KB/s compressed: above V's 16 KB/s budget, but
+under 0.3 Mbit/s each, so not a blocker for a friend. What adds up is the **owner's upload**: every socket through the
+tunnel (each friend and spectator; the owner's own tab on `localhost` does not cross it) sends the whole battle, so
+about 10 sockets in a 5×5 is ~250–300 KB/s, **~2–2.5 Mbit/s of upload**, which a common fiber plan holds. D6a
+measures the real bytes per socket; the owner's upload speed is to check before the session (open question 5). The
+check did not establish whether the edge or `cloudflared` drops the extension; Tailscale Funnel (a TCP proxy) would
+likely keep it, a reason to compare it in D6a if the upload is short.
 
 **If the tunnel drops** during the session: the battle running goes on for the friends still connected and the
 disconnected ones' creeps fight by their gambits (V's D22, D36). The owner restarts `cloudflared`, posts the new
@@ -113,7 +123,7 @@ address on Discord, and each friend opens it, enters the room from the lobby and
 
 | Option | Account | Address | Latency path | Limits and friction | Verdict |
 |---|---|---|---|---|---|
-| **Cloudflare Quick Tunnel** | None | Random, new per run | Friend → nearest Cloudflare edge → Cloudflare's network → the edge `cloudflared` holds | 200 in-flight requests; testing only; no SSE | **Recommended** |
+| **Cloudflare Quick Tunnel** | None | Random, new per run | Friend → nearest Cloudflare edge → Cloudflare's network → the edge `cloudflared` holds | 200 in-flight requests; testing only; no SSE; **no WebSocket compression** (§5.1) | **Recommended** |
 | Tailscale Funnel | Tailscale (free) | **Stable** (`<machine>.<tailnet>.ts.net`) | Friend → a Tailscale relay → the machine; relay locations not published | Bandwidth capped at an unpublished level (one report: ~1 Mbit/s; P needs ~0.2); TLS ports 443/8443/10000 only; `tailscaled` in WSL | **Fallback** if D6 fails with Cloudflare, or if the owner prefers a stable address |
 | ngrok (free) | ngrok | Random (or one free static domain) | Friend → ngrok edge (fewer regions) → the machine | An **interstitial warning page** before the site for every new visitor; monthly bandwidth cap; free-plan terms changed often | Not recommended: the interstitial confuses friends |
 | Named Cloudflare Tunnel | Cloudflare | Stable, on the owner's domain | As the Quick Tunnel | Needs a domain on Cloudflare (not free) | Later, if P is repeated often |
@@ -178,7 +188,7 @@ Questions 1–3 and 9 answer hypothesis question 1; 4–5 the kits and the dueli
 | Criterion | Target | How it is measured |
 |---|---|---|
 | The tunnel from outside | The phone on mobile data opens the lobby and watches a battle; its RTT shows | D6b, before the session |
-| Through Cloudflare | `soak:room --via`: 0 dropped sockets, every session replays to its hash; bytes per socket and whether compression was negotiated recorded | D6a's report |
+| Through Cloudflare | `soak:room --via`: 0 dropped sockets, every session replays to its hash; bytes per socket recorded, against the owner's upload (§5.1) | D6a's report |
 | Every battle recorded | Every scored battle has a record, replays to its hash, and has an RTT for every connected human | `battle verify --log`, D11's report |
 | The session ran | ≥ 12 scored battles; every friend played ≥ 4 and trained at least once; each DNA played by a human in ≥ 3 battles; ≥ 1 battle all triangles | D11's report |
 | The owner alone | No terminal after the start, except a tunnel restart; restarts recorded | The owner's notes |
@@ -219,3 +229,5 @@ the checkpoint's questions in the ROADMAP (and ADR-0009 and the GDD where they a
 3. **Do the friends play on Windows with Chrome or Firefox?** The game was played only on the owner's browsers.
 4. **Should a friend's line in the score survive a tunnel restart** (D2)? Recommended: no code for P; if the owner
    wants it, the alternative is a stable address (Tailscale Funnel), not a change to the room.
+5. **The owner's upload speed.** With no compression through the tunnel (§5.1), a 5×5 with about 10 sockets needs
+   ~2–2.5 Mbit/s of upload from the owner's connection.
