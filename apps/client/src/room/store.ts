@@ -103,6 +103,8 @@ export class RoomStore {
   readonly trainingResult = signal<RoomResultSeen | null>(null);
   readonly notices = signal<Notice[]>([]);
   readonly motion = signal<MotionMode>("tick");
+  /** The last params file the admin imported here (plan 7.3, note 7). */
+  readonly imported = signal<string | null>(null);
   /**
    * The battle inputs' round trip, smoothed (ms): how far the predict motion
    * option lets one's creep run ahead. 0 until one comes back.

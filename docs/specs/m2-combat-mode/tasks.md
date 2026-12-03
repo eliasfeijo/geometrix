@@ -316,7 +316,7 @@ alike; `App.roomProblems` lists what reopening changed or skipped; the soak's cl
       and DNA pickers, "Jogar"/"Assistir", the score, the controls card (U-2, D25; plan §7.2, §7.5)
 - [x] The admin's form: format shortcuts, sides and places, bots' DNA, preset and reaction, locks, the arena filtered
       by fit, seat and free; start, stop, clear the score, pass the role (U-3, D13; plan §7.3)
-- [ ] The rules panel: kit switches, wind-ups, countdown, inactivity timeout, reaction per difficulty, import and
+- [x] The rules panel: kit switches, wind-ups, countdown, inactivity timeout, reaction per difficulty, import and
       export a params file (D20; plan §7.3)
 - [ ] `battle/use-battle-keys.ts` extracted from `battle-screen.tsx`; the world's battle screen unchanged, its tests
       green (P15)

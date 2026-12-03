@@ -9,7 +9,9 @@ import { ControlsCard } from "./controls-card.tsx";
 import { modeText, rttText, standingText } from "./format.ts";
 import { codeText, roomLink } from "./location.ts";
 import { PlaceList } from "./places.tsx";
+import { Modal } from "./modal.tsx";
 import { LastBattle, PlayerList, ScoreTable } from "./players.tsx";
+import { RulesPanel } from "./rules-panel.tsx";
 
 const STATUS_TEXTS = {
   connecting: "conectando…",
@@ -22,6 +24,7 @@ export function RoomScreen() {
   const room = useRoomView();
   if (room === null) return null;
   const { view, info, admin } = room;
+  const [controls, setControls] = useState(false);
   const card = (
     <ControlsCard
       params={view.params}
@@ -40,10 +43,21 @@ export function RoomScreen() {
           <LastBattle />
         </div>
         <aside class="room-side-column">
-          {!admin && <PlayerList />}
-          <section class="panel room-card-column">{card}</section>
+          {admin ? (
+            <RulesPanel onControls={() => setControls(true)} />
+          ) : (
+            <>
+              <PlayerList />
+              <section class="panel room-card-column">{card}</section>
+            </>
+          )}
         </aside>
       </div>
+      {controls && (
+        <Modal title="Controles" onClose={() => setControls(false)}>
+          {card}
+        </Modal>
+      )}
     </div>
   );
 }

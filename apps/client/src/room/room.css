@@ -266,3 +266,60 @@
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
+
+/* The rules panel (plan 7.3, notes 6 and 7). */
+
+.room-rules {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.room-rules h3 {
+  margin: 6px 0 0;
+}
+
+.room-rules p {
+  margin: 0;
+}
+
+.room-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-changed {
+  color: #ffd166;
+}
+
+select.room-changed,
+input.room-changed {
+  border-color: #ffd166;
+}
+
+/* Dialogs (plan 7.5). */
+
+.room-modal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 60%);
+}
+
+.room-modal {
+  width: min(640px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.room-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
