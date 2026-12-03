@@ -35,7 +35,6 @@ export type RoomsOptions = Omit<RoomHostOptions, "model"> & {
 
 export class Rooms {
   private readonly rooms = new Map<string, RoomHost>();
-  private readonly addListeners: ((host: RoomHost) => void)[] = [];
   private readonly options: RoomsOptions;
 
   constructor(options: RoomsOptions) {
@@ -65,13 +64,7 @@ export class Rooms {
     host.onClose(() => {
       if (this.rooms.get(host.code) === host) this.rooms.delete(host.code);
     });
-    for (const listener of this.addListeners) listener(host);
     return host;
-  }
-
-  /** Calls `listener` for every room hosted from now on. */
-  onAdd(listener: (host: RoomHost) => void): void {
-    this.addListeners.push(listener);
   }
 
   /** The open room of a code, in any case; undefined when unknown or closed. */
