@@ -19,6 +19,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import {
   bandwidth,
   checkSession,
+  formatOf,
   humanCount,
   Lateness,
   parseSoakRoomArgs,
@@ -38,10 +39,10 @@ import { SoakRoomClient } from "../src/soak-room-client.ts";
 import { testApp, testBattleParams, testRoomParams } from "./helpers.ts";
 
 describe("parseSoakRoomArgs", () => {
-  test("defaults: 2 rooms of 20 battles, away from the usual ports", () => {
+  test("defaults: a short run of 2 rooms, away from the usual ports", () => {
     expect(parseSoakRoomArgs([])).toEqual({
       rooms: 2,
-      battles: 20,
+      battles: 4,
       seed: 42,
       port: 8087,
       db: undefined,
@@ -99,6 +100,17 @@ describe("the soak's battles", () => {
         (places) => places.filter((p) => p.kind === "human").length,
       );
       expect(Math.max(...humans) - Math.min(...humans)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("each of two rooms plays two 5x5s in the default run", () => {
+    // Room i starts three formats on from the one before (soak-room-main.ts).
+    for (const room of [0, 1]) {
+      const labels = Array.from(
+        { length: parseSoakRoomArgs([]).battles },
+        (_, n) => formatOf(room, n + 1).label,
+      );
+      expect(labels.filter((l) => l === "5x5")).toHaveLength(2);
     }
   });
 

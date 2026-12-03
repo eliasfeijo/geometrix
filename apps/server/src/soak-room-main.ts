@@ -21,6 +21,7 @@ import type {
 import {
   battlesCsv,
   checkSession,
+  formatOf,
   humanCount,
   parseSoakRoomArgs,
   passed,
@@ -28,7 +29,6 @@ import {
   random,
   randomInput,
   report,
-  SOAK_FORMATS,
   SOAK_ROOM_USAGE,
   soakForm,
   SoakRoomError,
@@ -187,9 +187,7 @@ async function openRoom(index: number): Promise<Room> {
 async function play(room: Room): Promise<void> {
   const admin = room.clients[0]!;
   for (let n = 1; n <= options.battles; n++) {
-    // Rooms start on different formats, so their 5x5s do not all line up.
-    const format =
-      SOAK_FORMATS[(n - 1 + room.index * 3) % SOAK_FORMATS.length]!;
+    const format = formatOf(room.index, n);
     await accepted(admin, { type: "setForm", form: soakForm(format) });
     await admin.until(
       () => admin.room!.startIssue === null,

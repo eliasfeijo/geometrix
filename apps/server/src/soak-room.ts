@@ -23,10 +23,10 @@ socket answers the pings. Measures in the server the ticks that ran later
 than the next one was due and its CPU; in the clients the bytes per socket
 per second of the 5x5 battles; and replays each room's downloaded session.
 Samples and the report go to runs/soak-room-<id>/. Battles run in real time:
-the default takes about 20 minutes.
+the default takes about 7 minutes, --battles 20 (the plan's load) about 30.
 
   --rooms <n>     rooms running at once (default 2)
-  --battles <n>   battles per room (default 20)
+  --battles <n>   battles per room (default 4)
   --seed <n>      seed of the clients' inputs (default 42)
   --port <n>      server port (default 8087)
   --db <file>     SQLite file (default: a new one in the OS temp dir)
@@ -87,7 +87,7 @@ export function parseSoakRoomArgs(args: readonly string[]): SoakRoomOptions {
   };
   return {
     rooms: number("rooms", 2, 1, 16),
-    battles: number("battles", 20, 1, 1000),
+    battles: number("battles", 4, 1, 1000),
     seed: number("seed", 42, 0, 2 ** 32 - 1),
     port: number("port", 8087, 1, 65_535),
     db: values.db,
@@ -114,6 +114,14 @@ export const SOAK_FORMATS: readonly SoakFormat[] = [
   FIVE,
   { label: "5x5x5", sizes: [5, 5, 5], arena: "tres-5x5x5" },
 ];
+
+/**
+ * The format of room `room`'s battle `n` (from 1): the rooms start on
+ * different ones, so their 5x5s do not all line up.
+ */
+export function formatOf(room: number, n: number): SoakFormat {
+  return SOAK_FORMATS[(n - 1 + room * 3) % SOAK_FORMATS.length]!;
+}
 
 /** The human places of a form: all but two bots, one in a duel, at most 8. */
 export function humanCount(sizes: readonly number[]): number {
