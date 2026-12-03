@@ -15,6 +15,7 @@ import { arenaCatalog } from "./room/arenas.ts";
 import { roomKits } from "./room/model.ts";
 import { roomBattleParams, type RoomParams } from "./room/params.ts";
 import { Rooms } from "./room/rooms.ts";
+import { attachRoomSockets } from "./room/ws.ts";
 import { Worlds } from "./worlds.ts";
 import { attachWebSocket } from "./ws.ts";
 
@@ -59,15 +60,17 @@ export async function startApp(options: AppOptions): Promise<App> {
   );
   const recoveryFailures = worlds.recoverAll();
   const { roomParams } = options;
+  const catalog = arenaCatalog();
+  const roomDefaults = roomBattleParams(battleParams, roomParams);
   const rooms = new Rooms({
     roomParams,
-    catalog: arenaCatalog(),
+    catalog,
     kits: roomKits(params),
     timers,
     maxCatchUp: config.maxCatchUpBattleTicks,
     seed: () => randomInt(2 ** 32),
     isoNow: clock,
-    battleParams: roomBattleParams(battleParams, roomParams),
+    battleParams: roomDefaults,
     randomBytes,
   });
   const server = createServer(
@@ -79,7 +82,7 @@ export async function startApp(options: AppOptions): Promise<App> {
       clock,
     }),
   );
-  const ws = attachWebSocket(server, {
+  const ws = attachWebSocket({
     store,
     worlds,
     timers,
@@ -89,6 +92,19 @@ export async function startApp(options: AppOptions): Promise<App> {
     chronicleWelcome: config.chronicleWelcome,
     presence,
     log,
+  });
+  const roomSockets = attachRoomSockets({
+    rooms,
+    arenas: catalog,
+    defaultParams: roomDefaults,
+    resultMs: roomParams.times.resultMs,
+  });
+  // One upgrade handler for both sockets, routed by path (P8).
+  server.on("upgrade", (req, socket, head) => {
+    const path = (req.url ?? "").split("?")[0];
+    if (path === "/ws") ws.upgrade(req, socket, head);
+    else if (path === "/ws/room") roomSockets.upgrade(req, socket, head);
+    else socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
   });
   await new Promise<void>((done) => server.listen(config.port, done));
   return {
@@ -100,6 +116,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     close: async () => {
       worlds.stopAll();
       ws.close();
+      roomSockets.close();
       rooms.closeAll();
       server.closeAllConnections();
       await new Promise<void>((done) => server.close(() => done()));

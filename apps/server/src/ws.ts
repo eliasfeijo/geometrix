@@ -9,7 +9,8 @@
 // battle's holds (R plan section 6) go to every socket of a team in it, also
 // to one that connects while they last, and P (battlePause) asks for one.
 
-import type { Server } from "node:http";
+import type { IncomingMessage } from "node:http";
+import type { Duplex } from "node:stream";
 import {
   parseClientMessage,
   PROTOCOL_VERSION,
@@ -50,8 +51,8 @@ export type WsContext = {
   log?: (line: string) => void;
 };
 
-export function attachWebSocket(server: Server, context: WsContext) {
-  const wss = new WebSocketServer({ server, path: "/ws" });
+export function attachWebSocket(context: WsContext) {
+  const wss = new WebSocketServer({ noServer: true });
   const broadcasters = new Map<number, Broadcaster>();
 
   const broadcasterOf = (host: WorldHost) => {
@@ -158,6 +159,11 @@ export function attachWebSocket(server: Server, context: WsContext) {
   });
 
   return {
+    upgrade: (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+      wss.handleUpgrade(req, socket, head, (ws) =>
+        wss.emit("connection", ws, req),
+      );
+    },
     close: () => {
       for (const b of broadcasters.values()) b.stop();
       for (const client of wss.clients) client.terminate();
