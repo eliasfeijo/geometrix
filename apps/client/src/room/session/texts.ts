@@ -2,6 +2,7 @@
 // 7.6) and how it orders its cards, apart from the components so it can be
 // tested.
 
+import { BattleVersionError } from "@geometrix/battle";
 import type {
   Badge,
   BattleSummary,
@@ -9,8 +10,10 @@ import type {
 } from "@geometrix/protocol";
 import { DNA_GLYPHS, sideLetter } from "../../battle/labels.ts";
 import { duration } from "../../format.ts";
+import { ApiError } from "../../api.ts";
 import { codeText } from "../location.ts";
 import { badgeName, formatText, summarySizes } from "../format.ts";
+import { roomHttpText } from "../texts.ts";
 
 /** "Sessão da sala K7Q2 M9XA 4T3B · 12 batalhas · 6 jogadores". */
 export function sessionTitle(
@@ -102,6 +105,16 @@ export function cardSides(
       .map((p) => (p.player === null ? `${DNA_GLYPHS[p.dna]} bot` : p.name))
       .join(" · "),
   }));
+}
+
+/** Why a battle shows no replay. */
+export function coverError(error: unknown): string {
+  if (error instanceof BattleVersionError) {
+    return "sem replay: outra versão da batalha";
+  }
+  return error instanceof ApiError
+    ? roomHttpText(error.code)
+    : "sem replay: o registro não abre";
 }
 
 /** "triple kill · Elias"; "sem baixas" names nobody (plan 7.6, note 2). */

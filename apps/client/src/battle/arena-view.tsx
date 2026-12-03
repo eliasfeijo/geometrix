@@ -118,6 +118,11 @@ type Props = {
   sides?: SideStyle;
   /** The page says who won over the arena itself (the room's, D40). */
   hideOutcome?: boolean;
+  /**
+   * No HUD (the session's covers and previews, combat mode plan 7.6): no
+   * names, HP, kit marks, clocks or outcome; the arena fills its box.
+   */
+  bare?: boolean;
 };
 
 function StaticArena({
@@ -657,6 +662,7 @@ function EffectMark({
 export function ArenaView(props: Props) {
   const { arena, params, previous, current, arrivedAt, glideMs } = props;
   const sides = props.sides ?? LAB_SIDES;
+  const hud = props.bare !== true;
   const sideColor = sides.color;
   const [now, setNow] = useState(() => performance.now());
   const { motion, stepGlides, predictor, dominated } = props;
@@ -722,9 +728,13 @@ export function ArenaView(props: Props) {
     <svg
       class="battle-arena"
       // Fits the window's height too: no wider than that height allows.
-      style={{
-        maxWidth: `calc((100vh - var(--battle-chrome)) * ${arena.width / arena.height})`,
-      }}
+      style={
+        hud
+          ? {
+              maxWidth: `calc((100vh - var(--battle-chrome)) * ${arena.width / arena.height})`,
+            }
+          : undefined
+      }
       viewBox={`0 0 ${arena.width} ${arena.height}`}
       role="img"
       aria-label="A arena da batalha"
@@ -852,33 +862,37 @@ export function ArenaView(props: Props) {
               stroke-width={0.12}
               stroke-linecap="round"
             />
-            <KitMarks
-              p={p}
-              params={props.params}
-              tick={current.tick}
-              cx={cx}
-              cy={cy}
-              dx={dx}
-              dy={dy}
-            />
-            {/* The HP bar, a little wider than the cell. */}
-            <rect
-              x={cx - 0.6}
-              y={cy - 1}
-              width={1.2}
-              height={0.3}
-              fill="#000"
-              fill-opacity={0.75}
-              stroke="#000"
-              stroke-width={0.06}
-            />
-            <rect
-              x={cx - 0.6}
-              y={cy - 1}
-              width={1.2 * hp}
-              height={0.3}
-              fill={band}
-            />
+            {hud && (
+              <>
+                <KitMarks
+                  p={p}
+                  params={props.params}
+                  tick={current.tick}
+                  cx={cx}
+                  cy={cy}
+                  dx={dx}
+                  dy={dy}
+                />
+                {/* The HP bar, a little wider than the cell. */}
+                <rect
+                  x={cx - 0.6}
+                  y={cy - 1}
+                  width={1.2}
+                  height={0.3}
+                  fill="#000"
+                  fill-opacity={0.75}
+                  stroke="#000"
+                  stroke-width={0.06}
+                />
+                <rect
+                  x={cx - 0.6}
+                  y={cy - 1}
+                  width={1.2 * hp}
+                  height={0.3}
+                  fill={band}
+                />
+              </>
+            )}
             {load > 0 && (
               <circle
                 cx={cx + 0.4}
@@ -889,33 +903,39 @@ export function ArenaView(props: Props) {
                 stroke-width={0.04}
               />
             )}
-            <text
-              class="battle-name"
-              x={cx}
-              y={cy + 1.2}
-              text-anchor="middle"
-              fill={sideColor(p.side)}
-            >
-              {p.name}
-            </text>
+            {hud && (
+              <text
+                class="battle-name"
+                x={cx}
+                y={cy + 1.2}
+                text-anchor="middle"
+                fill={sideColor(p.side)}
+              >
+                {p.name}
+              </text>
+            )}
           </g>
         );
       })}
-      <RiposteTargets
-        participants={current.participants}
-        drawn={drawn.participants}
-      />
-      <ShadowStepTargets
-        participants={current.participants}
-        drawn={drawn.participants}
-        width={arena.width}
-      />
-      <OpportunityRings
-        participants={current.participants}
-        drawn={drawn.participants}
-        params={params}
-        tick={current.tick}
-      />
+      {hud && (
+        <>
+          <RiposteTargets
+            participants={current.participants}
+            drawn={drawn.participants}
+          />
+          <ShadowStepTargets
+            participants={current.participants}
+            drawn={drawn.participants}
+            width={arena.width}
+          />
+          <OpportunityRings
+            participants={current.participants}
+            drawn={drawn.participants}
+            params={params}
+            tick={current.tick}
+          />
+        </>
+      )}
       {effects.map((effect, i) => {
         const at = effectAt(effect);
         if (at === null) return null;
@@ -938,7 +958,7 @@ export function ArenaView(props: Props) {
           />
         );
       })}
-      {idleWarning(current, params) && (
+      {hud && idleWarning(current, params) && (
         <text
           class="battle-idle"
           x={arena.width / 2}
@@ -950,7 +970,7 @@ export function ArenaView(props: Props) {
             `sem dano: todos fogem em ${idleSecondsLeft(current, params)} s`}
         </text>
       )}
-      {current.countdownTicks > 0 && (
+      {hud && current.countdownTicks > 0 && (
         <text
           class="battle-countdown"
           x={arena.width / 2}
@@ -962,7 +982,7 @@ export function ArenaView(props: Props) {
           {countdownSeconds(current, tps)}
         </text>
       )}
-      {current.ended !== null && props.hideOutcome !== true && (
+      {hud && current.ended !== null && props.hideOutcome !== true && (
         // The outcome stays over the arena: the result table is below it.
         <text
           class="battle-banner"

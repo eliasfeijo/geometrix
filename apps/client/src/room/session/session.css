@@ -80,3 +80,14 @@
   padding: 1px 6px;
   font-size: 12px;
 }
+
+.session-cover .battle-arena {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+.session-cover .muted {
+  font-size: 12px;
+  text-align: center;
+}

@@ -12,6 +12,7 @@ import { ApiError } from "../../api.ts";
 import { sideColor } from "../../battle/arena-view.tsx";
 import { roomHttpText } from "../texts.ts";
 import { sessionFile } from "./api.ts";
+import { Cover, useCover } from "./cover.tsx";
 import type { SessionPagesProps } from "./live.ts";
 import { RunningNotice } from "./session-pages.tsx";
 import {
@@ -139,13 +140,16 @@ function Card(
     counts: ReadonlyMap<Badge["kind"], number>;
   },
 ) {
-  const { battle, counts, live } = props;
+  const { battle, counts, live, code, token } = props;
   const { summary } = battle;
+  const cover = useCover(code, battle.n, token);
+  const tps =
+    cover.cover?.params.tick.ticksPerSecond ?? live?.ticksPerSecond ?? null;
   return (
     <li>
       <button class="session-card" onClick={() => props.onSession(battle.n)}>
-        <span class="session-cover" />
-        <strong>{cardLine(battle, live?.ticksPerSecond ?? null)}</strong>
+        <Cover {...cover} />
+        <strong>{cardLine(battle, tps)}</strong>
         {cardSides(summary).map((s) => (
           <span key={s.side} class="session-side">
             <b style={{ color: sideColor(s.side) }}>{s.letter}</b> {s.names}
