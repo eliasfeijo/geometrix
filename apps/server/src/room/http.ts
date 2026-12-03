@@ -1,20 +1,41 @@
-// The room's HTTP routes (M2 combat mode plan section 6, P9): create a room,
-// whose creator is its admin, and join one by its code. Each answers with the
-// token the player's socket connects with; only its hash is kept.
+// The room's HTTP routes (M2 combat mode plan section 6, P9, P13): create a
+// room, whose creator is its admin, and join one by its code, each answered
+// with the token the player's socket connects with (only its hash is kept);
+// and the session, read from the store, so it stays open after the room
+// closes (S-5): its battles and their logs, the downloaded file (the admin's,
+// K-3) and the questionnaire (D28).
 
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import {
   createRoomRequest,
   joinRoomRequest,
+  roomAnswersRequest,
   type CreateRoomResponse,
   type JoinRoomResponse,
+  type RoomBattleRecord,
+  type RoomBattlesResponse,
   type RoomHttpError,
+  type RoomQuestionsResponse,
 } from "@geometrix/protocol";
 import { hashToken } from "../hash.ts";
 import { HttpError, parse, readJson, type Reply } from "../http-util.ts";
-import { isRefusal } from "./model.ts";
+import type { RoomRow, Store } from "../persistence.ts";
+import { isRefusal, playerByToken, type RoomPlayer } from "./model.ts";
+import type { RoomParams } from "./params.ts";
 import type { Rooms } from "./rooms.ts";
+import { readQuestions, sessionFile, sessionRoom } from "./session.ts";
+
+export type RoomHttpContext = {
+  rooms: Rooms;
+  store: Store;
+  /** The session screens' numbers (spec section 6). */
+  session: RoomParams["session"];
+  /** The questionnaire's file (GEO_QUESTIONS). */
+  questionsFile: string;
+  /** ISO timestamp, for the answers. */
+  clock: () => string;
+};
 
 function refused(status: number, error: RoomHttpError): HttpError {
   return new HttpError(status, { error });
@@ -26,11 +47,12 @@ function newToken(): string {
 
 /** The reply to an /api/rooms… request, or null when no room route takes it. */
 export async function roomRoute(
-  rooms: Rooms,
+  context: RoomHttpContext,
   req: IncomingMessage,
-  path: string,
+  url: URL,
 ): Promise<Reply | null> {
-  if (path === "/api/rooms" && req.method === "POST") {
+  const { rooms, store } = context;
+  if (url.pathname === "/api/rooms" && req.method === "POST") {
     const { name } = parse(createRoomRequest, await readJson(req));
     const token = newToken();
     const host = rooms.create(name, hashToken(token));
@@ -38,16 +60,104 @@ export async function roomRoute(
     const body: CreateRoomResponse = { code: host.code, token };
     return { status: 201, body };
   }
-  const players = /^\/api\/rooms\/([0-9A-Za-z]+)\/players$/.exec(path);
-  if (players !== null && req.method === "POST") {
-    const { name } = parse(joinRoomRequest, await readJson(req));
-    const host = rooms.find(players[1]!);
-    if (host === undefined) throw refused(404, "unknownRoom");
-    const token = newToken();
-    const player = host.join(name, hashToken(token));
-    if (isRefusal(player)) throw refused(400, "invalidRequest");
-    const body: JoinRoomResponse = { token };
-    return { status: 201, body };
+  const match = /^\/api\/rooms\/([0-9A-Za-z]+)\/([a-z]+)(?:\/(\d+))?$/.exec(
+    url.pathname,
+  );
+  if (match === null) return null;
+  const code = match[1]!.toUpperCase();
+  const n = match[3];
+  const route = `${req.method} ${match[2]!}${n === undefined ? "" : "/n"}`;
+  switch (route) {
+    case "POST players": {
+      const { name } = parse(joinRoomRequest, await readJson(req));
+      const host = rooms.find(code);
+      if (host === undefined) {
+        const closed = (store.room(code)?.closedAt ?? null) !== null;
+        throw refused(404, closed ? "roomClosed" : "unknownRoom");
+      }
+      const token = newToken();
+      const player = host.join(name, hashToken(token));
+      if (isRefusal(player)) throw refused(400, "invalidRequest");
+      const body: JoinRoomResponse = { token };
+      return { status: 201, body };
+    }
+    case "GET battles": {
+      const row = stored(store, code);
+      const body: RoomBattlesResponse = {
+        room: sessionRoom(row),
+        session: context.session,
+        battles: store.roomBattles(code),
+      };
+      return { status: 200, body };
+    }
+    case "GET battles/n": {
+      stored(store, code);
+      if (inBattle(rooms, code, url)) throw refused(409, "inBattle");
+      const battle: RoomBattleRecord | undefined = store.roomBattle(
+        code,
+        Number(n),
+      );
+      if (battle === undefined) throw refused(404, "unknownBattle");
+      return { status: 200, body: battle };
+    }
+    case "GET session": {
+      const row = stored(store, code);
+      if (asker(row, url).id !== row.model.admin)
+        throw refused(403, "notAdmin");
+      return { status: 200, body: sessionFile(store, row) };
+    }
+    case "GET questions": {
+      stored(store, code);
+      const body: RoomQuestionsResponse = {
+        questions: readQuestions(context.questionsFile),
+      };
+      return { status: 200, body };
+    }
+    case "POST answers": {
+      const { answers } = parse(roomAnswersRequest, await readJson(req));
+      const row = stored(store, code);
+      const player = asker(row, url);
+      if (row.closedAt !== null) throw refused(404, "roomClosed");
+      if (answers.length !== readQuestions(context.questionsFile).length)
+        throw refused(400, "invalidRequest");
+      store.putRoomAnswers(code, {
+        player: player.id,
+        name: player.name,
+        at: context.clock(),
+        answers,
+      });
+      return { status: 201, body: {} };
+    }
+    default:
+      return null;
   }
-  return null;
+}
+
+/** The stored room, open or closed. */
+function stored(store: Store, code: string): RoomRow {
+  const row = store.room(code);
+  if (row === undefined) throw refused(404, "unknownRoom");
+  return row;
+}
+
+/** The room's player whose token the query carries. */
+function asker(row: RoomRow, url: URL): RoomPlayer {
+  const token = url.searchParams.get("token");
+  const player =
+    token === null ? undefined : playerByToken(row.model, hashToken(token));
+  if (player === undefined) throw refused(401, "unauthorized");
+  return player;
+}
+
+/**
+ * D34: whether the asker (by the query's token, if any) is seated in the
+ * room's running battle, and so opens no replay until it ends.
+ */
+function inBattle(rooms: Rooms, code: string, url: URL): boolean {
+  const host = rooms.find(code);
+  const token = url.searchParams.get("token");
+  if (host === undefined || token === null || host.phase !== "running")
+    return false;
+  const player = host.playerOf(hashToken(token));
+  return player !== null && host.battle?.participantOf(player) != null;
 }

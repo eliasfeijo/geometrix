@@ -45,6 +45,8 @@ const MAX_PINGS = 30;
 
 export type RoomSocketContext = {
   rooms: Rooms;
+  /** Whether a code is a stored room that closed for good. */
+  closedRoom: (code: string) => boolean;
   arenas: readonly RoomArena[];
   /** A new room's battle params. */
   defaultParams: BattleParams;
@@ -77,9 +79,11 @@ export function attachRoomSockets(context: RoomSocketContext) {
     // the error would take the server down.
     socket.on("error", () => {});
     const query = new URL(req.url ?? "", "http://localhost").searchParams;
-    const host = context.rooms.find(query.get("code") ?? "");
+    const code = query.get("code") ?? "";
+    const host = context.rooms.find(code);
     if (host === undefined) {
-      socket.close(ROOM_CLOSE.noRoom, "unknownRoom");
+      const reason = context.closedRoom(code) ? "roomClosed" : "unknownRoom";
+      socket.close(ROOM_CLOSE.noRoom, reason);
       return;
     }
     const token = query.get("token");

@@ -93,6 +93,8 @@ export type RoomHostOptions = {
   seed: () => number;
   /** The wall clock as an ISO string, for the records. */
   isoNow: () => string;
+  /** A reopened room's last scored battle, as stored (K-5). */
+  lastResult?: RoomResult | null;
 };
 
 /** The arena of a training (T-1). */
@@ -125,15 +127,26 @@ export class RoomHost {
   private lastScored: RoomResult | null = null;
   private readonly trainingResults = new Map<number, RoomResult>();
 
-  /** A room from its model; every player starts disconnected (K-5). */
+  /**
+   * A room from its model; every player starts disconnected (K-5), and a
+   * stored admin's handover time starts now.
+   */
   constructor(options: RoomHostOptions) {
     this.options = options;
     this.current = structuredClone(options.model);
+    this.lastScored = options.lastResult ?? null;
     for (const player of this.current.players) {
-      if (!player.connected) continue;
-      const left = disconnect(this.current, player.id, this.now);
-      if (!isRefusal(left)) this.current = left;
+      if (player.connected) {
+        const left = disconnect(this.current, player.id, this.now);
+        if (!isRefusal(left)) this.current = left;
+      } else if (player.disconnectedAt !== null) {
+        // Stored times are another process's clock.
+        player.disconnectedAt = this.now;
+      }
     }
+    const admin = this.current.players.find((p) => p.id === this.current.admin);
+    if (admin !== undefined && admin.disconnectedAt !== null)
+      this.scheduleHandover();
     this.checkEmpty();
   }
 

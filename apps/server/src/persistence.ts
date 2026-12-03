@@ -9,9 +9,17 @@
 // its params and what the junction host keeps besides the battle (the
 // record), and one row per battle tick that had commands; the tick's
 // transaction writes the battles opened, the battle ticks run since the
-// previous commit, the tick each battle reached and the ends.
+// previous commit, the tick each battle reached and the ends. The combat
+// mode's rooms (M2 combat mode plan section 6, P11): one row per room with its
+// model, rewritten on each change; a scored battle and its ticks written once,
+// in one transaction at its end; the questionnaire's answers.
 
-import type { BattleParams, BattleSetup, LoggedTick } from "@geometrix/battle";
+import type {
+  BattleLog,
+  BattleParams,
+  BattleSetup,
+  LoggedTick,
+} from "@geometrix/battle";
 import type { InstanceRecord } from "@geometrix/junction";
 import Database from "better-sqlite3";
 import {
@@ -23,7 +31,15 @@ import {
   type SimEvent,
   type TeamEvent,
 } from "@geometrix/sim";
-import type { LoggedCommand, WorldStatus } from "@geometrix/protocol";
+import type {
+  BattleSummary,
+  LoggedCommand,
+  RoomAnswers,
+  RoomBattleListing,
+  RoomBattleRecord,
+  WorldStatus,
+} from "@geometrix/protocol";
+import type { RoomModel } from "./room/model.ts";
 
 export type { LoggedCommand };
 
@@ -84,6 +100,15 @@ export type BattlesRecord = {
   /** Every battle stepped or opened since then, ended ones included. */
   reached: { battleId: number; reachedTick: number; record: InstanceRecord }[];
   ended: { battleId: number; endedTick: number; finalHash: string }[];
+};
+
+/** A room as the rooms table keeps it (M2 combat mode, P11). */
+export type RoomRow = {
+  code: string;
+  createdAt: string;
+  /** Null while the room is open (it reopens after a restart, K-5). */
+  closedAt: string | null;
+  model: RoomModel;
 };
 
 /** What one tick writes, all or nothing. */
@@ -170,6 +195,40 @@ CREATE TABLE IF NOT EXISTS battle_ticks (
   commands_json TEXT    NOT NULL,
   PRIMARY KEY (world_id, battle_id, tick)
 );
+CREATE TABLE IF NOT EXISTS rooms (
+  code       TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  closed_at  TEXT,
+  model_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS room_battles (
+  code           TEXT    NOT NULL REFERENCES rooms(code),
+  n              INTEGER NOT NULL,
+  started_at     TEXT    NOT NULL,
+  battle_version INTEGER NOT NULL,
+  setup_json     TEXT    NOT NULL,
+  params_json    TEXT    NOT NULL,
+  ticks          INTEGER NOT NULL,
+  final_hash     TEXT    NOT NULL,
+  summary_json   TEXT    NOT NULL,
+  PRIMARY KEY (code, n)
+);
+CREATE TABLE IF NOT EXISTS room_battle_ticks (
+  code          TEXT    NOT NULL,
+  n             INTEGER NOT NULL,
+  tick          INTEGER NOT NULL,
+  commands_json TEXT    NOT NULL,
+  PRIMARY KEY (code, n, tick),
+  FOREIGN KEY (code, n) REFERENCES room_battles(code, n)
+);
+CREATE TABLE IF NOT EXISTS room_answers (
+  code         TEXT    NOT NULL REFERENCES rooms(code),
+  player       INTEGER NOT NULL,
+  name         TEXT    NOT NULL,
+  at           TEXT    NOT NULL,
+  answers_json TEXT    NOT NULL,
+  PRIMARY KEY (code, player)
+);
 `;
 
 type WorldRecord = {
@@ -239,6 +298,41 @@ const toBattle = (r: BattleRecordRow): BattleRow => ({
   reachedTick: r.reached_tick,
   record: JSON.parse(r.record_json) as InstanceRecord,
   finalHash: r.final_hash,
+});
+
+type RoomRecordRow = {
+  code: string;
+  created_at: string;
+  closed_at: string | null;
+  model_json: string;
+};
+
+const toRoom = (r: RoomRecordRow): RoomRow => ({
+  code: r.code,
+  createdAt: r.created_at,
+  closedAt: r.closed_at,
+  model: JSON.parse(r.model_json) as RoomModel,
+});
+
+type RoomBattleRow = {
+  n: number;
+  started_at: string;
+  battle_version: number;
+  setup_json: string;
+  params_json: string;
+  ticks: number;
+  final_hash: string;
+  summary_json: string;
+};
+
+const toListing = (r: {
+  n: number;
+  started_at: string;
+  summary_json: string;
+}): RoomBattleListing => ({
+  n: r.n,
+  startedAt: r.started_at,
+  summary: JSON.parse(r.summary_json) as BattleSummary,
 });
 
 export class Store {
@@ -609,6 +703,153 @@ export class Store {
       tick: r.tick,
       team: r.team_id,
       sample: JSON.parse(r.sample_json),
+    }));
+  }
+
+  // The combat mode's rooms (P11) --------------------------------------------
+
+  /** Writes a room's model, creating the row the first time. */
+  saveRoom(code: string, now: string, model: RoomModel): void {
+    this.db
+      .prepare(
+        `INSERT INTO rooms (code, created_at, model_json) VALUES (?, ?, ?)
+         ON CONFLICT (code) DO UPDATE SET model_json = excluded.model_json`,
+      )
+      .run(code, now, JSON.stringify(model));
+  }
+
+  /** The room closed for good: it never reopens, its session stays. */
+  closeRoom(code: string, now: string): void {
+    this.db
+      .prepare("UPDATE rooms SET closed_at = ? WHERE code = ?")
+      .run(now, code);
+  }
+
+  /** A room, open or closed, or undefined. */
+  room(code: string): RoomRow | undefined {
+    const row = this.db
+      .prepare("SELECT * FROM rooms WHERE code = ?")
+      .get(code) as RoomRecordRow | undefined;
+    return row && toRoom(row);
+  }
+
+  /** The rooms not closed, in creation order. */
+  openRooms(): RoomRow[] {
+    const rows = this.db
+      .prepare("SELECT * FROM rooms WHERE closed_at IS NULL ORDER BY rowid")
+      .all() as RoomRecordRow[];
+    return rows.map(toRoom);
+  }
+
+  /** A scored battle with its ticks, all or nothing (K-1). */
+  addRoomBattle(code: string, battle: RoomBattleRecord): void {
+    const { n, startedAt, log, summary } = battle;
+    if (log.finalHash === null) {
+      throw new Error(`room ${code} battle ${n}: no final hash`);
+    }
+    this.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT INTO room_battles (code, n, started_at, battle_version,
+             setup_json, params_json, ticks, final_hash, summary_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          code,
+          n,
+          startedAt,
+          log.battleVersion,
+          JSON.stringify(log.setup),
+          JSON.stringify(log.params),
+          log.ticks,
+          log.finalHash,
+          JSON.stringify(summary),
+        );
+      const insert = this.db.prepare(
+        `INSERT INTO room_battle_ticks (code, n, tick, commands_json)
+         VALUES (?, ?, ?, ?)`,
+      );
+      for (const t of log.commands) {
+        insert.run(code, n, t.tick, JSON.stringify(t.commands));
+      }
+    });
+  }
+
+  /** A room's battles without their commands, in battle order. */
+  roomBattles(code: string): RoomBattleListing[] {
+    const rows = this.db
+      .prepare(
+        `SELECT n, started_at, summary_json FROM room_battles
+         WHERE code = ? ORDER BY n`,
+      )
+      .all(code) as {
+      n: number;
+      started_at: string;
+      summary_json: string;
+    }[];
+    return rows.map(toListing);
+  }
+
+  /** A stored battle with its log, or undefined. */
+  roomBattle(code: string, n: number): RoomBattleRecord | undefined {
+    const row = this.db
+      .prepare("SELECT * FROM room_battles WHERE code = ? AND n = ?")
+      .get(code, n) as RoomBattleRow | undefined;
+    if (row === undefined) return undefined;
+    const ticks = this.db
+      .prepare(
+        `SELECT tick, commands_json FROM room_battle_ticks
+         WHERE code = ? AND n = ? ORDER BY tick`,
+      )
+      .all(code, n) as { tick: number; commands_json: string }[];
+    const log: BattleLog = {
+      battleVersion: row.battle_version,
+      setup: JSON.parse(row.setup_json) as BattleSetup,
+      params: JSON.parse(row.params_json) as BattleParams,
+      ticks: row.ticks,
+      commands: ticks.map((t) => ({
+        tick: t.tick,
+        commands: JSON.parse(t.commands_json) as unknown[],
+      })),
+      finalHash: row.final_hash,
+    };
+    return { ...toListing(row), log };
+  }
+
+  /** A player's answers to the questionnaire: a new send replaces them (D28). */
+  putRoomAnswers(code: string, answers: RoomAnswers): void {
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO room_answers (code, player, name, at, answers_json)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(
+        code,
+        answers.player,
+        answers.name,
+        answers.at,
+        JSON.stringify(answers.answers),
+      );
+  }
+
+  /** A room's answers, in player order. */
+  roomAnswers(code: string): RoomAnswers[] {
+    const rows = this.db
+      .prepare(
+        `SELECT player, name, at, answers_json FROM room_answers
+         WHERE code = ? ORDER BY player`,
+      )
+      .all(code) as {
+      player: number;
+      name: string;
+      at: string;
+      answers_json: string;
+    }[];
+    return rows.map((r) => ({
+      player: r.player,
+      name: r.name,
+      at: r.at,
+      answers: JSON.parse(r.answers_json) as string[],
     }));
   }
 }

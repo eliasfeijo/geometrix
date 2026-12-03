@@ -33,6 +33,7 @@ const app = await startApp({
 for (const { worldId, error } of app.recoveryFailures) {
   console.error(`world ${worldId} not hosted: ${error}`);
 }
+for (const problem of app.roomProblems) console.error(problem);
 console.log(
   `geometrix server on http://localhost:${app.port} (db ${config.dbFile})`,
 );

@@ -2,12 +2,17 @@
 // section 4, P9). A code is 12 characters of Crockford base32 from 60 random
 // bits, unguessable enough to keep strangers out with no accounts. A room
 // with nobody connected for `emptyRoomMs` closes itself and leaves the list
-// (its session stays readable from F4's store, S-5). Reopening the stored
-// rooms after a restart (K-5) is F4's.
+// (its session stays readable from the store, S-5). The stored rooms reopen
+// after a restart (K-5; records.ts).
 
 import type { BattleParams } from "@geometrix/battle";
-import { createRoom, roomName, type RoomRefusal } from "./model.ts";
-import { RoomHost, type RoomHostOptions } from "./room.ts";
+import {
+  createRoom,
+  roomName,
+  type RoomModel,
+  type RoomRefusal,
+} from "./model.ts";
+import { RoomHost, type RoomHostOptions, type RoomResult } from "./room.ts";
 
 /** Crockford's base32: no I, L, O or U. */
 export const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -26,11 +31,13 @@ export function roomCode(bytes: Uint8Array): string {
   return code;
 }
 
-export type RoomsOptions = Omit<RoomHostOptions, "model"> & {
+export type RoomsOptions = Omit<RoomHostOptions, "model" | "lastResult"> & {
   /** A new room's battle params: roomBattleParams of the server's. */
   battleParams: BattleParams;
   /** crypto.randomBytes on the server. */
   randomBytes: (n: number) => Uint8Array;
+  /** Called with every room hosted, new or reopened (records.ts). */
+  onAdd?: (host: RoomHost) => void;
 };
 
 export class Rooms {
@@ -58,12 +65,18 @@ export class Rooms {
     return this.add(new RoomHost({ ...this.options, model }));
   }
 
-  /** Hosts a room (a new one, or one reopened by F4) until it closes. */
+  /** K-5: hosts a stored room again. */
+  reopen(model: RoomModel, lastResult: RoomResult | null): RoomHost {
+    return this.add(new RoomHost({ ...this.options, model, lastResult }));
+  }
+
+  /** Hosts a room (a new one, or a reopened one) until it closes. */
   add(host: RoomHost): RoomHost {
     this.rooms.set(host.code, host);
     host.onClose(() => {
       if (this.rooms.get(host.code) === host) this.rooms.delete(host.code);
     });
+    this.options.onAdd?.(host);
     return host;
   }
 

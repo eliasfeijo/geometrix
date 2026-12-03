@@ -24,8 +24,7 @@ import {
   type Reply,
 } from "./http-util.ts";
 import type { Store } from "./persistence.ts";
-import { roomRoute } from "./room/http.ts";
-import type { Rooms } from "./room/rooms.ts";
+import { roomRoute, type RoomHttpContext } from "./room/http.ts";
 import type { Worlds } from "./worlds.ts";
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -42,7 +41,8 @@ const CONTENT_TYPES: Record<string, string> = {
 export type HttpContext = {
   store: Store;
   worlds: Worlds;
-  rooms: Rooms;
+  /** The combat mode's routes (room/http.ts). */
+  rooms: RoomHttpContext;
   /** Built client directory; static files are skipped if it is missing. */
   staticDir: string;
   /** ISO timestamp for new worlds. */
@@ -104,7 +104,7 @@ async function route(
   if (replay !== null && req.method === "GET") {
     return { status: 200, body: exportReplay(context, Number(replay[1])) };
   }
-  const room = await roomRoute(context.rooms, req, path);
+  const room = await roomRoute(context.rooms, req, url);
   if (room !== null) return room;
   if (path.startsWith("/api/")) throw new HttpError(404, { error: "notFound" });
   if (req.method !== "GET") throw new HttpError(405, { error: "method" });

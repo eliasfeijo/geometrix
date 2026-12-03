@@ -240,17 +240,17 @@ together took under 1 ms of wall time per tick.
 
 ## F4 — Records and the session
 
-- [ ] The room tables (`rooms`, `room_battles`, `room_battle_ticks`, `room_answers`); the model written on each change
+- [x] The room tables (`rooms`, `room_battles`, `room_battle_ticks`, `room_answers`); the model written on each change
       (P11)
-- [ ] A scored battle written in one transaction at its end, with its summary and hash; each stored log replays to its
+- [x] A scored battle written in one transaction at its end, with its summary and hash; each stored log replays to its
       hash (K-1)
-- [ ] Reopening after a restart: the rooms not closed, with their score and players, nothing running (K-5, D31)
-- [ ] `GET /battles` and `GET /battles/<n>` (refused to a player seated in a running battle, D34); open after the room
+- [x] Reopening after a restart: the rooms not closed, with their score and players, nothing running (K-5, D31)
+- [x] `GET /battles` and `GET /battles/<n>` (refused to a player seated in a running battle, D34); open after the room
       closes (S-5)
 - [ ] The session file and its route, admin only (K-3; P13); `geo battle verify --log` replays a session battle by
       battle
-- [ ] The questionnaire: `params/questions.txt` (a placeholder), `GET /questions`, `POST /answers` (K-4, D28)
-- [ ] The storage size per battle-minute of a 5 × 5 of two minutes, recorded here
+- [x] The questionnaire: `params/questions.txt` (a placeholder), `GET /questions`, `POST /answers` (K-4, D28)
+- [x] The storage size per battle-minute of a 5 × 5 of two minutes, recorded here
 
 ## F5 — Client: the room and its battle
 
