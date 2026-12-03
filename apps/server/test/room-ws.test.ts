@@ -399,6 +399,51 @@ describe("/ws/room", () => {
     expect(host.trainingOf(2)).toBeNull();
   }, 30_000);
 
+  test("measures each player's RTT, and keeps a battle's for its summary", async () => {
+    const r = await seated();
+    const { host, timers, ana, bia, caio } = r;
+    // Ana and Bia answer each ping 40 and 120 ms after it; Caio never does.
+    const answer = async (client: Client, from: number, after: number) => {
+      const ping = await client.next("ping", from);
+      timers.advance(after);
+      client.send({ type: "pong", n: ping.n });
+      await client.flush();
+    };
+    await answer(ana, 0, 40);
+    expect(host.view().players[0]!.rttMs).toBe(40);
+    expect(await ana.command({ type: "start" })).toBe("ok");
+    for (let i = 0; i < 3; i++) {
+      await ana.flush();
+      await bia.flush();
+      const from = [ana.messages.length, bia.messages.length] as const;
+      // The next round of pings, sent as the clock reaches it.
+      timers.advance(2000 - (timers.now() % 2000));
+      await answer(ana, from[0], 40);
+      await answer(bia, from[1], 80);
+    }
+    // The state with those RTTs goes out with the next round.
+    timers.advance(2000 - (timers.now() % 2000));
+    await caio.flush();
+    expect(caio.last("roomState").room.players.map((p) => p.rttMs)).toEqual([
+      40,
+      // Bia's pong came 80 ms after Ana's.
+      120,
+      null,
+    ]);
+    // A pong for no ping, or a second one, changes nothing.
+    bia.send({ type: "pong", n: 999 });
+    await bia.flush();
+    expect(host.view().players[1]!.rttMs).toBe(120);
+    for (let i = 0; i < 6000 && host.phase === "running"; i++) {
+      timers.advance(50);
+    }
+    const { summary } = await caio.next("roomResult");
+    expect(summary.rtt).toEqual([
+      { player: 1, samples: 3, medianMs: 40, p95Ms: 40 },
+      { player: 2, samples: 3, medianMs: 120, p95Ms: 120 },
+    ]);
+  }, 30_000);
+
   test("refuses a bad token or code, and closes an empty room", async () => {
     const r = await room();
     const open = (query: string) =>

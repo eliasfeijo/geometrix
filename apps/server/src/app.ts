@@ -98,6 +98,8 @@ export async function startApp(options: AppOptions): Promise<App> {
     arenas: catalog,
     defaultParams: roomDefaults,
     resultMs: roomParams.times.resultMs,
+    timers,
+    pingMs: roomParams.times.pingMs,
   });
   // One upgrade handler for both sockets, routed by path (P8).
   server.on("upgrade", (req, socket, head) => {

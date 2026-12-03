@@ -171,8 +171,8 @@ one; F6's soak measures it for real (plan §10's fallback: half rate for spectat
 - [x] `/ws/room`: the upgrade routed by path; welcome, `roomState` on every change, `roomBattleOpen` and the frames
       through `diffBattleView`, `roomBattleInput`, `roomBattlePause`, `roomHold`, acks and refusals (P8)
 - [x] A socket joining mid-battle watches from the view now (D21); a player in training gets only the training's frames
-- [ ] The ping and pong, each player's last RTT in `roomState`, samples kept per player during a battle (K-2, D27; P10)
-- [ ] A headless room test over real sockets: create, join three, play a battle with a disconnect and a reconnect, a
+- [x] The ping and pong, each player's last RTT in `roomState`, samples kept per player during a battle (K-2, D27; P10)
+- [x] A headless room test over real sockets: create, join three, play a battle with a disconnect and a reconnect, a
       pause, a stop, a training; the world's tests unchanged
 
 ## F4 — Records and the session

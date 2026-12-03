@@ -10,6 +10,12 @@
 // training's. Frames are serialized once for all the sockets that show them.
 //
 // A player is connected while any of their sockets is open.
+//
+// RTT (P10): the server pings every socket on connecting and every `pingMs`,
+// and times the pong through the same path the game takes (a control-frame
+// ping may be answered by a proxy). Each sample goes to the room, which keeps
+// a battle's; the room's state goes out again, at most once per `pingMs`,
+// when the RTTs it shows moved.
 
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
@@ -25,12 +31,15 @@ import {
 } from "@geometrix/protocol";
 import { WebSocket, WebSocketServer } from "ws";
 import { hashToken } from "../hash.ts";
+import type { Timers } from "../loop.ts";
 import type { RoomBattle } from "./battle.ts";
 import type { RoomHost } from "./room.ts";
 import type { Rooms } from "./rooms.ts";
 
 /** The longest message a client sends is an imported params file. */
 const MAX_MESSAGE_BYTES = 64 * 1024;
+/** The unanswered pings a socket keeps: an older one's pong is ignored. */
+const MAX_PINGS = 30;
 
 export type RoomSocketContext = {
   rooms: Rooms;
@@ -38,6 +47,8 @@ export type RoomSocketContext = {
   /** A new room's battle params. */
   defaultParams: BattleParams;
   resultMs: number;
+  timers: Timers;
+  pingMs: number;
 };
 
 export function attachRoomSockets(context: RoomSocketContext) {
@@ -83,6 +94,7 @@ export function attachRoomSockets(context: RoomSocketContext) {
       );
     },
     close: () => {
+      for (const channel of channels.values()) channel.stop();
       for (const client of wss.clients) client.terminate();
       wss.close();
     },
@@ -93,6 +105,8 @@ type Connection = {
   player: number;
   /** The battle on this socket's screen, or null on the room's. */
   shown: RoomBattle | null;
+  /** When each unanswered ping was sent, by its number, oldest first. */
+  pings: Map<number, number>;
 };
 
 /** One room's sockets. */
@@ -102,6 +116,10 @@ class RoomChannel {
   private readonly wired = new WeakSet<RoomBattle>();
   private readonly host: RoomHost;
   private readonly context: RoomSocketContext;
+  private pingTimer: unknown = null;
+  private nextPing = 1;
+  /** An RTT shown in the room's state changed since it last went out. */
+  private rttMoved = false;
 
   constructor(host: RoomHost, context: RoomSocketContext) {
     this.host = host;
@@ -114,6 +132,7 @@ class RoomChannel {
       );
     });
     host.onClose(() => {
+      this.stop();
       for (const socket of this.sockets.keys()) {
         socket.close(ROOM_CLOSE.noRoom, "roomClosed");
       }
@@ -124,7 +143,7 @@ class RoomChannel {
   /** A socket of a player of the room (V-3). */
   add(socket: WebSocket, player: number): void {
     if (!this.has(player)) this.host.connect(player);
-    const connection: Connection = { player, shown: null };
+    const connection: Connection = { player, shown: null, pings: new Map() };
     this.sockets.set(socket, connection);
     const { arenas, defaultParams, resultMs } = this.context;
     send(socket, {
@@ -146,12 +165,23 @@ class RoomChannel {
     }
     socket.on("message", (data) => this.received(socket, data.toString()));
     socket.on("close", () => this.remove(socket));
+    this.ping(socket, connection, this.nextPing++);
+    if (this.pingTimer === null) this.schedulePing();
+  }
+
+  /** Stops the pings: the room closed or the server is stopping. */
+  stop(): void {
+    if (this.pingTimer !== null) {
+      this.context.timers.clearTimeout(this.pingTimer);
+    }
+    this.pingTimer = null;
   }
 
   private remove(socket: WebSocket): void {
     const connection = this.sockets.get(socket);
     if (connection === undefined) return;
     this.sockets.delete(socket);
+    if (this.sockets.size === 0) this.stop();
     if (!this.has(connection.player)) this.host.disconnect(connection.player);
   }
 
@@ -208,12 +238,46 @@ class RoomChannel {
         return;
       }
       case "pong":
+        this.pong(socket, message.n);
         return;
     }
   }
 
-  private changed(): void {
+  private schedulePing(): void {
+    this.pingTimer = this.context.timers.setTimeout(() => {
+      if (this.rttMoved) this.sendState();
+      const n = this.nextPing++;
+      for (const [socket, connection] of this.sockets) {
+        this.ping(socket, connection, n);
+      }
+      this.schedulePing();
+    }, this.context.pingMs);
+  }
+
+  private ping(socket: WebSocket, connection: Connection, n: number): void {
+    connection.pings.set(n, this.context.timers.now());
+    if (connection.pings.size > MAX_PINGS) {
+      connection.pings.delete(connection.pings.keys().next().value!);
+    }
+    send(socket, { type: "ping", n });
+  }
+
+  private pong(socket: WebSocket, n: number): void {
+    const connection = this.sockets.get(socket);
+    const sentAt = connection?.pings.get(n);
+    if (connection === undefined || sentAt === undefined) return;
+    connection.pings.delete(n);
+    this.host.rtt(connection.player, this.context.timers.now() - sentAt);
+    this.rttMoved = true;
+  }
+
+  private sendState(): void {
+    this.rttMoved = false;
     this.broadcast({ type: "roomState", room: this.host.view() });
+  }
+
+  private changed(): void {
+    this.sendState();
     for (const [socket, connection] of this.sockets) {
       this.sync(socket, connection);
     }
