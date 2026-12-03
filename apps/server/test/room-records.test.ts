@@ -220,6 +220,9 @@ describe("the room's records (K-1, D26, P11)", () => {
     expect(
       host.command(3, { type: "train", dna: "square", botDna: "circle" }),
     ).toBeNull();
+    // D42: it starts paused.
+    expect(host.battlePause(3, host.trainingOf(3)!.id)).toBeNull();
+    s.timers.advance(3000);
     play(s, host.trainingOf(3)!, host, 0);
     expect(s.store.roomBattles(code)).toEqual([]);
 

@@ -5,6 +5,10 @@
 //   running ──P──> pausing ──(countdownMs)──> paused
 //   paused ──P, or no seated human connected──> resuming ──(countdownMs)──> running
 //
+// A training's pause is instant (D42): P stops it at once, with no countdown to
+// pause, and a P while it counts down to resume stops it again. Resuming counts
+// down all the same.
+//
 // The battle runs while pausing and stands still while paused or resuming:
 // `hold` stops and restarts its clock, so time held is not owed. Who may
 // press P is the battle's to check (battle.ts).
@@ -29,11 +33,18 @@ export class RoomPause {
   private readonly timers: Timers;
   private readonly countdownMs: number;
   private readonly hooks: PauseHooks;
+  private readonly instant: boolean;
 
-  constructor(timers: Timers, countdownMs: number, hooks: PauseHooks) {
+  constructor(
+    timers: Timers,
+    countdownMs: number,
+    hooks: PauseHooks,
+    instant = false,
+  ) {
     this.timers = timers;
     this.countdownMs = countdownMs;
     this.hooks = hooks;
+    this.instant = instant;
   }
 
   /** Null while the battle runs freely. */
@@ -59,14 +70,18 @@ export class RoomPause {
 
   /**
    * P (B-6): pauses a running battle or resumes a paused one, after the
-   * countdown; refused while one counts down.
+   * countdown; refused while one counts down. An instant pause (D42) has no
+   * countdown to pause, and takes a P during the resume's.
    */
   request(player: number): "countingDown" | null {
-    if (this.current === null) {
+    if (this.current === "paused") {
+      this.countdown("resuming");
+    } else if (this.instant) {
+      this.pauser = player;
+      this.stand();
+    } else if (this.current === null) {
       this.pauser = player;
       this.countdown("pausing");
-    } else if (this.current === "paused") {
-      this.countdown("resuming");
     } else {
       return "countingDown";
     }
@@ -98,13 +113,20 @@ export class RoomPause {
   private elapsed(): void {
     this.timer = null;
     if (this.current === "pausing") {
-      this.current = "paused";
-      this.hooks.hold(true);
-    } else {
-      this.current = null;
-      this.pauser = null;
-      this.hooks.hold(false);
+      this.stand();
+      return;
     }
+    this.current = null;
+    this.pauser = null;
+    this.hooks.hold(false);
+    this.hooks.changed();
+  }
+
+  /** The battle stands still, paused. */
+  private stand(): void {
+    this.clearTimer();
+    this.current = "paused";
+    this.hooks.hold(true);
     this.hooks.changed();
   }
 

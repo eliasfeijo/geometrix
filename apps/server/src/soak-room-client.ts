@@ -1,7 +1,8 @@
 // A headless client of a room's socket for npm run soak:room: it answers
 // every ping (a socket silent for the ping timeout is dropped, D36), sends
 // commands and inputs, keeps the room's state and counts the bytes it gets
-// while a battle is on its screen.
+// while a battle is on its screen: the messages' JSON, and what came on the
+// wire, compressed (D38).
 
 import type {
   BattleInputCommand,
@@ -10,6 +11,7 @@ import type {
   RoomServerMessage,
   RoomView,
 } from "@geometrix/protocol";
+import type { Socket } from "node:net";
 import { WebSocket } from "ws";
 
 /** The bytes of one battle on this socket's screen. */
@@ -21,9 +23,15 @@ export type BattleTally = {
   stateBytes: number;
   /** Frame bytes by whole second since the opening. */
   seconds: number[];
+  /** The TCP bytes the socket had read when the battle opened. */
+  wireFrom: number;
 };
 
-export type ClosedTally = BattleTally & { endedAt: number };
+export type ClosedTally = BattleTally & {
+  endedAt: number;
+  /** Everything read from the wire during the battle, framing included. */
+  wireBytes: number;
+};
 
 export type SoakRoomClientOptions = {
   base: string;
@@ -43,6 +51,8 @@ export class SoakRoomClient {
   readonly rejects: string[] = [];
   /** The server closed the socket. */
   dropped: string | null = null;
+  /** The extensions the server agreed to. */
+  extensions = "";
   private tally: BattleTally | null = null;
   private readonly socket: WebSocket;
   private readonly now: () => number;
@@ -57,6 +67,7 @@ export class SoakRoomClient {
       `${options.base}/ws/room?code=${options.code}&token=${options.token}`,
     );
     this.socket.on("message", (data) => this.received(data.toString()));
+    this.socket.on("open", () => (this.extensions = this.socket.extensions));
     this.socket.on("error", () => {});
     this.socket.on("close", (code, reason) => {
       if (!this.closing) this.dropped = `${code} ${reason.toString()}`;
@@ -101,6 +112,11 @@ export class SoakRoomClient {
         });
       });
     }
+  }
+
+  /** The TCP bytes read so far: ws keeps its net.Socket in `_socket`. */
+  private wire(): number {
+    return (this.socket as unknown as { _socket: Socket })._socket.bytesRead;
   }
 
   close(): void {
@@ -152,6 +168,7 @@ export class SoakRoomClient {
           frameBytes: 0,
           stateBytes: 0,
           seconds: [],
+          wireFrom: this.wire(),
         };
         break;
       }
@@ -167,7 +184,11 @@ export class SoakRoomClient {
       case "roomResult":
         this.results.push(message);
         if (this.tally?.battle === message.battle) {
-          this.tallies.push({ ...this.tally, endedAt: this.now() });
+          this.tallies.push({
+            ...this.tally,
+            endedAt: this.now(),
+            wireBytes: this.wire() - this.tally.wireFrom,
+          });
           this.tally = null;
           this.participant = null;
         }

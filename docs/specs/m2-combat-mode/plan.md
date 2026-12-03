@@ -78,7 +78,7 @@ keys refused), loaded from `GEO_ROOM_PARAMS` (default `params/room.json`):
 {
   "battle": { "inactivity": { "timeoutMs": 30000 } },
   "pause": { "countdownMs": 3000 },
-  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 5000, "pingMs": 2000, "pingTimeoutMs": 6000 },
+  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 8000, "pingMs": 2000, "pingTimeoutMs": 6000 },
   "badges": { "multiKill": 3, "loneWinnerHpPermille": 250, "flawlessMinPerSide": 2, "oneAgainstManyKills": 2 },
   "session": { "momentLeadInMs": 3000, "previewSpeed": 8 }
 }
@@ -402,6 +402,7 @@ rules (the card stays reachable from a "Controles" button there):
 +------------------------------------------------------------------------------+-----------------------------------+
 | Próxima batalha                                     [ Iniciar batalha ]  (1) | Regras da próxima batalha  (6)    |
 | Formato [1×1] [3×3]* [5×5] [1×1×1] [3×3×3] [5×5×5]                     (2)   | Kits                              |
+| Lugares [Todos humanos] [Todos bots]                                         |
 | Arena   [ 3x3 (37 × 23)          v ]  só as que cabem nos lados        (3)   | [x] esquiva                       |
 |                                                                              | [x] golpe e investida ■           |
 | Lado A                      [- lado]  Lado B                     [- lado]    | [x] investida reta ■              |
@@ -416,7 +417,7 @@ rules (the card stays reachable from a "Controles" button there):
 |                                                                              | [x] leque ●                       |
 | Não dá para iniciar: o lado B, lugar 2, está sem jogador.           (5)      | Preparação   ■ [0 ms v] ▲ [250 v] |
 |                                                                              | Raiz do passo sombrio  [150 ms v] |
-| [ Zerar placar ]   [ Passar admin para: v ]                                  | Contagem inicial       [3 s    v] |
+| [ Zerar placar ]                                                             | Contagem inicial       [3 s    v] |
 |                                                                              | Inatividade (empate)   [30 s   v] |
 |------------------------------------------------------------------------------| Reação da IA     fácil   [ 600 ]  |
 | Placar, Na sala e Controles: como na visão do jogador (7.2)                  |                  normal  [ 250 ]  |
@@ -431,7 +432,8 @@ rules (the card stays reachable from a "Controles" button there):
    the battle screen (7.4), whose header has "Parar batalha".
 2. The format shortcuts set the sides, the places per side (all human) and the arena; the current one is marked, and
    none after a manual change ("livre"). Seated players keep their places when they still exist (V-6).
-3. The arena select lists only the arenas that fit the form (P5), by label and size.
+3. "Todos humanos" makes every place human; "Todos bots" turns only the open human places into bots, so a seated
+   player keeps theirs (D39). The arena select lists only the arenas that fit the form (P5), by label and size.
 4. A free human place offers "sentar:" with the players in "Jogar" mode with no place; a seated one offers "liberar".
    Each place: kind (humano or bot), DNA, and "trava" (human) or preset and difficulty (bot: "linha de frente",
    "atirador", "escaramuçador"; "fácil", "normal", "difícil"; P7). "[+ lugar]" up to 5 per side, "[- lado]" down to 2
@@ -443,7 +445,8 @@ rules (the card stays reachable from a "Controles" button there):
    field, multiples of 50). A value that differs from the room's start is shown in the accent color.
 7. "Importar" reads a JSON file and sends it (`setParams`); a refused file shows the server's reason under the
    buttons. "Exportar" downloads the room's params as `sala-<code>-params.json`. The last imported file's name stays.
-   "Zerar placar" asks for confirmation. "Passar admin para:" lists the connected players.
+   "Zerar placar" asks for confirmation. The role passes from "Na sala": for the admin, each other
+   connected player's line ends with "[ tornar admin ]", which asks for confirmation (D43).
 
 ### 7.4 The room's battle screen (U-4)
 
@@ -500,19 +503,32 @@ Training, in place of the header (1–2):
 +--------------------------------------------------------------------------------------------------------------+
 ```
 
-At the end, in place of the arena, for `resultMs`:
+At the end, the arena stays on its last state for `resultMs` (D40). First, for 2 s, the announcement:
+
+```text
++--------------------------------------------------+
+|        ▲ Lia                  ###                |
+|              +----------------------------+      |
+|      ■ Rui   |     Venceu o lado A        |  ●   |
+|              |      Lia · Rui de pé       |      |
+|              +----------------------------+      |
+|   ● bot                           ■ Bia          |
++--------------------------------------------------+
+```
+
+Then the announcement moves up and the table comes over the dimmed arena (11):
 
 ```text
 +------------------------------------------------------------------------------------------------+
-| Venceu o lado A                                     (ou: Empate · inatividade)   (11)          |
-|                                                                                                |
-|   participante   jogador   desfecho   HP        dano dado   recebido   kills                   |
-|   ▲ Lia          Lia       venceu     88/200        310        112        2                    |
-|   ■ Rui          Rui       morreu     0/300         140        300        0                    |
-|   ● bot          IA        venceu     120/120        95          0        1                    |
-|   ...                                                                                          |
-|                                                                                                |
-| De volta à sala em 4 s                                                                         |
+|                                      Venceu o lado A                                     (11)  |
+|   +----------------------------------------------------------------------------------------+   |
+|   | participante   jogador   desfecho   HP        dano dado   recebido   kills             |   |
+|   | ▲ Lia (A)      Lia       venceu     88/200        310        112        2              |   |
+|   | ■ Rui (A)      Rui       morreu     0/300         140        300        0              |   |
+|   | ● bot (B)      IA        morreu     0/120          95        120        1              |   |
+|   |                                                             De volta à sala em 5 s     |   |
+|   +----------------------------------------------------------------------------------------+   |
+|                          (a arena continua visível ao redor, escurecida)                       |
 +------------------------------------------------------------------------------------------------+
 ```
 
@@ -525,13 +541,15 @@ At the end, in place of the arena, for `resultMs`:
    <difficulty>", "desconect." while its player is away and the gambits play it, D22) and HP.
 6. "Kit de <name>": the world's `KitPanel`, only for a seated player.
 7. The world's events list.
-8. The countdown's number and the controls card (7.5) over the arena, for the countdown; afterwards H toggles it.
+8. The countdown's number and, over the arena for the countdown, the large controls card (7.5); afterwards H
+   shows and hides it. In a training, the battle opens paused with the card in front, H pauses at once and closing
+   the card resumes after the pause's countdown (D42).
 9. The pause banner: who paused, the state ("pausando em 2 s", "PAUSA", "retomando em 2 s"), as the world's.
 10. Training: "Reiniciar" starts a new 1 × 1 with the same DNAs, "Sair do treino" goes back to the room. No result
-    time: the result shows with "[ De novo ]" and "[ Voltar à sala ]".
-11. The result table: the world's `ResultTable` with the player's name and kills instead of the load; the title says
-    the winning side or "Empate · inatividade" (D18). An `escapedIdle` outcome reads "empate". "De volta à sala em
-    N s" counts down.
+    time: the result shows as in 11, with "[ De novo ]" and "[ Voltar à sala ]" in place of the countdown.
+11. The announcement: the winning side and its creeps still up, or "Empate" ("por inatividade", D18). The table is
+    the world's `ResultTable` with the player's name and kills instead of the load; an `escapedIdle` outcome reads
+    "empate". "De volta à sala em N s" counts down.
 
 ### 7.5 Dialogs and the controls card
 
@@ -562,36 +580,39 @@ At the end, in place of the arena, for `resultMs`:
 +------------------------------------------------------------------+
 ```
 
+The large card (D41), over the room on a browser's first visit and over the arena (D42), for a triangle:
+
 ```text
-+------------------------------------------------------------------------------+
-| Controles                                                              (14)  |
-| WASD ou setas             andar                                              |
-| Shift + direção           virar sem andar                                    |
-| Espaço (toque)            ataque básico                                      |
-| Espaço (segurar)          a habilidade do seu DNA                            |
-| Dois toques numa direção  esquiva: 2 casas, intocável                        |
-| P                         pausa para todos (contagem de 3 s)                 |
-| H                         mostra ou esconde este cartão na batalha           |
-|                                                                              |
-| ■ Quadrado   Segure: o golpe carrega (mais dano, atordoa mais) e você        |
-|              corre mais. Trombar num inimigo correndo solta o golpe.         |
-| ▲ Triângulo  Segure: guarda de frente; o golpe carregado do ■ a quebra.      |
-|              Um toque quando o golpe vai chegar: apara (perfeito: perto      |
-|              do impacto). Depois de aparar, outro toque: riposta.            |
-|              Depois de acertar, esquive para o alvo: passo sombrio,          |
-|              atrás dele; toque logo em seguida para golpear.                 |
-| ● Círculo    Segure: o leque ganha alcance; solte: três tiros de uma vez.    |
-| Todos        Pelas costas, o dano dobra.                                     |
-+------------------------------------------------------------------------------+
++----------------------------------------------------------+
+|  Como jogar                                         (14) |
+|                                                          |
+|       [W]            [Espaço] toque    ataque            |
+|    [A][S][D] andar   [Espaço] segurar  habilidade        |
+|    [Shift]+direção  virar    [→][→]    esquiva           |
+|    [P] pausa para todos      [H]       este cartão       |
+|                                                          |
+|  +-- Você é ▲ Triângulo ------------------------------+  |
+|  | Segurar Espaço     guarda de frente                |  |
+|  | Toque na hora      apara o golpe                   |  |
+|  | Toque depois       riposta                         |  |
+|  | Acertou + esquiva  passo sombrio, pelas costas     |  |
+|  | Pelas costas       dano em dobro                   |  |
+|  +----------------------------------------------------+  |
+|  Os outros: ■ segura: golpe carregado · ● segura: leque  |
+|                                                          |
+|              [ Entendi, vamos jogar ]   (H)              |
++----------------------------------------------------------+
 ```
 
 12. "Treinar": both DNAs default to the player's place's DNA and the square; "Começar" sends `train` and opens 7.4 as
     training.
 13. The questionnaire: a modal over the room, one text area per question from `GET /questions`; "Enviar" sends them
     all; after a send it shows the time and keeps the answers for editing (a new send replaces them, D28).
-14. The card's text, in `room/controls-card.tsx`. A DNA's lines show only the moves whose kit switch is on in the
-    room's params: with the parry off, the triangle's parry and riposte lines go; with the shadow step off, its line
-    goes; with the backstab off, "Todos" goes. The room screen's column (7.2) shows the same text.
+14. The card's text, in `room/controls-card.tsx`. The player's DNA is their place's (in a battle or training, the
+    participant's); someone with no place sees the three DNAs alike. A DNA's lines show only the moves whose kit
+    switch is on in the room's params: with the parry off, the triangle's parry and riposte lines go; with the shadow
+    step off, its line goes; with the backstab off, the "Pelas costas" line goes. The room screen's column (7.2) shows
+    the same content in its width, with a button that opens the large card.
 
 ### 7.6 The session screen (S-1, S-2, S-5)
 

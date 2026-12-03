@@ -364,7 +364,10 @@
     seated in a place, only the human places still open;
   - **the session's screens come before P** (no longer cut if they delay it);
   - **capture the flag waits until after P** (parked below);
-  - **the first playtest talks on Discord**, with no voice or chat in the game.
+  - **the first playtest talks on Discord**, with no voice or chat in the game;
+  - **learning** (same day, at the V1 fixes): the controls card opens by itself the first time someone enters a room,
+    and **every training starts paused** with it in front; in a training **H (and P) pauses at once**, and resuming
+    counts down as usual; in a room battle H only shows the card.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is

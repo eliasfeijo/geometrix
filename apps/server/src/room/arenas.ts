@@ -3,6 +3,7 @@
 // so an edit in the lab's reaches the room. The catalog is built once; the
 // client gets it from the room and never reads arena files.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parseArena } from "@geometrix/battle";
 import type { RoomArena } from "@geometrix/protocol";
@@ -48,6 +49,35 @@ export function closeRing(rows: readonly string[]): string[] {
     if (y === 0 || y === rows.length - 1) return "#".repeat(row.length);
     return `#${row.slice(1, -1)}#`;
   });
+}
+
+/**
+ * D37: in a battle of three sides or more, which side spawns in which of the
+ * zones it uses (1..`sides`) is drawn from the battle's seed. The draw is
+ * written into the rows by renaming the zones, so the setup, its log and the
+ * replays carry the result and the battle package knows nothing of it. Two
+ * sides keep the arena as drawn.
+ */
+export function drawZones(
+  rows: readonly string[],
+  sides: number,
+  seed: number,
+): string[] {
+  if (sides < 3) return [...rows];
+  // A hash apart from the battle's own rng, which starts from the same seed.
+  const bytes = createHash("sha256").update(`zones:${seed}`).digest();
+  // sideIn[z]: the side that spawns in zone z (Fisher-Yates).
+  const sideIn = Array.from({ length: sides }, (_, i) => i);
+  for (let i = sides - 1; i > 0; i--) {
+    const j = bytes.readUInt32BE(4 * i) % (i + 1);
+    [sideIn[i], sideIn[j]] = [sideIn[j]!, sideIn[i]!];
+  }
+  return rows.map((row) =>
+    row.replace(/[1-4]/g, (glyph) => {
+      const side = sideIn[Number(glyph) - 1];
+      return side === undefined ? glyph : String(side + 1);
+    }),
+  );
 }
 
 function readRows(file: string): string[] {

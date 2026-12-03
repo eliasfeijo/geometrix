@@ -2,14 +2,15 @@
 // and its link, the next battle's places, "Jogar" and "Assistir", the score,
 // the last battle, who is in the room and the controls card.
 
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
+import { isFormField } from "../battle/use-battle-keys.ts";
+import { cardSeen, saveCardSeen } from "./card-seen.ts";
 import { AdminForm } from "./admin-form.tsx";
 import { useRoom, useRoomView } from "./context.ts";
-import { ControlsCard } from "./controls-card.tsx";
+import { CardOverlay, ControlsCard } from "./controls-card.tsx";
 import { modeText, placeOf, rttText, standingText } from "./format.ts";
 import { codeText, roomLink } from "./location.ts";
 import { PlaceList } from "./places.tsx";
-import { Modal } from "./modal.tsx";
 import { LastBattle, PlayerList, ScoreTable } from "./players.tsx";
 import { QuestionnaireDialog } from "./questionnaire.tsx";
 import { RulesPanel } from "./rules-panel.tsx";
@@ -24,15 +25,30 @@ const STATUS_TEXTS = {
 
 export function RoomScreen() {
   const room = useRoomView();
+  // D42: the card is up on this browser's first visit, until closed.
+  const [large, setLarge] = useState(() => !cardSeen(window.localStorage));
+  useEffect(() => {
+    if (large) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "KeyH" || e.repeat || isFormField(e.target)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      setLarge(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [large]);
   if (room === null) return null;
-  const { view, info, admin } = room;
-  const [controls, setControls] = useState(false);
-  const card = (
-    <ControlsCard
-      params={view.params}
-      pauseCountdownMs={info.pauseCountdownMs}
-    />
-  );
+  const { view, info, me, admin } = room;
+  const card = {
+    params: view.params,
+    pauseCountdownMs: info.pauseCountdownMs,
+    dna: placeOf(view.form, me.id)?.at.dna ?? null,
+  };
+  const close = () => {
+    saveCardSeen(window.localStorage);
+    setLarge(false);
+  };
   return (
     <div class="room">
       <RoomBar />
@@ -46,20 +62,21 @@ export function RoomScreen() {
         </div>
         <aside class="room-side-column">
           {admin ? (
-            <RulesPanel onControls={() => setControls(true)} />
+            <RulesPanel onControls={() => setLarge(true)} />
           ) : (
             <>
               <PlayerList />
-              <section class="panel room-card-column">{card}</section>
+              <section class="panel room-card-column">
+                <button onClick={() => setLarge(true)}>
+                  Ver grande <kbd>H</kbd>
+                </button>
+                <ControlsCard {...card} />
+              </section>
             </>
           )}
         </aside>
       </div>
-      {controls && (
-        <Modal title="Controles" onClose={() => setControls(false)}>
-          {card}
-        </Modal>
-      )}
+      {large && <CardOverlay {...card} dim modal onClose={close} />}
     </div>
   );
 }

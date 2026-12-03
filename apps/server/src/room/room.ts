@@ -532,8 +532,8 @@ export class RoomHost {
 
   /**
    * T-1: a private 1×1 against an easy bot, in the duel arena, with the
-   * room's params; again to restart. Refused while the player is seated in
-   * the running battle.
+   * room's params; again to restart. It starts paused (D42). Refused while the
+   * player is seated in the running battle.
    */
   private train(player: number, dna: Dna, botDna: Dna): RoomRefusal | null {
     const who = this.current.players.find((p) => p.id === player);
@@ -598,6 +598,8 @@ export class RoomHost {
     });
     for (const listener of this.openListeners) listener(training, player);
     training.start();
+    // D42: it waits with the controls card in front until the player resumes.
+    training.requestPause(player);
     this.changed();
     return null;
   }

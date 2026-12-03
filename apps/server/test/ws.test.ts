@@ -82,6 +82,13 @@ describe("WebSocket", () => {
     next.socket.close();
   });
 
+  test("is not compressed: only the room's socket is (combat mode D38)", async () => {
+    const { base, token } = await setup();
+    const client = await connect(base, token);
+    await client.next("welcome");
+    expect(client.socket.extensions).toBe("");
+  });
+
   test("welcomes with the map size and the team's view, then deltas", async () => {
     const { base, token, playerId, host } = await setup();
     const client = await connect(base, token);

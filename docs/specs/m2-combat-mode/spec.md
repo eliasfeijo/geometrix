@@ -96,9 +96,13 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D32 | Battles that stood out **(owner's examples; agent's list; gameplay)** | Each stored battle gets **badges**, and the session's screen shows the battles with badges first, the rarest first. The owner's: a **multi-kill** (one player kills 3 or more in a battle: triple, quadra…) and a **lone winner** (the winning side ends with a single creep, at 25% of its HP or less). The agent's: **flawless** (the winning side of a battle of at least 2 per side loses nobody), **the duelist's combo** (a parry, a riposte, a shadow step and a backstab by one triangle ending in a kill) and **one against many** (a creep that kills 2 or more enemies while it is the last of its side). Thresholds in §6 | The owner's examples, plus the moments the kits and the duelist were built for |
 | D33 | Each battle's best moments **(agent's suggestion, accepted; gameplay)** | The replay's timeline marks the battle's moments, as the world's replay marks its own (E-min): each kill, a multi-kill, the duelist's combo, a perfect parry, a guard broken, a backstab that kills. A list of the moments jumps to each, a few seconds before it | Finding the moment without watching the whole battle |
 | D34 | The session's screens **(agent)** | A **"Sessão"** screen, from the room and from the session's link: the battles as **cards**, newest first and the standouts on top (D32). A card shows a **cover** (the arena drawn small at the battle's decisive moment: its last kill), the format, the players, the winner, the duration and the badges; **on hover** the card plays the replay accelerated inside the cover. A click opens the **replay player**: play, pause, speed, the timeline with D33's marks, the result table at the end. The replay runs in the browser from the stored commands (the battle package is pure); the server sends commands, not frames. Players in a running battle cannot open it until it ends | SVG makes a cover a small drawing; replaying in the browser costs the server nothing |
-| D37 | Three-side zones **(owner, V1, 2026-12-03; gameplay)** | In a battle of three sides or more, which side spawns in which zone is drawn at random each battle. Not implemented yet | The top zone wins more (F1's sweep) and the owner saw why: it spawns farther away and flanks the other two |
-| D38 | Compressed frames **(agent's recommendation, chosen by the owner at V1)** | The room's socket compresses its messages (WebSocket permessage-deflate). Not implemented yet; its CPU with many sockets and its behavior through the tunnel are still to measure | A 5×5's frames are about twice §7's budget; offline, V1's battles compress about 15 times (F6 record) |
-| D39 | All humans, all bots **(owner, V1)** | The admin's form has "Todos humanos" and "Todos bots"; "Todos bots" leaves seated humans in their places and turns only the open human places into bots. Not implemented yet | With more bots than humans, the form's all-human default is tedious |
+| D37 | Three-side zones **(owner, V1, 2026-12-03; gameplay)** | In a battle of three sides or more, which side spawns in which zone is drawn at random each battle. The room draws it from the battle's seed into the setup's arena rows, so replays carry it | The top zone wins more (F1's sweep) and the owner saw why: it spawns farther away and flanks the other two |
+| D38 | Compressed frames **(agent's recommendation, chosen by the owner at V1)** | The room's socket compresses its messages (WebSocket permessage-deflate). Its cost was measured at V F6b (tasks, F6b record); its behavior through the tunnel is still to measure | A 5×5's frames are about twice §7's budget; offline, V1's battles compress about 15 times (F6 record) |
+| D39 | All humans, all bots **(owner, V1)** | The admin's form has "Todos humanos" and "Todos bots"; "Todos bots" leaves seated humans in their places and turns only the open human places into bots | With more bots than humans, the form's all-human default is tedious |
+| D40 | The result **(owner, 2026-12-03, V F6b)** | At a battle's end the arena stays on its last state; an announcement of the winner (or the draw) shows over it for 2 s, then the announcement moves up and the result table comes in a panel over the dimmed arena. The result time (§6) goes from 5 s to 8 s. A training shows the same, with no countdown (plan §7.4) | V1: the result was abrupt |
+| D41 | The large controls card **(owner, 2026-12-03, V F6b)** | A large card in the middle of the screen, with the keys drawn as keys, the player's own DNA first and large, one move per line, and the other DNAs in one line each; a spectator sees the three alike (plan §7.5) | V1: the card was too small to read and not inviting |
+| D42 | When the card comes up, and H in training **(owner, 2026-12-03, V F6b; gameplay)** | The card opens by itself over the room the first time a browser enters one; **every training starts paused** with the card in front. In a training, **H pauses at once** and P too (no countdown to pause); closing the card resumes after the 3 s countdown. In a room battle H only shows the card | V1: a newcomer will not read a card that is not in front of them with time to read |
+| D43 | Passing the admin role **(owner, 2026-12-03, V F6b)** | In the admin's "Na sala" list, each other connected player has a "tornar admin" button, with a confirmation; the select goes | V1: "Passar admin para:" was not found |
 
 ## 4. Scope
 
@@ -166,6 +170,8 @@ Requirements in EARS form. **V-** for the room, **B-** for its battles, **T-** f
   in the duel arena, against an easy bot of the DNA they chose.
 - **T-2** When the admin starts a battle with that player seated, the server shall end their training.
 - **T-3** Training shall not change the score or write a record.
+- **T-4** A training shall start paused; in it, P shall pause at once, with no countdown to pause, and resume after
+  the pause's countdown (D42).
 
 ### Records and latency (server)
 - **K-1** When a scored battle ends, the server shall store it in SQLite with its summary and badges (D26, D32),
@@ -212,7 +218,7 @@ are new, in a room params file:
 | 5×5×5 arena (and 4 sides) | 51 × 51 | a fourth zone for 4 sides |
 | Admin handover | 60 s disconnected | |
 | Empty room closes | 10 min | |
-| Result table before going back | 5 s | |
+| Result before going back | 8 s | the announcement, then the table (D40); 5 s until V1 |
 | RTT ping | every 2 s | |
 | Ping timeout | 6 s with no ping answered | the owner's (D36); provisional |
 | Multi-kill | 3 kills by one player in a battle | the owner's "triple kill" |

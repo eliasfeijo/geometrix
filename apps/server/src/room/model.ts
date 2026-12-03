@@ -35,7 +35,7 @@ import {
   type ScoreRow,
 } from "@geometrix/protocol";
 import type { Params } from "@geometrix/sim";
-import { arenaFits, type RoomArena } from "./arenas.ts";
+import { arenaFits, drawZones, type RoomArena } from "./arenas.ts";
 
 export { ROOM_PRESETS };
 export type {
@@ -600,7 +600,8 @@ export function fighter(
  * which plays while the player is away (D22), at the normal reaction (the
  * world's for a team with no bot); a bot is "<DNA> (bot)" with its preset and
  * difficulty (D7). `seats` lists who plays each participant, in the setup's
- * order, which is the battle's participant order (ids 1, 2, ...). The form
+ * order, which is the battle's participant order (ids 1, 2, ...). With three
+ * sides or more the seed draws which side gets which zone (D37). The form
  * must have passed startIssue.
  */
 export function setupOf(
@@ -637,7 +638,12 @@ export function setupOf(
     }),
   );
   return {
-    setup: { rule: "grid", arena: [...arena.rows], seed, sides },
+    setup: {
+      rule: "grid",
+      arena: drawZones(arena.rows, sides.length, seed),
+      seed,
+      sides,
+    },
     seats,
   };
 }

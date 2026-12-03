@@ -184,7 +184,7 @@ describe("/ws/room", () => {
       protocol: PROTOCOL_VERSION,
       playerId: 2,
       presets: ["frontline", "marksman", "skirmisher"],
-      resultMs: 5000,
+      resultMs: 8000,
       pauseCountdownMs: 3000,
     });
     expect(welcome.arenas.map((a) => a.name)).toContain("duelo-1x1");
@@ -324,7 +324,7 @@ describe("/ws/room", () => {
     await after.flush();
     expect(after.screen().view.ended).not.toBeNull();
     expect(after.last("roomResult").battle).toBe(1);
-    timers.advance(5000);
+    timers.advance(8000);
     await after.flush();
     expect(after.last("roomState").room).toMatchObject({
       phase: "waiting",
@@ -352,6 +352,18 @@ describe("/ws/room", () => {
     const training = await caio.next("roomBattleOpen", from);
     expect(training).toMatchObject({ training: true, arenaName: "duelo-1x1" });
     const open = caio.messages.indexOf(training);
+    // D42: it starts paused, and says so; P resumes it after the countdown.
+    expect(await caio.next("roomHold", open)).toMatchObject({
+      battle: training.battle,
+      state: "paused",
+    });
+    const resume = async (client: Client, battle: number) => {
+      expect(await client.request({ type: "roomBattlePause", battle })).toBe(
+        "ok",
+      );
+      timers.advance(3000);
+    };
+    await resume(caio, training.battle);
     timers.advance(2000);
     await caio.flush();
     expect(JSON.stringify(caio.screen().view)).toBe(
@@ -398,6 +410,7 @@ describe("/ws/room", () => {
     expect(
       await bia.command({ type: "train", dna: "square", botDna: "square" }),
     ).toBe("ok");
+    await resume(bia, host.trainingOf(2)!.id);
     for (let i = 0; i < 6000 && host.trainingOf(2)!.status === "running"; i++) {
       timers.advance(50);
     }

@@ -7,6 +7,7 @@ import {
   helpText,
   outcomeText,
   resultTitle,
+  standingNames,
   trainingDnas,
   trainingTitle,
   whoText,
@@ -91,5 +92,23 @@ describe("the room's battle screen (plan 7.4)", () => {
     expect(trainingTitle(dnas)).toBe(
       "Treino · ■ você × ● bot fácil · não conta no placar",
     );
+  });
+});
+
+describe("the verdict over the arena (D40)", () => {
+  const side = (side: number, name: string, outcome: string) =>
+    ({ side, name, outcome }) as BattleSummary["participants"][number];
+
+  it("names the winning side's creeps still up, and nobody in a draw", () => {
+    const participants = [
+      side(0, "Lia", "won"),
+      side(0, "Rui", "died"),
+      side(0, "Davi", "won"),
+      side(1, "Bia", "died"),
+    ];
+    expect(standingNames({ ...summary, winnerSide: 0, participants })).toBe(
+      "Lia · Davi de pé",
+    );
+    expect(standingNames({ ...summary, participants })).toBeNull();
   });
 });

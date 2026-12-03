@@ -1,6 +1,12 @@
 import type { BattleSummary, ParticipantSummary } from "@geometrix/protocol";
 import { describe, expect, it } from "vitest";
-import { dnaRows, keyRows } from "../src/room/controls-card.tsx";
+import { cardSeen, saveCardSeen } from "../src/room/card-seen.ts";
+import {
+  backstabText,
+  dnaMoves,
+  dnaShort,
+  keyRows,
+} from "../src/room/controls-card.tsx";
 import {
   badgeText,
   lastBattleText,
@@ -125,38 +131,50 @@ describe("the room screen's texts (plan 7.2)", () => {
 });
 
 describe("the controls card (plan 7.5)", () => {
+  const withCap = (cap: string) => (r: { caps: string[] }) => r.caps[0] === cap;
+
   it("shows the pause's countdown from the room", () => {
-    expect(keyRows(PARAMS, 3000).find((r) => r.keys === "P")?.does).toBe(
+    expect(keyRows(PARAMS, 3000).find(withCap("P"))?.does).toBe(
       "pausa para todos (contagem de 3 s)",
     );
   });
 
   it("shows a move only while its kit is on", () => {
     const kits = PARAMS.kits;
-    const text = (patch: Partial<typeof kits>, backstab = 1) =>
-      dnaRows({
+    const off = (kit: "parry" | "shadowStep" | "fan" | "guard" | "dodge") =>
+      ({
         ...PARAMS,
-        kits: { ...kits, ...patch },
-        backstab: { ...PARAMS.backstab, enabled: backstab },
-      });
-    const triangle = (rows: ReturnType<typeof text>) =>
-      rows.find((r) => r.dna === "triangle")?.text ?? "";
-    expect(triangle(text({}))).toContain("riposta");
-    const noParry = triangle(text({ parry: { ...kits.parry, enabled: 0 } }));
-    expect(noParry).not.toContain("apara");
-    expect(noParry).not.toContain("riposta");
+        kits: { ...kits, [kit]: { ...kits[kit], enabled: 0 } },
+      }) as typeof PARAMS;
+    const triangle = (params: typeof PARAMS) =>
+      dnaMoves(params, "triangle")
+        .map((m) => m.does)
+        .join(" | ");
+    expect(triangle(PARAMS)).toContain("riposta");
+    expect(triangle(off("parry"))).not.toContain("apara");
+    expect(triangle(off("parry"))).not.toContain("riposta");
+    expect(triangle(off("shadowStep"))).not.toContain("passo sombrio");
+    expect(dnaMoves(off("fan"), "circle")).toEqual([]);
+    expect(dnaShort(off("fan"), "circle")).toBeNull();
+    expect(dnaShort(off("guard"), "triangle")).toBe("toque na hora: apara");
+    expect(keyRows(off("dodge"), 3000).some(withCap("→"))).toBe(false);
+    expect(backstabText(PARAMS)).toBe("o dano dobra");
     expect(
-      triangle(text({ shadowStep: { ...kits.shadowStep, enabled: 0 } })),
-    ).not.toContain("passo sombrio");
-    expect(text({}, 0).map((r) => r.name)).not.toContain("Todos");
-    expect(
-      text({ fan: { ...kits.fan, enabled: 0 } }).map((r) => r.dna),
-    ).not.toContain("circle");
-    expect(
-      keyRows(
-        { ...PARAMS, kits: { ...kits, dodge: { ...kits.dodge, enabled: 0 } } },
-        3000,
-      ).map((r) => r.keys),
-    ).not.toContain("Dois toques numa direção");
+      backstabText({
+        ...PARAMS,
+        backstab: { ...PARAMS.backstab, enabled: 0 },
+      }),
+    ).toBeNull();
+  });
+
+  it("is up on a browser's first visit only (D42)", () => {
+    const stored = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    };
+    expect(cardSeen(storage)).toBe(false);
+    saveCardSeen(storage);
+    expect(cardSeen(storage)).toBe(true);
   });
 });

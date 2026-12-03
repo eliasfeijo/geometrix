@@ -9,6 +9,10 @@
 // now, then its frames and holds. So a player in training gets only the
 // training's. Frames are serialized once for all the sockets that show them.
 //
+// The socket compresses its messages (D38, WebSocket permessage-deflate),
+// keeping the context between them, since a battle's frames repeat each other.
+// It is done per socket, off the event loop; the world's /ws has none.
+//
 // A player is connected while any of their sockets is open.
 //
 // RTT (P10): the server pings every socket on connecting and every `pingMs`,
@@ -61,7 +65,9 @@ export type RoomSocketContext = {
 export function attachRoomSockets(context: RoomSocketContext) {
   const wss = new WebSocketServer({
     noServer: true,
+    // The limit holds for a message decompressed too.
     maxPayload: MAX_MESSAGE_BYTES,
+    perMessageDeflate: true,
   });
   const channels = new Map<RoomHost, RoomChannel>();
 

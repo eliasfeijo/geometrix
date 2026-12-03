@@ -37,7 +37,7 @@ describe("params/room.json", () => {
       times: {
         adminHandoverMs: 60_000,
         emptyRoomMs: 600_000,
-        resultMs: 5000,
+        resultMs: 8000,
         pingMs: 2000,
         pingTimeoutMs: 6000,
       },

@@ -90,7 +90,7 @@ export function welcome(patch: Partial<RoomView> = {}): RoomWelcomeMessage {
     arenas: ARENAS,
     presets: ["frontline", "marksman", "skirmisher"],
     defaultParams: PARAMS,
-    resultMs: 5000,
+    resultMs: 8000,
     pauseCountdownMs: 3000,
     room: roomView(patch),
   };

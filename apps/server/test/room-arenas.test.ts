@@ -14,6 +14,7 @@ import {
   arenaCatalog,
   arenaFits,
   closeRing,
+  drawZones,
   type RoomArena,
 } from "../src/room/arenas.ts";
 import { testBattleParams } from "./helpers.ts";
@@ -154,5 +155,50 @@ describe("the fit rule", () => {
       "tres-5x5x5",
     ]);
     expect(fitting([5, 5, 5, 5])).toEqual(["tres-5x5x5"]);
+  });
+});
+
+describe("three-side zones (D37)", () => {
+  /** Where each side's zone is, as the cells of its first glyph. */
+  const zonesOf = (rows: readonly string[]) =>
+    parseArena(rows).entries.map((e) => e.cells.join(","));
+
+  test("two sides keep the arena as drawn", () => {
+    const { rows } = arenaCatalog().find((a) => a.name === "3x3")!;
+    for (let seed = 0; seed < 50; seed++) {
+      expect(drawZones(rows, 2, seed)).toEqual(rows);
+    }
+  });
+
+  test.each([
+    ["tres-1x1x1", 3],
+    ["tres-3x3x3", 3],
+    ["tres-5x5x5", 3],
+    ["tres-5x5x5", 4],
+  ])("%s with %i sides: no zone is fixed to a side", (name, sides) => {
+    const { rows } = arenaCatalog().find((a) => a.name === name)!;
+    const drawn = zonesOf(rows);
+    const seeds = 600;
+    // times[side][zone]
+    const times = Array.from({ length: sides }, () =>
+      new Array<number>(sides).fill(0),
+    );
+    for (let seed = 0; seed < seeds; seed++) {
+      const zones = zonesOf(drawZones(rows, sides, seed));
+      // The same zones, handed out in another order; the unused ones stay.
+      expect([...zones].sort()).toEqual([...drawn].sort());
+      expect(zones.slice(sides)).toEqual(drawn.slice(sides));
+      for (let side = 0; side < sides; side++) {
+        times[side]![drawn.indexOf(zones[side]!)]! += 1;
+      }
+    }
+    // An even share of the seeds, within a third of it.
+    const share = seeds / sides;
+    for (const row of times) {
+      for (const n of row) {
+        expect(n).toBeGreaterThan((share * 2) / 3);
+        expect(n).toBeLessThan((share * 4) / 3);
+      }
+    }
   });
 });

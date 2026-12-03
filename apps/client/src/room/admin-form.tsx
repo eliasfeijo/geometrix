@@ -1,6 +1,7 @@
 // The admin's form of the next battle (M2 combat mode spec U-3, D13; plan
 // section 7.3, notes 1 to 5): start, the format shortcuts, the arena, the
-// sides and their places, seat and free; clear the score and pass the role.
+// sides and their places, seat and free; clear the score. The role passes from
+// the players' list (D43).
 
 import { DNAS, REACTIONS, type Dna, type Reaction } from "@geometrix/battle";
 import { ROOM_PRESETS } from "@geometrix/protocol/stream";
@@ -12,6 +13,8 @@ import { useRoom, useRoomView } from "./context.ts";
 import {
   addPlace,
   addSide,
+  allBots,
+  allHumans,
   asKind,
   fittingArenas,
   humanDnaCommands,
@@ -70,6 +73,11 @@ export function AdminForm() {
           </button>
         ))}
         {current === null && <span class="muted">livre</span>}
+      </div>
+      <div class="room-buttons">
+        <span class="room-label">Lugares</span>
+        <button onClick={() => send(allHumans(form))}>Todos humanos</button>
+        <button onClick={() => send(allBots(form))}>Todos bots</button>
       </div>
       <label class="room-buttons">
         <span class="room-label">Arena</span>
@@ -275,7 +283,6 @@ function AdminPlace(props: {
 
 function AdminCommands() {
   const { control } = useRoom();
-  const { view, me } = useRoomView()!;
   return (
     <div class="room-buttons room-admin-commands">
       <button
@@ -287,29 +294,6 @@ function AdminCommands() {
       >
         Zerar placar
       </button>
-      <label>
-        Passar admin para:{" "}
-        <select
-          value=""
-          onChange={(e) =>
-            void control.send({
-              type: "passAdmin",
-              to: Number(e.currentTarget.value),
-            })
-          }
-        >
-          <option value="" disabled>
-            escolha
-          </option>
-          {view.players
-            .filter((p) => p.connected && p.id !== me.id)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-        </select>
-      </label>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import {
   presetGambits,
 } from "@geometrix/battle";
 import { describe, expect, test } from "vitest";
-import { arenaCatalog } from "../src/room/arenas.ts";
+import { arenaCatalog, drawZones } from "../src/room/arenas.ts";
 import {
   clearScore,
   connect,
@@ -455,6 +455,36 @@ describe("the start and the setup (V-7, B-1)", () => {
       [3, 1, "P3"],
       [4, 1, "Quadrado (bot)"],
     ]);
+  });
+
+  test("setupOf draws the zones of three sides from the seed (D37)", () => {
+    const model = ok(
+      setForm(
+        room(1),
+        1,
+        {
+          arena: "tres-3x3x3",
+          sides: [[bot("square")], [bot("triangle")], [bot("circle")]],
+        },
+        catalog,
+      ),
+    );
+    const { rows } = catalog.find((a) => a.name === "tres-3x3x3")!;
+    const arenas = new Set<string>();
+    for (let seed = 0; seed < 60; seed++) {
+      const { setup } = setupOf(model, seed, kits, catalog);
+      expect(setup.arena).toEqual(drawZones(rows, 3, seed));
+      expect(setup).toEqual(setupOf(model, seed, kits, catalog).setup);
+      arenas.add(setup.arena.join("\n"));
+      // Each side spawns in the zone the setup's rows give it.
+      const state = createBattle(setup, model.params);
+      const { entries } = state.arena;
+      for (const p of state.participants) {
+        expect(entries[p.side]!.cells).toContain(p.cell);
+      }
+    }
+    // Every order of the three zones comes up.
+    expect(arenas.size).toBe(6);
   });
 
   test("scoreAfter: battles, wins for the whole winning side, kills and deaths; bots count for nobody (D19)", () => {
