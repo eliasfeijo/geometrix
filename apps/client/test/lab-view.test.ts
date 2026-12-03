@@ -22,7 +22,14 @@ import {
   youOf,
 } from "../src/lab/draft.ts";
 import { eventLines, eventText } from "../src/battle/events-list.tsx";
-import { actionOf, conditionOf, moved } from "../src/lab/gambits-editor.tsx";
+import {
+  actionOf,
+  conditionOf,
+  dodgeWay,
+  moved,
+  withDashOnly,
+  withDodgeWay,
+} from "../src/lab/gambits-editor.tsx";
 import { conditionText, labName } from "../src/lab/labels.ts";
 
 const params = parseBattleParams(JSON.parse(paramsJson));
@@ -214,6 +221,40 @@ describe("the gambits editor (spec L-7)", () => {
     expect(
       actionOf("approach", { type: "attack", target: { by: "weakest" } }),
     ).toEqual({ type: "approach", target: { by: "weakest" } });
+  });
+
+  test("a dodge's edits keep its other fields (R F8a)", () => {
+    const square = { by: "dna", dna: "square" } as const;
+    // The frontline's reactive dodge keeps `moves` through the checkbox.
+    const reactive = { type: "dodge", dashOnly: true, moves: true } as const;
+    expect(withDashOnly(reactive, false)).toEqual({
+      type: "dodge",
+      moves: true,
+    });
+    expect(withDashOnly({ type: "dodge", moves: true }, true)).toEqual(
+      reactive,
+    );
+    // A direction drops dashOnly (it needs the dash by itself) and keeps moves.
+    const toward = withDodgeWay(reactive, "toward");
+    expect(toward).toEqual({
+      type: "dodge",
+      moves: true,
+      toward: { by: "nearest" },
+    });
+    expect(dodgeWay(toward)).toBe("toward");
+    // Toward and away swap and keep the target; a new target replaces it.
+    expect(withDodgeWay({ type: "dodge", toward: square }, "away")).toEqual({
+      type: "dodge",
+      away: square,
+    });
+    expect(
+      withDodgeWay({ type: "dodge", away: square }, "away", { by: "weakest" }),
+    ).toEqual({ type: "dodge", away: { by: "weakest" } });
+    // Back to free: no target left.
+    expect(withDodgeWay({ type: "dodge", away: square }, "free")).toEqual({
+      type: "dodge",
+    });
+    expect(dodgeWay({ type: "dodge" })).toBe("free");
   });
 
   test("an enemy within N cells reads with its DNA when it has one", () => {

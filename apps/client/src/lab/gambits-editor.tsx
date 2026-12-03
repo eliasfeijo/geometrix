@@ -56,6 +56,61 @@ export function actionOf(type: Action["type"], keep?: Action): Action {
   }
 }
 
+type Dodge = Extract<Action, { type: "dodge" }>;
+
+/** Where a dodge goes: out of danger, or toward or away from a target (R F8a). */
+export type DodgeWay = "free" | "toward" | "away";
+
+export function dodgeWay(a: Dodge): DodgeWay {
+  if (a.toward !== undefined) return "toward";
+  return a.away !== undefined ? "away" : "free";
+}
+
+/**
+ * The dodge `a` sent `way`, keeping its other fields (`moves` above all: the
+ * switch that gates the AI's F8a moves). A direction needs the dash ready by
+ * itself, so it drops `dashOnly`; switching between toward and away keeps the
+ * target.
+ */
+export function withDodgeWay(a: Dodge, way: DodgeWay, target?: Target): Dodge {
+  const { toward, away, dashOnly, ...rest } = a;
+  if (way === "free") {
+    return dashOnly === true ? { ...rest, dashOnly } : rest;
+  }
+  const to = target ?? toward ?? away ?? { by: "nearest" };
+  return way === "toward" ? { ...rest, toward: to } : { ...rest, away: to };
+}
+
+/** The dodge `a` with "só com o dash" on or off, keeping its other fields. */
+export function withDashOnly(a: Dodge, on: boolean): Dodge {
+  const rest: Dodge = { ...a };
+  delete rest.dashOnly;
+  return on ? { ...rest, dashOnly: true } : rest;
+}
+
+function TargetSelect(props: {
+  id: string;
+  value: Target;
+  onChange(t: Target): void;
+}) {
+  return (
+    <select
+      id={props.id}
+      aria-label="Alvo"
+      value={targetKey(props.value)}
+      onChange={(e) => props.onChange(targetOf(e.currentTarget.value))}
+    >
+      <option value="nearest">o mais perto</option>
+      <option value="weakest">o mais ferido</option>
+      {DNAS.map((dna) => (
+        <option key={dna} value={`dna:${dna}`}>
+          o {DNA_LABELS[dna]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 const targetKey = (t: Target) => (t.by === "dna" ? `dna:${t.dna}` : t.by);
 
 function targetOf(key: string): Target {
@@ -194,41 +249,63 @@ function ActionFields(props: {
         ))}
       </select>
       {"target" in a && (
-        <select
+        <TargetSelect
           id={`${props.id}-target`}
-          aria-label="Alvo"
-          value={targetKey(a.target)}
-          onChange={(e) =>
-            props.onChange({ ...a, target: targetOf(e.currentTarget.value) })
-          }
-        >
-          <option value="nearest">o mais perto</option>
-          <option value="weakest">o mais ferido</option>
-          {DNAS.map((dna) => (
-            <option key={dna} value={`dna:${dna}`}>
-              o {DNA_LABELS[dna]}
-            </option>
-          ))}
-        </select>
+          value={a.target}
+          onChange={(target) => props.onChange({ ...a, target })}
+        />
       )}
       {a.type === "dodge" && (
+        <DodgeFields id={props.id} value={a} onChange={props.onChange} />
+      )}
+    </span>
+  );
+}
+
+function DodgeFields(props: {
+  id: string;
+  value: Dodge;
+  onChange(a: Action): void;
+}) {
+  const a = props.value;
+  const way = dodgeWay(a);
+  const target = a.toward ?? a.away;
+  return (
+    <>
+      <select
+        id={`${props.id}-way`}
+        aria-label="Direção"
+        title="Em direção a ou afastando de um alvo: só com o dash pronto"
+        value={way}
+        onChange={(e) =>
+          props.onChange(withDodgeWay(a, e.currentTarget.value as DodgeWay))
+        }
+      >
+        <option value="free">para fora do perigo</option>
+        <option value="toward">em direção a</option>
+        <option value="away">afastando de</option>
+      </select>
+      {target !== undefined && (
+        <TargetSelect
+          id={`${props.id}-target`}
+          value={target}
+          onChange={(t) => props.onChange(withDodgeWay(a, way, t))}
+        />
+      )}
+      {way === "free" && (
         <label title="Sem o dash pronto, passa para a próxima regra">
           <input
             id={`${props.id}-dash-only`}
             type="checkbox"
             checked={a.dashOnly === true}
             onChange={(e) =>
-              props.onChange(
-                e.currentTarget.checked
-                  ? { type: "dodge", dashOnly: true }
-                  : { type: "dodge" },
-              )
+              props.onChange(withDashOnly(a, e.currentTarget.checked))
             }
           />
           só com o dash
         </label>
       )}
-    </span>
+    </>
   );
 }
 
