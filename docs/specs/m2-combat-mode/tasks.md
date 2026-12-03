@@ -318,7 +318,7 @@ alike; `App.roomProblems` lists what reopening changed or skipped; the soak's cl
       by fit, seat and free; start, stop, clear the score, pass the role (U-3, D13; plan §7.3)
 - [x] The rules panel: kit switches, wind-ups, countdown, inactivity timeout, reaction per difficulty, import and
       export a params file (D20; plan §7.3)
-- [ ] `battle/use-battle-keys.ts` extracted from `battle-screen.tsx`; the world's battle screen unchanged, its tests
+- [x] `battle/use-battle-keys.ts` extracted from `battle-screen.tsx`; the world's battle screen unchanged, its tests
       green (P15)
 - [ ] The room's battle screen: arena, kit signs, countdown, idle clock, result table, names and colors, one's RTT,
       the hold banner, the card on `H` and during the countdown; the result time then the room (U-4; plan §7.4)
