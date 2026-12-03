@@ -102,18 +102,20 @@ export function RulesPanel(props: { onControls(): void }) {
       })}
       <div class="room-rule">
         <span>Preparação</span>
-        {WINDUP_DNAS.map((dna) => (
-          <label key={dna}>
-            {DNA_GLYPHS[dna]}{" "}
-            <Choice
-              value={params.dna[dna].windupMs}
-              start={start.dna[dna].windupMs}
-              choices={WINDUP_CHOICES}
-              text={(ms) => (ms === 0 ? "nenhum" : `${ms} ms`)}
-              onPick={(ms) => void send(withWindup(params, dna, ms))}
-            />
-          </label>
-        ))}
+        <span class="room-buttons">
+          {WINDUP_DNAS.map((dna) => (
+            <label key={dna}>
+              {DNA_GLYPHS[dna]}{" "}
+              <Choice
+                value={params.dna[dna].windupMs}
+                start={start.dna[dna].windupMs}
+                choices={WINDUP_CHOICES}
+                text={(ms) => (ms === 0 ? "nenhum" : `${ms} ms`)}
+                onPick={(ms) => void send(withWindup(params, dna, ms))}
+              />
+            </label>
+          ))}
+        </span>
       </div>
       <Rule label="Raiz do passo sombrio">
         <Choice
