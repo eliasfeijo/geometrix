@@ -494,7 +494,7 @@ From the V1 record and the spec's D37–D39. One short phase; its check folds in
 - [ ] The controls card: large enough to read, inviting, in front of a newcomer with time to read it; **H** pauses
       the training (V1 group B)
 - [ ] "Passar admin para:" easy to find (V1 group D)
-- [ ] Before coding the result and the card: their wireframes (plan §7 style) to the owner for an OK
+- [x] Before coding the result and the card: their wireframes (plan §7 style) to the owner for an OK (D40–D43)
 - [ ] A PLAYTEST note for V2 to check these fixes; `npm run check`, `npm run soak`, `geo battle verify` green
 
 ## F7 — The session's screens (before P: owner, V1)

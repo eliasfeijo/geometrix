@@ -99,6 +99,10 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D37 | Three-side zones **(owner, V1, 2026-12-03; gameplay)** | In a battle of three sides or more, which side spawns in which zone is drawn at random each battle. Not implemented yet | The top zone wins more (F1's sweep) and the owner saw why: it spawns farther away and flanks the other two |
 | D38 | Compressed frames **(agent's recommendation, chosen by the owner at V1)** | The room's socket compresses its messages (WebSocket permessage-deflate). Not implemented yet; its CPU with many sockets and its behavior through the tunnel are still to measure | A 5×5's frames are about twice §7's budget; offline, V1's battles compress about 15 times (F6 record) |
 | D39 | All humans, all bots **(owner, V1)** | The admin's form has "Todos humanos" and "Todos bots"; "Todos bots" leaves seated humans in their places and turns only the open human places into bots. Not implemented yet | With more bots than humans, the form's all-human default is tedious |
+| D40 | The result **(owner, 2026-12-03, V F6b)** | At a battle's end the arena stays on its last state; an announcement of the winner (or the draw) shows over it for 2 s, then the announcement moves up and the result table comes in a panel over the dimmed arena. The result time (§6) goes from 5 s to 8 s. A training shows the same, with no countdown (plan §7.4) | V1: the result was abrupt |
+| D41 | The large controls card **(owner, 2026-12-03, V F6b)** | A large card in the middle of the screen, with the keys drawn as keys, the player's own DNA first and large, one move per line, and the other DNAs in one line each; a spectator sees the three alike (plan §7.5) | V1: the card was too small to read and not inviting |
+| D42 | When the card comes up, and H in training **(owner, 2026-12-03, V F6b; gameplay)** | The card opens by itself over the room the first time a browser enters one; **every training starts paused** with the card in front. In a training, **H pauses at once** and P too (no countdown to pause); closing the card resumes after the 3 s countdown. In a room battle H only shows the card | V1: a newcomer will not read a card that is not in front of them with time to read |
+| D43 | Passing the admin role **(owner, 2026-12-03, V F6b)** | In the admin's "Na sala" list, each other connected player has a "tornar admin" button, with a confirmation; the select goes | V1: "Passar admin para:" was not found |
 
 ## 4. Scope
 
@@ -212,7 +216,7 @@ are new, in a room params file:
 | 5×5×5 arena (and 4 sides) | 51 × 51 | a fourth zone for 4 sides |
 | Admin handover | 60 s disconnected | |
 | Empty room closes | 10 min | |
-| Result table before going back | 5 s | |
+| Result before going back | 8 s | the announcement, then the table (D40); 5 s until V1 |
 | RTT ping | every 2 s | |
 | Ping timeout | 6 s with no ping answered | the owner's (D36); provisional |
 | Multi-kill | 3 kills by one player in a battle | the owner's "triple kill" |
