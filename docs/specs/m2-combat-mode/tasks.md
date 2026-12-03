@@ -247,7 +247,7 @@ together took under 1 ms of wall time per tick.
 - [x] Reopening after a restart: the rooms not closed, with their score and players, nothing running (K-5, D31)
 - [x] `GET /battles` and `GET /battles/<n>` (refused to a player seated in a running battle, D34); open after the room
       closes (S-5)
-- [ ] The session file and its route, admin only (K-3; P13); `geo battle verify --log` replays a session battle by
+- [x] The session file and its route, admin only (K-3; P13); `geo battle verify --log` replays a session battle by
       battle
 - [x] The questionnaire: `params/questions.txt` (a placeholder), `GET /questions`, `POST /answers` (K-4, D28)
 - [x] The storage size per battle-minute of a 5 × 5 of two minutes, recorded here

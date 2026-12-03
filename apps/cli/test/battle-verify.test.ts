@@ -151,6 +151,35 @@ describe("geo battle verify (spec R-2, R-3)", () => {
   });
 });
 
+test("--log replays each battle of a room session, up to the first that differs", () => {
+  const battle = (n: number, seed: number) => ({
+    n,
+    startedAt: "2026-12-03T00:00:00.000Z",
+    log: labLog(seed),
+  });
+  const battles = [battle(1, 3), battle(2, 5), battle(3, 9)];
+  const session = {
+    format: "geometrix-room-session",
+    room: { code: "ABCDEFGHJKMN" },
+    battles,
+  };
+  const file = join(scratch, "session.json");
+  writeFileSync(file, JSON.stringify(session));
+  const ok = capture();
+  expect(run(["battle", "verify", "--log", file], ok.out)).toBe(0);
+  expect(ok.lines[0]).toContain("session of room ABCDEFGHJKMN, 3 battles");
+  expect(ok.lines.filter((l) => l.endsWith(" ok"))).toHaveLength(3);
+  expect(ok.lines.at(-1)).toBe("OK: every battle reaches its hash");
+
+  battles[1]!.log.finalHash = "0".repeat(64);
+  writeFileSync(file, JSON.stringify(session));
+  const bad = capture();
+  expect(run(["battle", "verify", "--log", file], bad.out)).toBe(1);
+  expect(bad.lines.join("\n")).toMatch(/battle 2: \d+ ticks DIFFER/);
+  expect(bad.lines.join("\n")).not.toContain("battle 3:");
+  expect(bad.errors[0]).toMatch(/^FAIL: /);
+});
+
 test("a lab log with the kits on replays to its hash (kits spec H-3)", () => {
   const log = labLog(7, withKits(params, "on"));
   expect(log.params.kits.strike.enabled).toBe(1);

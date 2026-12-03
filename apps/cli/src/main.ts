@@ -19,7 +19,12 @@ import { parseBattleParams } from "@geometrix/battle";
 import { BATTLE_FILES, battleSweep, writeBattleSweep } from "./battle.ts";
 import { loadRoomParams, roomBattleParams } from "@geometrix/server/room";
 import { roomSweep, writeRoomSweep } from "./room-sweep.ts";
-import { battleVerify, verifyLogFile } from "./battle-verify.ts";
+import {
+  battleVerify,
+  sessionIn,
+  verifyLogFile,
+  verifySession,
+} from "./battle-verify.ts";
 import {
   junctionMatrix,
   MATRIX_FILES,
@@ -132,8 +137,9 @@ commands:
            matrix on every arena, and a scripted human with lab commands)
              --seeds <list>      default 1,42,649
              --params <file>     default params/battle.json
-             --log <file>        instead, replay a log exported by the lab
-                                 and compare with its finalHash
+             --log <file>        instead, replay a log exported by the lab,
+                                 or each battle of a room's downloaded
+                                 session, and compare with the finalHash
   junction the junction's battles without the bots (M2 junction, C1-2):
            geo junction matrix: on each seed's world and a battle cell in it,
            every aggressor DNA against every victim DNA, the victim empty or
@@ -630,7 +636,28 @@ function runBattleVerify(args: string[], out: Output): number {
     strict: true,
   });
   if (values.log !== undefined) {
-    const result = verifyLogFile(readFileSync(values.log, "utf8"));
+    const json = readFileSync(values.log, "utf8");
+    const session = sessionIn(json);
+    if (session !== null) {
+      const { ok, battles } = verifySession(session);
+      out.log(
+        `geo battle verify --log ${values.log}: session of room ${session.room.code}, ${session.battles.length} battles`,
+      );
+      for (const b of battles) {
+        out.log(`  battle ${b.n}: ${b.ticks} ticks ${b.ok ? "ok" : "DIFFER"}`);
+        if (!b.ok) {
+          out.log(`    ${b.actual}  replay`);
+          out.log(`    ${b.expected ?? "(none)"}  finalHash`);
+        }
+      }
+      if (!ok) {
+        out.error("FAIL: a battle does not reach its finalHash");
+        return 1;
+      }
+      out.log("OK: every battle reaches its hash");
+      return 0;
+    }
+    const result = verifyLogFile(json);
     out.log(`geo battle verify --log ${values.log}: ${result.ticks} ticks`);
     out.log(`  ${result.actual}  replay`);
     out.log(`  ${result.expected ?? "(none)"}  finalHash`);

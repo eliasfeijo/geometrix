@@ -1,7 +1,9 @@
 // geo battle verify (M2 laboratório spec R-2, R-3; plan section 12): the same
 // setup and commands reach the same hash in every way of getting there: two
 // runs, a snapshot → restore halfway, and a replay of the log through JSON.
-// With a log exported by the lab, the replay reaches the lab's hash.
+// With a log exported by the lab, the replay reaches the lab's hash; with a
+// combat mode session downloaded from a room (M2 combat mode plan P13), so
+// does each of its battles.
 
 import { createHash } from "node:crypto";
 import {
@@ -22,6 +24,7 @@ import {
   type BattleParams,
   type BattleSetup,
 } from "@geometrix/battle";
+import { SESSION_FORMAT, type RoomSessionFile } from "@geometrix/protocol";
 import {
   ARENAS,
   battleHash,
@@ -239,16 +242,57 @@ export function battleVerify(
   return { ok: cases.every((c) => c.ok), cases };
 }
 
-/** Replays a log exported by the lab and compares with its hash (spec R-3). */
-export function verifyLogFile(json: string): {
+export type LogCheck = {
   ok: boolean;
   expected: string | null;
   actual: string;
   ticks: number;
-} {
-  const log: unknown = JSON.parse(json);
+};
+
+/** Replays a log and compares with its hash. */
+function verifyLog(log: unknown): LogCheck {
   const state = replayLog(log);
   const expected = (log as { finalHash: string | null }).finalHash;
   const actual = battleHash(state);
   return { ok: expected === actual, expected, actual, ticks: state.tick };
+}
+
+/** Replays a log exported by the lab and compares with its hash (spec R-3). */
+export function verifyLogFile(json: string): LogCheck {
+  return verifyLog(JSON.parse(json));
+}
+
+/** The room session in a file's JSON, or null when it is something else. */
+export function sessionIn(json: string): RoomSessionFile | null {
+  const file = JSON.parse(json) as Partial<RoomSessionFile> | null;
+  return file?.format === SESSION_FORMAT ? (file as RoomSessionFile) : null;
+}
+
+/**
+ * Replays a session's battles in order, comparing each final hash, and stops
+ * at the first that does not reach its own (M2 combat mode spec K-1, plan
+ * P13). A log that cannot be replayed (another battle version) fails too.
+ */
+export function verifySession(session: RoomSessionFile): {
+  ok: boolean;
+  /** The battles replayed: all of them, or up to the failing one. */
+  battles: (LogCheck & { n: number })[];
+} {
+  const battles: (LogCheck & { n: number })[] = [];
+  for (const { n, log } of session.battles) {
+    let check: LogCheck;
+    try {
+      check = verifyLog(log);
+    } catch (error) {
+      check = {
+        ok: false,
+        expected: log.finalHash,
+        actual: `error: ${(error as Error).message}`,
+        ticks: 0,
+      };
+    }
+    battles.push({ n, ...check });
+    if (!check.ok) return { ok: false, battles };
+  }
+  return { ok: true, battles };
 }
