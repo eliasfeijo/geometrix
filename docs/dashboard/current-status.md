@@ -6,16 +6,16 @@
 
 ## Now
 
-**Updated:** 2026-12-03 (the combat mode's design round: slice V before P, G paused)
+**Updated:** 2026-12-03 (V's plan drafted: P1–P19, F1–F7, checkpoints V1 and V2)
 
 | | |
 |---|---|
 | **Milestone** | **M2 — The ambush** ([ROADMAP](../ROADMAP.md)). M0, M1 and M1.5 ✅ |
 | **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · K ✅ 2026-11-28 (K1, K2) · K+ ✅ 2026-12-01 (the arcane duelist; [spec](../specs/m2-arcane-duelist/spec.md), [tasks](../specs/m2-arcane-duelist/tasks.md); F1–F6, AD1–AD4) · **R ✅ 2026-12-03** (rebalance and pace; F1–F8b, C1–C4) |
 | **In progress** | Nothing. **Last closed: R F8b** ([records](../specs/m2-rebalance/tasks.md#f8b-after-c4-the-escape-fix-and-the-weights-2026-12-03-sonnet)): the border escape starts over on any move or act (`BATTLE_VERSION` 15) and the hard bot's strength weights come from today's junction matrix (■ 500 · ▲ 730 · ● 260). With the fix a loaded, fleeing victim escapes 57% of the time (90% before). With the weights the hard bot fights more and flees less; after the shock 18 of 40 matches end early (4 with the fix alone) |
-| **Next front** | **V — The combat mode** ([GDD 06](../gdd/06-battles.md), design round done 2026-12-03): a room by link with an admin, battles with no RTS world; [spec](../specs/m2-combat-mode/spec.md) and [ADR-0011](../adr/0011-combat-rooms.md) **approved** (2026-12-03). **Next step: V's `plan.md` and `tasks.md`** (`spec-slice` skill, step 2), in a fresh session; the session's screens (D32–D34) are its last phase, cut if it delays P |
+| **Next front** | **V — The combat mode** ([GDD 06](../gdd/06-battles.md), design round done 2026-12-03): a room by link with an admin, battles with no RTS world; [spec](../specs/m2-combat-mode/spec.md) and [ADR-0011](../adr/0011-combat-rooms.md) **approved** (2026-12-03). [plan](../specs/m2-combat-mode/plan.md) and [tasks](../specs/m2-combat-mode/tasks.md) **drafted** (P1–P19; F1 arenas and params, F2 the room in memory, F3 network, F4 records ∥ F5 client, F6 harness and `dev:combat` → **V1**, F7 the session's screens → V2, cut if it delays P). **Next step: the owner approves the plan**, then F1 (`implement-phase` skill) |
 | **Then** | **P — The friends' playtest**, only in the combat mode (owner, 2026-12-03). **G is paused**: whether the RTS world goes on (G, then E or T) is decided at P's checkpoint |
-| **Waiting on the owner** | (1) V's plan, once drafted. (2) G's [plan](../specs/m2-groups/plan.md) and (3) the bot's behavior in the world (C3; GDD 07 says why): both paused with G until P's checkpoint. (4) The failing §7 targets, to be revised (C4-3): crossing, first extra creep, a wanderer alive, creep gap and population at the end, recovery, tick cost, battle frames. (5) [ADR-0009](../adr/0009-prediction-in-the-lab.md) (`Proposed`): prediction as a lab experiment option. (6) `gambits.meleeBerthSteps` 3 (provisional, lab F7). (7) Whenever the owner wants: PLAYTEST lab group 7 (the movement options). (8) A design round on battles without a human at ×N and the opening hold's purpose (GDD 06's open question) |
+| **Waiting on the owner** | (1) V's [plan](../specs/m2-combat-mode/plan.md) (P1–P19, §11). (2) G's [plan](../specs/m2-groups/plan.md) and (3) the bot's behavior in the world (C3; GDD 07 says why): both paused with G until P's checkpoint. (4) The failing §7 targets, to be revised (C4-3): crossing, first extra creep, a wanderer alive, creep gap and population at the end, recovery, tick cost, battle frames. (5) [ADR-0009](../adr/0009-prediction-in-the-lab.md) (`Proposed`): prediction as a lab experiment option. (6) `gambits.meleeBerthSteps` 3 (provisional, lab F7). (7) Whenever the owner wants: PLAYTEST lab group 7 (the movement options). (8) A design round on battles without a human at ×N and the opening hold's purpose (GDD 06's open question) |
 | **Blockers** | None |
 
 ### Next steps
