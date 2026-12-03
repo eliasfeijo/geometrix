@@ -14,13 +14,19 @@ import {
 } from "./format.ts";
 
 export function PlayerList() {
+  const { control } = useRoom();
   const room = useRoomView();
   if (room === null) return null;
-  const { view, me } = room;
+  const { view, me, admin } = room;
+  const pass = (to: number, name: string) => {
+    if (window.confirm(`Passar o admin para ${name}?`)) {
+      void control.send({ type: "passAdmin", to });
+    }
+  };
   return (
     <section class="panel">
       <h2>Na sala · {view.players.length}</h2>
-      <ul class="room-players">
+      <ul class={admin ? "room-players room-players-admin" : "room-players"}>
         {view.players.map((p) => (
           <li key={p.id} class={p.connected ? undefined : "muted"}>
             <span class="room-star">{p.id === view.admin ? "★" : ""}</span>
@@ -33,6 +39,12 @@ export function PlayerList() {
               {modeText(view, p)}
             </span>
             <span class={`room-rtt rtt-${rttBand(p)}`}>{rttText(p)}</span>
+            {admin &&
+              (p.connected && p.id !== me.id ? (
+                <button onClick={() => pass(p.id, p.name)}>tornar admin</button>
+              ) : (
+                <span />
+              ))}
           </li>
         ))}
       </ul>
