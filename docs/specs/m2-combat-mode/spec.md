@@ -91,11 +91,14 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D29 | The session's history **(owner)** | §2; how: D26, D31 | §2 |
 | D35 | The inactivity clock **(owner)** | The room's params start with `inactivity.timeoutMs` at **30,000 ms** instead of the world's 15,000; the admin changes it in the rules panel (D20), per battle | §2 |
 | D36 | A silent socket **(owner, 2026-12-03, after V F3; gameplay)** | A room socket that answers no ping for the ping timeout (§6, 6 s) is treated as disconnected: the same path as a closed socket (D22), so a player with no other socket open has their creep played by its DNA's preset gambits | A dropped tunnel closes nothing: without it the player stays "connected" until TCP gives up, and their creep stands idle |
-| D30 | The session's screens **(owner)** | §2; the last phase of V, cut if it delays P (the persistence stays) | §2 |
+| D30 | The session's screens **(owner)** | §2; the last phase of V. It was "cut if it delays P"; at V1 (2026-12-03) the owner put the screens **before P** | §2 |
 | D31 | A session outlives its room **(agent)** | The room's form, params, score, players and their tokens are stored with the session. After a server restart the room **reopens from its link** with them; a battle that was running is lost and not stored. When the room closes, its session stays readable by the same link: the screens of D34, with no room | A restart during P should cost one battle, not the evening's score; the friends can see the session afterwards |
 | D32 | Battles that stood out **(owner's examples; agent's list; gameplay)** | Each stored battle gets **badges**, and the session's screen shows the battles with badges first, the rarest first. The owner's: a **multi-kill** (one player kills 3 or more in a battle: triple, quadra…) and a **lone winner** (the winning side ends with a single creep, at 25% of its HP or less). The agent's: **flawless** (the winning side of a battle of at least 2 per side loses nobody), **the duelist's combo** (a parry, a riposte, a shadow step and a backstab by one triangle ending in a kill) and **one against many** (a creep that kills 2 or more enemies while it is the last of its side). Thresholds in §6 | The owner's examples, plus the moments the kits and the duelist were built for |
 | D33 | Each battle's best moments **(agent's suggestion, accepted; gameplay)** | The replay's timeline marks the battle's moments, as the world's replay marks its own (E-min): each kill, a multi-kill, the duelist's combo, a perfect parry, a guard broken, a backstab that kills. A list of the moments jumps to each, a few seconds before it | Finding the moment without watching the whole battle |
 | D34 | The session's screens **(agent)** | A **"Sessão"** screen, from the room and from the session's link: the battles as **cards**, newest first and the standouts on top (D32). A card shows a **cover** (the arena drawn small at the battle's decisive moment: its last kill), the format, the players, the winner, the duration and the badges; **on hover** the card plays the replay accelerated inside the cover. A click opens the **replay player**: play, pause, speed, the timeline with D33's marks, the result table at the end. The replay runs in the browser from the stored commands (the battle package is pure); the server sends commands, not frames. Players in a running battle cannot open it until it ends | SVG makes a cover a small drawing; replaying in the browser costs the server nothing |
+| D37 | Three-side zones **(owner, V1, 2026-12-03; gameplay)** | In a battle of three sides or more, which side spawns in which zone is drawn at random each battle. Not implemented yet | The top zone wins more (F1's sweep) and the owner saw why: it spawns farther away and flanks the other two |
+| D38 | Compressed frames **(agent's recommendation, chosen by the owner at V1)** | The room's socket compresses its messages (WebSocket permessage-deflate). Not implemented yet; its CPU with many sockets and its behavior through the tunnel are still to measure | A 5×5's frames are about twice §7's budget; offline, V1's battles compress about 15 times (F6 record) |
+| D39 | All humans, all bots **(owner, V1)** | The admin's form has "Todos humanos" and "Todos bots"; "Todos bots" leaves seated humans in their places and turns only the open human places into bots. Not implemented yet | With more bots than humans, the form's all-human default is tedious |
 
 ## 4. Scope
 
@@ -264,4 +267,10 @@ are new, in a room params file:
 
 - The arena presets' sizes and shapes (§6) are the agent's first guess at the owner's example; V1 judges them.
 - The badges and the moments (D32, D33) beyond the owner's two examples are the agent's list; V1 judges them.
-- The questionnaire's questions belong to P's session script, not to this slice.
+- The questionnaire's questions belong to P's session script, not to this slice (confirmed at V1).
+- **Asked for at V1** (2026-12-03), to place in a later phase: the result drawn over the arena's last state, after a
+  transition that announces the winner (the jump to a plain table was abrupt); a controls card large enough to read,
+  inviting and in front of a newcomer with time to read it, with **H** pausing the training; "Passar admin para:"
+  easier to find (a small select at the bottom of the form).
+- **Proposed by the owner at V1, settled the same day:** a capture-the-flag sub-mode waits until **after P** (GDD 06,
+  parked); the first playtest talks on **Discord** (GDD 08).

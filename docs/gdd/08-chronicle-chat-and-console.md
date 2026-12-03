@@ -28,6 +28,9 @@
   to say its size and load too (owner, 2026-11-27, [01](01-world.md)). **Replay markers:** battles opened and ended, deaths, births, wanderers born, a
   team leaving and the end, each kind with a toggle, its sentence on hover and a jump on click.
 
+- **Talking at the first playtest** (owner, 2026-12-03, slice V's checkpoint V1): **Discord**; no voice or chat in
+  the game for it. The owner had asked for voice from the microphone, only if viable and sensible, or a simple chat.
+
 Chat, console and macros were slice C of M2, which left the milestone (2026-11-20): they wait for a milestone.
 
 ## Proposal

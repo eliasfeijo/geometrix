@@ -6,15 +6,15 @@
 
 ## Now
 
-**Updated:** 2026-12-03 (V F5 merged: the client; F6 next, then checkpoint V1; wave V orchestrated)
+**Updated:** 2026-12-03 (V F6 merged and V1 played; F6b, the V1 fixes, next; wave V orchestrated)
 
 | | |
 |---|---|
 | **Milestone** | **M2 — The ambush** ([ROADMAP](../ROADMAP.md)). M0, M1 and M1.5 ✅ |
 | **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · K ✅ 2026-11-28 (K1, K2) · K+ ✅ 2026-12-01 (the arcane duelist; [spec](../specs/m2-arcane-duelist/spec.md), [tasks](../specs/m2-arcane-duelist/tasks.md); F1–F6, AD1–AD4) · **R ✅ 2026-12-03** (rebalance and pace; F1–F8b, C1–C4) |
-| **In progress** | **V — The combat mode**, as a wave of background lanes run by an orchestrator session (`run-wave` skill). **Last closed: V F5** ([record](../specs/m2-combat-mode/tasks.md)): the combat mode in the browser: the lobby's "Modo combate" box and `?room=<code>`, the room screen, the admin's form and rules panel (import and export), the room's battle and training screens, the questionnaire; `battle/use-battle-keys.ts` shared with the world's battle screen. Before it: F1 (params, closed arenas, sweep), F2 (the room in memory), F3 (network, `PROTOCOL_VERSION` 12), F4 (records, the session, the 6 s ping timeout) |
-| **Next front** | **V F6 — Harness and the owner's tools** (`soak:room`, `dev:combat`, capture scenes, PLAYTEST V1) → **checkpoint V1** (the owner's session), then F7 → V2 ([plan](../specs/m2-combat-mode/plan.md) §12, [tasks](../specs/m2-combat-mode/tasks.md)). R closed 2026-12-03 (F1–F8b, C1–C4) |
-| **Then** | **P — The friends' playtest**, only in the combat mode (owner, 2026-12-03). **G is paused**: whether the RTS world goes on (G, then E or T) is decided at P's checkpoint |
+| **In progress** | **V — The combat mode**, as a wave of background lanes run by an orchestrator session (`run-wave` skill). **Last closed: V F6 and checkpoint V1** ([F6 and V1 records](../specs/m2-combat-mode/tasks.md)): `npm run soak:room` (default ~7 min, `--battles 20` opt-in), `npm run dev:combat`, the capture scenes, PLAYTEST V1; V1 played (seven battles, every one replays to its hash). Under load a room holds its tick (0 late of 14,106, 2.7% of a core), but **a 5×5's frames are 31–33 KB/s per socket, twice the budget**: compression chosen (D38; offline ~15× smaller). Before it: F1–F5 (params and arenas, the room in memory, network with `PROTOCOL_VERSION` 12, records, the client) |
+| **Next front** | **V F6b — The V1 fixes** ([tasks](../specs/m2-combat-mode/tasks.md)): "Todos humanos"/"Todos bots" (D39), three-side zones drawn each battle (D37), permessage-deflate (D38), the result's transition, a readable controls card with H pausing the training, the admin pass easy to find. Then **F7** (the session's screens, now **before P**: owner, V1, D30) → V2, then **P** |
+| **Then** | **P — The friends' playtest**, only in the combat mode, talking on **Discord** (owner, V1; GDD 08); P writes the questionnaire's questions. Capture the flag waits until after P (GDD 06, parked). **G is paused**: whether the RTS world goes on (G, then E or T) is decided at P's checkpoint |
 | **Waiting on the owner** | (1) G's [plan](../specs/m2-groups/plan.md) and (2) the bot's behavior in the world (C3; GDD 07 says why): both paused with G until P's checkpoint. (3) The failing §7 targets, to be revised (C4-3): crossing, first extra creep, a wanderer alive, creep gap and population at the end, recovery, tick cost, battle frames. (4) [ADR-0009](../adr/0009-prediction-in-the-lab.md) (`Proposed`): prediction as a lab experiment option. (5) `gambits.meleeBerthSteps` 3 (provisional, lab F7). (6) Whenever the owner wants: PLAYTEST lab group 7 (the movement options). (7) A design round on battles without a human at ×N and the opening hold's purpose (GDD 06's open question) |
 | **Blockers** | None |
 
@@ -54,6 +54,8 @@
    01's proposal with the agent's analysis).
 
 ### What the next front needs to know about the code
+
+- **V F6 and V1** (`apps/server/src/soak-room*.ts`, `dev-combat*.ts`, `dev-launch.ts` shared with `dev:multi`; `scripts/capture/capture.ts`): `dev:combat` opens a tab per player (`?room=&slot=#token=`); a second tab of one browser needs `?slot=2`. The owner wants P's setup to be the owner running the server and creating the room from the lobby, each human typing a name. Seen at V1, cause not established: the first room's admin connected and left after 36 s and the role passed on (the tab links were pasted in a chat; the client removes the token from the address bar, so a copied address has none). Not exercised at V1: importing a params file, the questionnaire, a battle in a lobby-created room. Compression's CPU with 12 sockets and through the tunnel is not measured yet (F6b).
 
 - **V F5** (`apps/client/src/room/`, `battle/use-battle-keys.ts`): a token per browser and slot, and a `#token=` in the URL adopted (for F6's `dev:combat`); the socket reconnects and answers each ping at once. Protocol additions (no new bump): `RoomHoldMessage.by`, the welcome's `pauseCountdownMs`, `RoomView.battles`. The world's battle screen shares the frames, `use-battle-keys` and `use-now`; `ArenaView` got two optional side texts, unset in the world and the lab. Verified by a Playwright smoke on a real server; no component rendering tests (pure logic only); **the world's battle screen keys by hand are left to V1**. The F5 record lists the interpretations (new places take ■▲● in turn, an unfit arena switches to the first fitting, the ▲ switches disabled without numbers, badges unranked and no session links until F7).
 

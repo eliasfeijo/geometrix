@@ -354,6 +354,17 @@
     closed tab;
   - **readability waits for P:** nothing new on the battle's visual clarity before P; the questionnaire asks what was
     confusing, and the visual and sound feedback round (parked below) uses the answers.
+- **The combat mode after the owner's session** (owner, 2026-12-03, slice V's checkpoint V1;
+  [record](../specs/m2-combat-mode/tasks.md)):
+  - **three-side arenas:** which side spawns in which zone is **drawn at random each battle** (the top zone, farther
+    away, flanks the other two while they fight each other);
+  - **the square's charge into a full-HP circle's back kills in one hit, and stays** (provisional numbers);
+  - a player whose creep **died cannot pause**; a **disconnected player's creep** plays at the **normal** reaction;
+  - the admin's form gets **"Todos humanos"** and **"Todos bots"** buttons; "Todos bots" does not replace a human
+    seated in a place, only the human places still open;
+  - **the session's screens come before P** (no longer cut if they delay it);
+  - **capture the flag waits until after P** (parked below);
+  - **the first playtest talks on Discord**, with no voice or chat in the game.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is
@@ -387,6 +398,12 @@ sequenceDiagram
 ## Parked (the owner's ideas, no milestone)
 - **Victory sub-modes in the combat mode** (owner, 2026-12-03, at R's C4: "possibly with its own configurable combat
   sub-modes"): beyond the last side standing. Not in the first version (design round, 2026-12-03); after P.
+- **Capture the flag, a combat sub-mode** (owner, 2026-12-03, V1; **after P**, owner the same day): an experiment
+  that uses what exists, **the load included**, left out of the combat mode so far, as **the flag**; whoever carries
+  it **moves slowly** and its actions **cost double** (e.g. the attack's wind-up). The owner expects the challenge in
+  the **bots' tactics**: teamwork coordinated by a brain or commander is worth more than independent individual
+  decisions (see "The commander", below). It changes the battle package (a new way to win, the carried flag) and
+  needs new team tactics for the bots.
 - **A round of visual and sound feedback** (K+ checkpoint AD1, 2026-12-01): cues for the square's charge about to
   happen and for a successful parry, possibly with sound effects, together with the choice of the libraries or
   framework that make such effects easier. A separate round, later (see the battle sound below). At AD2
