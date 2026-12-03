@@ -369,7 +369,9 @@
     and **every training starts paused** with it in front; in a training **H (and P) pauses at once**, and resuming
     counts down as usual; in a room battle H only shows the card;
   - **reviewing the session during a battle** (owner, 2026-12-03, V F7): only who plays in a battle that starts is
-    taken to it; anyone else on the session screen or a replay stays, with a notice offering to watch.
+    taken to it; anyone else on the session screen or a replay stays, with a notice offering to watch;
+  - **following a replay** (owner, 2026-12-03, V2): the moments list names creeps in their side's color, the target
+    too, and highlights the latest moment the replay reached, scrolling with it.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is

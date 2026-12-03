@@ -53,7 +53,7 @@ A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
 
 ## 3. Scope decisions this spec assumes
 
-D1–D10, D29–D30, D35 and D44 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
+D1–D10, D29–D30, D35, D44 and D45 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
 after V F3, 2026-12-03). The others were the
 **agent's proposals**, **accepted by the owner with the spec** (2026-12-03); those marked **(gameplay)** complete the
 GDD and are in GDD 06. The numbers are in §6 and are guesses.
@@ -104,6 +104,7 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D42 | When the card comes up, and H in training **(owner, 2026-12-03, V F6b; gameplay)** | The card opens by itself over the room the first time a browser enters one; **every training starts paused** with the card in front. In a training, **H pauses at once** and P too (no countdown to pause); closing the card resumes after the 3 s countdown. In a room battle H only shows the card | V1: a newcomer will not read a card that is not in front of them with time to read |
 | D43 | Passing the admin role **(owner, 2026-12-03, V F6b)** | In the admin's "Na sala" list, each other connected player has a "tornar admin" button, with a confirmation; the select goes | V1: "Passar admin para:" was not found |
 | D44 | A battle starts while someone reviews the session **(owner, 2026-12-03, V F7; gameplay)** | Only who plays in it is taken to the battle (and back to the room after it); anyone else on the session screen or the replay player stays there, with a notice that a battle is running and a button to watch it | A spectator may go on reviewing; a seated player's creep is theirs to play |
+| D45 | The replay's moments list **(owner, 2026-12-03, V2)** | Each creep a moment names is in its side's color, the target too, with its player's name; a long line wraps beside the time, not under it. As the replay's time reaches them, the latest moment stands out and the list scrolls with it; before the first, none stands out and the list is at the top | Following the replay in the list helps to catch a moment |
 
 ## 4. Scope
 
