@@ -1,12 +1,12 @@
 # M2 plan — The combat mode
 
-**Status:** Draft · **Date:** 2026-12-03
+**Status:** Approved (2026-12-03) · **Date:** 2026-12-03
 **Spec:** [spec.md](spec.md) · **ADRs:** [0011](../../adr/0011-combat-rooms.md) (combat rooms),
 [0008](../../adr/0008-battle-package.md) (the battle package), [0004](../../adr/0004-persistence-sqlite-command-log.md)
 (SQLite and the command log), [0005](../../adr/0005-mvp-deploy-vps-websocket.md) (one server, a tunnel),
 [0009](../../adr/0009-prediction-in-the-lab.md) (prediction, `Proposed`, unchanged)
 
-The decisions that need the owner's OK are marked **(P*n*)** and listed in §11. ADR-0011 left three things to this
+The decisions the owner approved with the plan (2026-12-03) are marked **(P*n*)** and listed in §11. ADR-0011 left three things to this
 plan: where the room host lives (P1), what is extracted from the lab host and the world's battle screen (P2, P3, P15)
 and the exact messages (P8–P10).
 
@@ -702,7 +702,7 @@ At the end, in place of the arena, for `resultMs`:
 - **The extraction from `battle-screen.tsx`** could regress the world's battle screen, which P no longer plays; its
   tests stay and `npm run capture` shows it.
 
-## 11. Decisions for the owner's OK
+## 11. Decisions (approved 2026-12-03)
 
 | # | Proposal | Alternative |
 |---|---|---|
@@ -743,7 +743,7 @@ flowchart LR
 
 | Phase | Content | Checkpoint |
 |---|---|---|
-| **F0** — Spec and plan | The spec (approved 2026-12-03), ADR-0011 (accepted 2026-12-03); this plan and P1–P19 | The owner approves the plan |
+| **F0** — Spec and plan | The spec (approved 2026-12-03), ADR-0011 (accepted 2026-12-03); this plan and P1–P19 (approved 2026-12-03) | ✅ The owner approved the plan |
 | **F1** — Arenas and params | `params/room.json` and its parser; `roomBattleParams`; the six closed arenas; `closeRing` and the catalog with the fit rule; flee passing over in a closed arena; `geo battle sweep --room` and its first report | — |
 | **F2** — The room in memory | `model.ts` (players, admin and handover, modes, places, form, DNA picks and locks, params import, refused starts, the setup, the score); `RoomBattle` on `BattleClock` with control, inputs and the pause; `summary.ts` (counters, kills, badges, moments); training; `rooms.ts` with the empty-room close; all with a fake clock, no sockets | — |
 | **F3** — Network | `protocol/room.ts` (messages, the summary's types), `PROTOCOL_VERSION`; the HTTP routes to create and join; `/ws/room` with the upgrade routed by path; the room state, battle open and frames, inputs, pause; the ping and RTT; a headless room test over real sockets | — |

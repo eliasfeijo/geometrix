@@ -65,7 +65,7 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D4 | Loose battles and a score **(owner)** | §2; how the score counts is D19 | §2 |
 | D5 | No escape, no load **(owner)** | §2; how is D18 | §2 |
 | D6 | Arena presets **(owner, direction)** | §2; the agent's first set is D17 | §2 |
-| D7 | Bots anywhere **(owner)** | Per place: DNA, difficulty and (agent) gambits preset | §2 |
+| D7 | Bots anywhere **(owner)** | Per place: DNA, difficulty and (agent) gambits preset; difficulty is the battle's reaction, and the `carrier` preset is not offered, since a closed arena has no exit (plan P7, approved 2026-12-03) | §2 |
 | D8 | Combat rules configurable **(owner)** | §2; what the panel shows is D20 | §2 |
 | D9 | Spectators **(owner)** | §2; details in D21 | §2 |
 | D10 | Newcomers, records, readability **(owner)** | Card and training (D24, D25), records and questionnaire (D26–D28); no visual round before P | §2 |
@@ -235,7 +235,8 @@ are new, in a room params file:
 1. **Tests** (`server`, `protocol`, `client`): §5's requirements; the records against the logs; the closed arenas
    parse and spawn as the lab's do.
 2. **Harness:** the headless room test and the sweep on the new arenas (§7).
-3. **V1, the owner's session** (a new PLAYTEST group): `npm run dev:combat -- --clients 3` opens a room with three
+3. **V1, the owner's session** (a new PLAYTEST group; **split by plan P17**, approved 2026-12-03: V1 after F6 without
+   the session screen, and a short **V2** after F7 for the session screen): `npm run dev:combat -- --clients 3` opens a room with three
    tabs; the owner creates battles with the shortcuts, seats the tabs, plays 1×1, 3×3 with bots and a three-side
    battle, switches a tab to watch, trains, stops a battle, passes the admin role, closes a tab mid-battle and brings
    it back, changes a kit switch and imports a params file, restarts the server and gets the room back, downloads

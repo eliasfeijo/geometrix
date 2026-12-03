@@ -1,6 +1,6 @@
 # M2 tasks — The combat mode
 
-**Status:** F0 in progress (spec approved 2026-12-03; plan draft). Branches `m2/combat-f<n>-<slug>` (skill `commit`).
+**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1 next. Branches `m2/combat-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -8,7 +8,7 @@
 - [x] Design round with the owner (2026-12-03), recorded in GDD 06
 - [x] Spec approved (2026-12-03), with the inactivity clock (D35) and the session's history and screens (D29, D30)
 - [x] ADR-0011 accepted (2026-12-03)
-- [ ] **Checkpoint:** the owner approves the plan (P1–P19)
+- [x] **Checkpoint:** the owner approves the plan (P1–P19), 2026-12-03, with the screens' wireframes (§7)
 
 ## F1 — Arenas and params
 
