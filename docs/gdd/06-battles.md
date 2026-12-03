@@ -157,6 +157,13 @@
   - the `frontline` preset gets a dodge rule; the guard's low use by the AI is accepted until that round.
   - **Where they go** (owner, 2026-12-01): the guard against melee in slice K+'s F2 (below); the attacking dodge, the
     square catching the circle and the `frontline` dodge rule in slice R's F8a.
+  - **Done in R F8a** (2026-12-01; [F8a record](../specs/m2-rebalance/tasks.md#f8a--the-battle-follow-ups-of-k1);
+    numbers provisional): the lance no longer exists (K+ F6), so "a dash into a charge, a lance or a fan" became the
+    dash **toward** a target (the ■'s, before its charge or walk) and **away** from one (the ▲'s, from an adjacent
+    square), the reading the owner chose (2026-12-01); `frontline` also dashes out of a shot or a wind-up. Every DNA
+    now dodges in over half of its battles (■ 92%, ▲ 66%, ● 68%). The square already caught the circle with K+'s
+    straight charge (■ × ● 96–100%), so nothing was added for it. Whether the ▲ (which now beats ■ and ●) or the
+    extra dodge is too strong is for P.
 - **The triangle as an arcane duelist** (owner, design round 2026-11-28; recommendations accepted 2026-11-29; design
   review 2026-12-01; slice **K+**, [arcane duelist spec](../specs/m2-arcane-duelist/spec.md) §2; numbers provisional,
   in the params):

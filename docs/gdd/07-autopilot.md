@@ -46,9 +46,15 @@
   wind-up really costs the attacker.
 - **The duelist's AI in the world** (slice K+'s F6, 2026-12-01): the presets of the world's battles play the
   mechanics above as the lab's: the skirmisher's eight rules (flee, riposte, parry, guard, dodge, shadow step, keep
-  distance, attack), the square's straight charge only against a target hard to escape. The hard triangle's Parry rate
-  stays uncapped (owner, AD3: the AI ▲ was fun and fair); whether a standing target in the open is hard to escape for
-  the charge is still open (spec §5 interpretation 6).
+  distance, attack; nine since R F8a, below), the square's straight charge only against a target hard to escape. The
+  hard triangle's Parry rate stays uncapped (owner, AD3: the AI ▲ was fun and fair); whether a standing target in the
+  open is hard to escape for the charge is still open (spec §5 interpretation 6).
+- **The attacking dodge in the presets** (slice R F8a, 2026-12-01; the reading of GDD 06's K1 change chosen by the
+  owner): the `dodge` action can dash **toward** or **away** from a target, only with the dash ready; `frontline` dashes
+  out of a shot or a wind-up (after its charge) and toward the nearest (before its attack); `skirmisher` dashes away
+  from a square within 1 cell (after its shadow step). The new moves sit behind `gambits.dashMoves` (on in the game's
+  params). A marksman dash away from an enemy within 2 was tried and dropped: it let the circle escape the square's
+  straight charge (■ × ● fell to 41–52%).
 - **Reactions at the junction** (owner, 2026-11-24; [junction spec](../specs/m2-junction/spec.md) D1, D2): the roll
   and its flee leave. A free creep whose reaction rule says **flee** enters the battle with the **carrier** gambits;
   with **fight**, or with no rule, with its DNA's preset. Extortion still ends in pay or refuse. World creeps fight

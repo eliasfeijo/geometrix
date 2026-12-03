@@ -5,12 +5,12 @@ MOBA-style battles** as the spice. 100% geometric visuals (SVG, shapes as the la
 
 **Current phase: M2 (The ambush).** Slices A (the encounter, `docs/specs/m2-encounter/`), B (the battle lab,
 `docs/specs/m2-battle-lab/`, `packages/battle`, `apps/client/src/lab/`) and D (the junction, `docs/specs/m2-junction/`,
-`packages/junction`) are done, and so are E-min (the minimal end) and K (the DNA kits); R (rebalance and pace) has only
-its F8 left. **Next: slice K+, the arcane duelist** (`docs/specs/m2-arcane-duelist/`: the triangle's parry, riposte
-and shadow step, a per-DNA melee wind-up, the global backstab), **then R's F8a and F8b** (K1's battle follow-ups, the
-final balance pass), **G** (groups and formations; its world phases may run next to K+), **then slice P, the friends'
-playtest** (the local server through a free tunnel, more than one human, real gameplay to test). Siege and repair (the
-rest of E) come after P. See `docs/ROADMAP.md`.
+`packages/junction`) are done, and so are E-min (the minimal end), K (the DNA kits) and K+ (the arcane duelist,
+`docs/specs/m2-arcane-duelist/`); R (rebalance and pace) has only its F8b left (F8a, K1's battle follow-ups, is done).
+**Next: R's F8b** (the final balance pass: the world sweeps with the kits, checkpoint C4), **then G** (groups and
+formations; its world phases may run next to F8b), **then slice P, the friends' playtest** (the local server through
+a free tunnel, more than one human, real gameplay to test). Siege and repair (the rest of E) come after P. See
+`docs/ROADMAP.md`.
 
 ## Sources of truth
 

@@ -1,7 +1,8 @@
 # M2 tasks — The Arcane Duelist
 
 **Status:** Approved by the owner 2026-12-01 (F0's checkpoint: the documents, not any gameplay value); F1 done,
-F2 done (AD1 played 2026-12-01), F3 done, F4 done (AD2 played), F4b done (AD2b played) · **Date:** 2026-11-29
+F2 done (AD1 played 2026-12-01), F3 done, F4 done (AD2 played), F4b done (AD2b played), F5 done (AD3 played), F6
+done (AD4 played 2026-12-01): **K+ closed** · **Date:** 2026-11-29
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 **Branches:** `m2/arcane-duelist-f<n>-<slug>` (skill `commit`)
 
