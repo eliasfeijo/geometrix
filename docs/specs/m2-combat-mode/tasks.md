@@ -484,7 +484,7 @@ From the V1 record and the spec's D37–D39. One short phase; its check folds in
 
 - [x] "Todos humanos" and "Todos bots" in the admin's form; "Todos bots" keeps seated humans and turns only the open
       human places into bots (D39)
-- [ ] Three-side zones drawn at random each battle: the room draws which side gets which zone when it builds the
+- [x] Three-side zones drawn at random each battle: the room draws which side gets which zone when it builds the
       setup (the setup and the log carry the result, so replays are unchanged; no battle package change); a sweep or
       test showing no zone is fixed to a side (D37)
 - [ ] permessage-deflate on `/ws/room` (D38): the default soak:room again, recording bytes per socket and CPU per room
