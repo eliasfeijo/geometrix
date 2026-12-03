@@ -268,7 +268,7 @@ function AdminPlace(props: {
           </>
         ) : (
           <>
-            <span>{playerName(view, place.player)}</span>
+            <span class="human-name">{playerName(view, place.player)}</span>
             <button
               onClick={() =>
                 void control.send({ type: "free", side, place: index })
