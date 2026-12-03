@@ -293,43 +293,372 @@ and stops on the first mismatch. `geo battle sweep --room` runs the arena preset
 
 ## 7. The client (P14, P15)
 
-- **Entry (U-1).** The lobby gets a "Modo combate" box: a name and "Criar sala"; a room link (`?room=<code>`) opens
-  the room directly, asking for a name the first time. `app.tsx` routes `?room=<code>` to `RoomScreen`,
-  `?room=<code>&session` to the session screen. Training needs no URL.
+The wireframes below fix each screen's layout, its panels, what each control does and the UI's Portuguese text:
+the agent implementing F5 and F7 builds them as drawn and does not invent a layout. They are ASCII **by the owner's
+exception for this plan** (2026-12-03; `CLAUDE.md` asks for Mermaid diagrams, which cannot draw a screen). Colors,
+fonts, panels and buttons follow the existing screens (`styles.css`, the lab, the world's battle screen); sizes are
+not to scale. The names, numbers and codes are examples. The numbers in parentheses point to the notes under each
+wireframe. Code: `apps/client/src/room/` (and `room/session/` for 7.6 and 7.7).
+
+### 7.1 Entry (U-1)
+
+The lobby gets a **"Modo combate"** panel between the name panel and "Novo mundo":
+
+```text
++--------------------------------------------------------------------------------+
+| Seu nome  [ Lia                         ]          (o painel que já existe)    |
++--------------------------------------------------------------------------------+
++--------------------------------------------------------------------------------+
+| Modo combate                                                          (1)      |
+| Batalhas entre amigos numa sala, sem mundo nem economia.                       |
+|                                                                                |
+| [ Criar sala ]                                                                 |
+| Recebeu um link de sala? Abra-o: ele leva direto à sala.                       |
++--------------------------------------------------------------------------------+
++--------------------------------------------------------------------------------+
+| Novo mundo  ...                                     (o painel que já existe)   |
++--------------------------------------------------------------------------------+
+```
+
+Opening a room link (`?room=<code>`) with no token stored for that code:
+
+```text
++------------------------------------------------------------+
+| geometrix · Sala K7Q2 M9XA 4T3B                            |
+|                                                            |
+| Seu nome  [ convidado                  ]        (2)        |
+| [ Entrar na sala ]                                         |
+|                                                            |
+| Sala não encontrada.                            (3)        |
++------------------------------------------------------------+
+```
+
+1. "Criar sala" uses the name above ("convidado" when empty), `POST /api/rooms`, stores the token under the code and
+   goes to `?room=<code>`. `app.tsx` routes `?room=<code>` to the room and `?room=<code>&session` to 7.6.
+2. The name comes prefilled with the lobby's last name; "Entrar na sala" joins (`POST …/players`) and opens 7.2 as a
+   spectator (V-2). With a token stored, the link opens the room directly (V-3).
+3. An unknown code: "Sala não encontrada." A closed room: "Esta sala fechou." with "[ Ver a sessão ]" (S-5).
+
+### 7.2 The room, a player's view (U-2)
+
+```text
++------------------------------------------------------------------------------------------------------------------+
+| <- Início   Sala K7Q2 M9XA 4T3B   [ copiar link ]  (1)                         Lia · jogando · conectado · 38 ms |
++------------------------------------------------------------------------------+-----------------------------------+
+| Próxima batalha   3 × 3 · arena 3x3 (37 × 23)           falta 1 jogador  (2) | Na sala · 6                   (5) |
+|                                                                              | ★ Elias    admin · jogando  12 ms |
+| Lado A                                Lado B                                 |   Lia (você)       jogando  38 ms |
+| ▲ Lia (você)    [ ▲ triângulo v ](3)  ● Davi              ● círculo          |   Rui              jogando  95 ms |
+| ■ Rui           ■ quadrado · travado  · lugar livre (humano)       (4)       |   Davi             jogando 140 ms |
+| ● bot · atirador · difícil            ■ bot · linha de frente · normal       |   Bia           assistindo  60 ms |
+|                                                                              |   Caio         desconectado   —   |
+| [ Jogar ]* [ Assistir ]    [ Treinar ] [ Questionário ] [ Sessão ]   (6)     |                                   |
+| Você está no lado A da próxima batalha. Troque o DNA até o início.           |                                   |
+|                                                                              |-----------------------------------|
+| Placar · 7 batalhas                                                      (8) | Controles                     (7) |
+|   jogador          batalhas   vitórias   kills   mortes                      | WASD ou setas      andar          |
+|   Elias                   7          4       9        3                      | Shift + direção    virar parado   |
+|   Lia                     7          3       6        5                      | Espaço (toque)     ataque         |
+|   Davi                    6          2       5        6                      | Espaço (segurar)   habilidade     |
+|   Rui                     5          3       4        2                      | 2 toques na direção  esquiva      |
+|   Bia                     2          0       1        2                      | P   pausa para todos              |
+|                                                                              | H   este cartão na batalha        |
+|------------------------------------------------------------------------------|                                   |
+| Última batalha  #7 · 3 × 3 · venceu o lado A · 1:42                          | ■ Quadrado  segure: golpe ...     |
+| triple kill (Elias)                                   [ ver na sessão ]  (9) | ▲ Triângulo  segure: guarda ...   |
+|                                                                              | ● Círculo  segure: leque ...      |
++------------------------------------------------------------------------------+-----------------------------------+
+```
+
+1. The code in groups of four; "copiar link" copies the full URL (`?room=<code>`) and says "copiado". On the right,
+   one's name, mode and connection (as the world's top bar).
+2. "Próxima batalha": the format and arena, and the state on the right: "falta 1 jogador" (a human place empty),
+   "pronta" when the admin can start, "em andamento" while a battle runs.
+3. One's own place: a DNA select, enabled while the room waits (D15). Other places show their DNA as text; a locked
+   place adds "travado" and has no select, even for its own player.
+4. A free human place reads "lugar livre (humano)"; "Jogar" takes the first one (V-5).
+5. "Na sala": every player, ★ and "admin" for the admin, the mode ("jogando", "assistindo", "treinando",
+   "desconectado") and the last RTT (green under 80 ms, amber up to 150, red above; "—" disconnected).
+6. "Jogar" and "Assistir" are a toggle (the selected one marked); "Treinar" opens 7.5's dialog (disabled with a
+   tooltip "Você está na batalha" while seated in a running one); "Questionário" opens 7.5's form; "Sessão" opens 7.6 (absent until F7, and if F7 is cut).
+   The line under them says where the player stands ("Você está no lado A…", "Você assiste à próxima batalha",
+   "Esperando um lugar livre").
+7. The controls card (7.5), always visible here, scrolling on its own if the window is short.
+8. The score (D19), sorted by wins then kills; one's own row highlighted.
+9. The last battle's line, with its best badge; "ver na sessão" opens it in 7.7 (the link absent until F7, and if F7
+   is cut). Hidden before the first battle.
+
+### 7.3 The room, the admin's view (U-3, D13, D20)
+
+The same screen as 7.2 for the admin, with the place list replaced by the form and the controls card's column by the
+rules (the card stays reachable from a "Controles" button there):
+
+```text
++------------------------------------------------------------------------------------------------------------------+
+| <- Início   Sala K7Q2 M9XA 4T3B   [ copiar link ]                  ★ Elias · admin · jogando · conectado · 12 ms |
++------------------------------------------------------------------------------+-----------------------------------+
+| Próxima batalha                                     [ Iniciar batalha ]  (1) | Regras da próxima batalha  (6)    |
+| Formato [1×1] [3×3]* [5×5] [1×1×1] [3×3×3] [5×5×5]                     (2)   | Kits                              |
+| Arena   [ 3x3 (37 × 23)          v ]  só as que cabem nos lados        (3)   | [x] esquiva                       |
+|                                                                              | [x] golpe e investida ■           |
+| Lado A                      [- lado]  Lado B                     [- lado]    | [x] investida reta ■              |
+| 1 [humano v] [▲ triângulo v] [ ]trava 1 [humano v] [● círculo   v] [ ]trava  | [x] guarda ▲                      |
+|   Lia                  [ liberar ]      Davi                 [ liberar ]     | [x] guarda bloqueia corpo a corpo |
+| 2 [humano v] [■ quadrado  v] [x]trava 2 [humano v] [■ quadrado  v] [ ]trava  | [x] reflexo ▲                     |
+|   Rui                  [ liberar ]      livre   [ sentar: v ]          (4)   | [x] ▲ corpo a corpo               |
+| 3 [bot    v] [● círculo   v]          3 [bot    v] [■ quadrado  v]           | [x] aparar ▲                      |
+|   [ atirador v ] [ difícil v ]          [ linha de frente v ] [ normal v ]   | [x] riposta ▲        (pede aparar)|
+| [+ lugar]                             [+ lugar]                              | [x] passo sombrio ▲ (pede esquiva)|
+| [+ lado]                                                                     | [x] golpe pelas costas            |
+|                                                                              | [x] leque ●                       |
+| Não dá para iniciar: o lado B, lugar 2, está sem jogador.           (5)      | Preparação   ■ [0 ms v] ▲ [250 v] |
+|                                                                              | Raiz do passo sombrio  [150 ms v] |
+| [ Zerar placar ]   [ Passar admin para: v ]                                  | Contagem inicial       [3 s    v] |
+|                                                                              | Inatividade (empate)   [30 s   v] |
+|------------------------------------------------------------------------------| Reação da IA     fácil   [ 600 ]  |
+| Placar, Na sala e Controles: como na visão do jogador (7.2)                  |                  normal  [ 250 ]  |
+|                                                                              |                  difícil [ 100 ]  |
+|                                                                              | [Importar] [Exportar] params      |
+|                                                                              | importado: teste-k.json      (7)  |
++------------------------------------------------------------------------------+-----------------------------------+
+```
+
+1. "Iniciar batalha" is enabled only when `startIssue` passes; otherwise (5) says why, in Portuguese, one reason at a
+   time (an empty human place, an arena that does not fit, a battle running). While a battle runs, the admin sees
+   the battle screen (7.4), whose header has "Parar batalha".
+2. The format shortcuts set the sides, the places per side (all human) and the arena; the current one is marked, and
+   none after a manual change ("livre"). Seated players keep their places when they still exist (V-6).
+3. The arena select lists only the arenas that fit the form (P5), by label and size.
+4. A free human place offers "sentar:" with the players in "Jogar" mode with no place; a seated one offers "liberar".
+   Each place: kind (humano or bot), DNA, and "trava" (human) or preset and difficulty (bot: "linha de frente",
+   "atirador", "escaramuçador"; "fácil", "normal", "difícil"; P7). "[+ lugar]" up to 5 per side, "[- lado]" down to 2
+   sides, "[+ lado]" up to 4.
+5. The start's refusal (see 1).
+6. The rules, for the next battle: the lab's kit switches with their labels (`KIT_SWITCH_LABELS`, the dependent ones
+   disabled when what they need is off), the wind-ups (`WINDUP_CHOICES`), the shadow step's root (`ROOT_CHOICES`), the
+   countdown (1–5 s), the inactivity timeout (15, 20, 30, 45, 60 s) and each difficulty's decision time in ms (a number
+   field, multiples of 50). A value that differs from the room's start is shown in the accent color.
+7. "Importar" reads a JSON file and sends it (`setParams`); a refused file shows the server's reason under the
+   buttons. "Exportar" downloads the room's params as `sala-<code>-params.json`. The last imported file's name stays.
+   "Zerar placar" asks for confirmation. "Passar admin para:" lists the connected players.
+
+### 7.4 The room's battle screen (U-4)
+
+It replaces the room for everyone in it when a battle starts. Its layout is the world's battle screen, with the
+room's header and without the roster's buttons and the chronicle:
+
+```text
++------------------------------------------------------------------------------------------------------------------+
+| Batalha #8 · 3 × 3 · arena 3x3   12.4 s   sua latência 38 ms  (1)            [ Parar batalha ] (só o admin)  (2) |
++------------------------------------------------------------------------------+-----------------------------------+
+| Você joga com Lia (▲). H mostra os controles · P pausa para todos   (3)      | Na arena                      (5) |
+| sem dano há 3 s · empate em 27 s                                         (4) | Lado A                            |
+| +--------------------------------------------------------------------------+ | ▲ Lia      você        200/200    |
+| |                                                                          | | ■ Rui      jogador     118/300    |
+| |      ▲ Lia                                                               | | ● bot      IA difícil  120/120    |
+| |                    ###                         ● Davi                    | | Lado B                            |
+| |      ■ Rui         ###                                                   | | ● Davi     jogador      54/120    |
+| |                                   ■ bot                                  | | ■ Bia      desconect.  300/300    |
+| |      ● bot                                     ■ Bia                     | | ■ bot      IA normal   300/300    |
+| |                                                                          | |-----------------------------------|
+| +--------------------------------------------------------------------------+ | Kit de Lia                    (6) |
+|                                                                              | Guarda pronta · Esquiva pronta    |
+|                                                                              |-----------------------------------|
+|                                                                              | Eventos                       (7) |
+|                                                                              | 12.1 s  Davi (B ●) acerta Lia...  |
++------------------------------------------------------------------------------+-----------------------------------+
+```
+
+During the countdown, over the arena:
+
+```text
++----------------------------------------------------------------------------+
+|                              3                                     (8)     |
+|      +-------------------------------------------------------+             |
+|      | Controles  (o cartão de 7.5, sobre a arena)           |             |
+|      | ...                                                   |             |
+|      +-------------------------------------------------------+             |
++----------------------------------------------------------------------------+
+```
+
+A pause, as a banner above the arena:
+
+```text
++----------------------------------------------------------------------------+
+| PAUSA · Davi pausou · P retoma (contagem de 3 s)                    (9)    |
++----------------------------------------------------------------------------+
+```
+
+Training, in place of the header (1–2):
+
+```text
++--------------------------------------------------------------------------------------------------------------+
+| Treino · ▲ você × ● bot fácil · não conta no placar                    [ Reiniciar ] [ Sair do treino ] (10) |
++--------------------------------------------------------------------------------------------------------------+
+```
+
+At the end, in place of the arena, for `resultMs`:
+
+```text
++------------------------------------------------------------------------------------------------+
+| Venceu o lado A                                     (ou: Empate · inatividade)   (11)          |
+|                                                                                                |
+|   participante   jogador   desfecho   HP        dano dado   recebido   kills                   |
+|   ▲ Lia          Lia       venceu     88/200        310        112        2                    |
+|   ■ Rui          Rui       morreu     0/300         140        300        0                    |
+|   ● bot          IA        venceu     120/120        95          0        1                    |
+|   ...                                                                                          |
+|                                                                                                |
+| De volta à sala em 4 s                                                                         |
++------------------------------------------------------------------------------------------------+
+```
+
+1. The battle's number, format and arena, its real time, and one's own RTT (as in "Na sala").
+2. "Parar batalha" only for the admin, with a confirmation ("A batalha não conta. Parar?").
+3. The help line: "Você joga com <name> (<glyph>)" for a seated player, "Você assiste." for anyone else; then the
+   keys "H" and "P" (P only for a seated player).
+4. The idle clock, as the world's, saying "empate em" instead of "todos fogem em" (D18).
+5. "Na arena": per side (side colors), each participant's DNA glyph, name, who plays it ("você", "jogador", "IA
+   <difficulty>", "desconect." while its player is away and the gambits play it, D22) and HP.
+6. "Kit de <name>": the world's `KitPanel`, only for a seated player.
+7. The world's events list.
+8. The countdown's number and the controls card (7.5) over the arena, for the countdown; afterwards H toggles it.
+9. The pause banner: who paused, the state ("pausando em 2 s", "PAUSA", "retomando em 2 s"), as the world's.
+10. Training: "Reiniciar" starts a new 1 × 1 with the same DNAs, "Sair do treino" goes back to the room. No result
+    time: the result shows with "[ De novo ]" and "[ Voltar à sala ]".
+11. The result table: the world's `ResultTable` with the player's name and kills instead of the load; the title says
+    the winning side or "Empate · inatividade" (D18). An `escapedIdle` outcome reads "empate". "De volta à sala em
+    N s" counts down.
+
+### 7.5 Dialogs and the controls card
+
+```text
++----------------------------------------------+
+| Treinar                                (12)  |
+| Um 1 × 1 contra um bot fácil, só para        |
+| você. Não conta no placar.                   |
+|                                              |
+| Seu DNA     [ ▲ triângulo v ]                |
+| DNA do bot  [ ● círculo   v ]                |
+|                                              |
+| [ Começar ]   [ Cancelar ]                   |
++----------------------------------------------+
+```
+
+```text
++------------------------------------------------------------------+
+| Questionário do fim da sessão                              (13)  |
+|                                                                  |
+| 1. <a pergunta, uma linha de params/questions.txt>               |
+| [                                                          ]     |
+| [                                                          ]     |
+| 2. <a pergunta>                                                  |
+| [                                                          ]     |
+|                                                                  |
+| [ Enviar ]    enviado às 22:41 · enviar de novo substitui        |
++------------------------------------------------------------------+
+```
+
+```text
++------------------------------------------------------------------------------+
+| Controles                                                              (14)  |
+| WASD ou setas             andar                                              |
+| Shift + direção           virar sem andar                                    |
+| Espaço (toque)            ataque básico                                      |
+| Espaço (segurar)          a habilidade do seu DNA                            |
+| Dois toques numa direção  esquiva: 2 casas, intocável                        |
+| P                         pausa para todos (contagem de 3 s)                 |
+| H                         mostra ou esconde este cartão na batalha           |
+|                                                                              |
+| ■ Quadrado   Segure: o golpe carrega (mais dano, atordoa mais) e você        |
+|              corre mais. Trombar num inimigo correndo solta o golpe.         |
+| ▲ Triângulo  Segure: guarda de frente; o golpe carregado do ■ a quebra.      |
+|              Um toque quando o golpe vai chegar: apara (perfeito: perto      |
+|              do impacto). Depois de aparar, outro toque: riposta.            |
+|              Depois de acertar, esquive para o alvo: passo sombrio,          |
+|              atrás dele; toque logo em seguida para golpear.                 |
+| ● Círculo    Segure: o leque ganha alcance; solte: três tiros de uma vez.    |
+| Todos        Pelas costas, o dano dobra.                                     |
++------------------------------------------------------------------------------+
+```
+
+12. "Treinar": both DNAs default to the player's place's DNA and the square; "Começar" sends `train` and opens 7.4 as
+    training.
+13. The questionnaire: a modal over the room, one text area per question from `GET /questions`; "Enviar" sends them
+    all; after a send it shows the time and keeps the answers for editing (a new send replaces them, D28).
+14. The card's text, in `room/controls-card.tsx`. A DNA's lines show only the moves whose kit switch is on in the
+    room's params: with the parry off, the triangle's parry and riposte lines go; with the shadow step off, its line
+    goes; with the backstab off, "Todos" goes. The room screen's column (7.2) shows the same text.
+
+### 7.6 The session screen (S-1, S-2, S-5)
+
+```text
++------------------------------------------------------------------------------------------------------------------+
+| <- Sala   Sessão da sala K7Q2 M9XA 4T3B · 12 batalhas · 6 jogadores           [ Baixar sessão ] (só o admin) (1) |
++------------------------------------------------------------------------------------------------------------------+
+| Com destaque (o mais raro primeiro)                                                      (2)                     |
+|  +------------------------------+   +------------------------------+   +------------------------------+          |
+|  | capa: a arena no último kill |   | capa                         |   | capa                         |          |
+|  |   ■      ▲        ●  ■       |   |      ▲  ■                    |   |  ●     ■   ▲                 |          |
+|  +------------------------------+   +------------------------------+   +------------------------------+          |
+|  #7 · 3 × 3 · 1:42 · venceu A       #4 · 1 × 1 · 0:58 · venceu B       #11 · 1×1×1 · 2:10 · venceu C             |
+|  A  Elias · Lia · ● bot             A  Rui                             A  Bia   B  Davi   C  Elias               |
+|  B  Davi · Rui · ■ bot              B  Lia                                                                       |
+|  [triple kill · Elias]              [combo do duelista · Lia]          [último de pé · Elias]                    |
+|                                                                                                                  |
+| As outras (a mais nova primeiro)                                                                                 |
+|  #12 · 5 × 5 · 2:31 · empate        #10 · 3 × 3 · 1:12 · venceu B      #9 · 3 × 3 · 1:50 · venceu A              |
+|  ...                                ...                                ...                                       |
+|                                                                                                                  |
+| Mouse sobre um card: o replay roda acelerado (×8) dentro da capa (3) · clique: o player (7.7)                    |
++------------------------------------------------------------------------------------------------------------------+
+```
+
+1. "<- Sala" goes back to the room (hidden after it closed: the link opens this screen read-only, S-5). "Baixar
+   sessão" (admin) downloads the session file (K-3).
+2. Two groups: the battles with a badge, the rarest badge first, then the others, newest first. A card: the cover,
+   the number, format, duration and winner ("empate"), the players by side (bots as "<glyph> bot"), and its badges:
+   "triple kill · <name>" (quadra, penta…), "último de pé · <name>", "sem baixas", "combo do duelista · <name>",
+   "um contra todos · <name>".
+3. On hover the cover plays the battle from the start at `previewSpeed`, with no HUD, and goes back to the still cover
+   when the mouse leaves. Covers load lazily (P16); one not ready yet shows the arena empty.
+
+### 7.7 The replay player (S-3, S-4)
+
+```text
++------------------------------------------------------------------------------------------------------------------+
+| <- Sessão   Batalha #7 · 3 × 3 · arena 3x3 · 1:42 · venceu o lado A                         replay confere ✓ (1) |
++------------------------------------------------------------------------------+-----------------------------------+
+| +--------------------------------------------------------------------------+ | Momentos                      (2) |
+| |                                                                          | | 0:12  kill · Elias ■ derruba ●    |
+| |        a arena, desenhada como na batalha ao vivo                        | | 0:48  apara perfeita · Lia ▲      |
+| |        (ArenaView, sem teclado)                                          | | 1:05  combo do duelista · Lia     |
+| |                                                                          | | 1:21  guarda quebrada · Rui ■     |
+| |                                                                          | | 1:30  triple kill · Elias         |
+| +--------------------------------------------------------------------------+ |-----------------------------------|
+| [ ▶ ]  [×1]* [×2] [×4] [×8]                           0:48 / 1:42     (3)    | Na arena (como na batalha)        |
+| |-----k-----------p-------c--g----K--------------------------------------|   | ...                               |
+|       marcas: k kill · p apara perfeita · c combo · g guarda · K triple  (4) |                                   |
++------------------------------------------------------------------------------+-----------------------------------+
+```
+
+1. The battle's line, and the hash check once the replay reaches the end: "replay confere ✓", or "replay diverge"
+   in red (a bug to report).
+2. "Momentos" (D33): each with its time and a short line; a click jumps to it minus `momentLeadInMs`.
+3. Play and pause (also Space), the speeds, the time.
+4. The timeline: a range input with the moments' marks over it (their letters in the legend); dragging seeks (a seek
+   back replays from the start). At the end, the result table (7.4, 11) in place of the arena.
+
+### The room's code
+
 - **`room/connection.ts` and `room/store.ts`**: the socket (reconnects with backoff and the same token, V-3), the
   signals (room state, battle screen, hold, training), the pong.
-- **The room screen (U-2, U-3)**: the code and "copiar link"; players and spectators with their RTT and the admin's
-  mark; the sides and places, each human place with its player and a DNA picker for its own player (a locked place
-  shows its DNA, D15); "Jogar"/"Assistir"; "Treinar" with the two DNA pickers; the score table; the controls card;
-  "Questionário"; "Sessão". For the admin: the format shortcuts, the side and place editor (the lab's `MemberFields`
-  reduced to DNA, preset and reaction for a bot, DNA and lock for a human), the arena select filtered by fit, the rules
-  panel (the lab's kit switches and wind-ups from `kit-switches.ts`, the countdown, the inactivity timeout, the
-  reaction per difficulty; "importar params"/"exportar params"), "Iniciar", "Parar", "Zerar placar", "Passar admin",
-  and seat/free on each place.
-- **The room's battle screen (U-4)**: composes the `battle/` pieces (`ArenaView`, `KitPanel`, `EventsList`,
-  `ResultTable`, the countdown and idle clock) with the seats' names and side colors, one's own RTT, the hold banner
-  and the controls card during the countdown and on a key (`H`). The seated player drives their participant; everyone
-  else watches. After the result time the screen gives way to the room.
 - **The extraction (P15).** `battle-screen.tsx`'s keyboard listeners, `KeyboardInput` wiring, step glides and the P
   key move to `battle/use-battle-keys.ts`, used by the world's screen and the room's; the world's roster rows,
   domination and chronicle stay where they are. The world's battle screen behaves exactly as before (its tests stay).
-- **The controls card (D25)**: `room/controls-card.tsx`, Portuguese text: WASD, Space tap and hold, the double tap, P,
-  and each DNA's kit in two or three lines.
-- **The questionnaire (D28)**: a form built from `/questions`, one text answer per question, sent once per player
-  (a second send replaces the first).
-
-### The session's screens (`room/session/`; S-1..S-5; P16)
-
-- **The list (S-1)** from `/battles`: cards ordered by the rarest badge, then newest first; a card shows the cover,
-  the format, the players by side, the winner, the duration and the badges.
-- **Covers.** A card replays its log in the browser up to the summary's cover tick and draws `ArenaView` small; the
-  logs and the replays are fetched and run lazily, a card at a time in idle callbacks, and kept for the session.
-- **Hover (S-2).** On hover, the card steps its replay from the start at `previewSpeed` inside the cover, on
-  `requestAnimationFrame`; it stops when the mouse leaves. The 300 ms target (§7) counts the fetch and the creation.
-- **The player (S-3, S-4).** Play, pause, speeds (×1, ×2, ×4, ×8), a timeline with the moments' marks and a list that
-  jumps to a moment minus `momentLeadInMs` (a jump back replays from the start; battles are short); the result table
-  at the end; the final hash checked with `webSha256(serializeBattle)` against the stored one, shown as a small mark.
-- **After the room closes (S-5)**: the same screen, read-only, from the same link.
+- **The session's screens** replay in the browser: covers to the summary's cover tick, lazily, a card at a time in
+  idle callbacks, kept for the session; the hover preview on `requestAnimationFrame`; the 300 ms target (§8) counts
+  the fetch and the creation; the hash with `webSha256(serializeBattle)` (P16).
 
 ## 8. Harness and tests (P18)
 
