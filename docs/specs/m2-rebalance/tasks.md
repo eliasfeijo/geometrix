@@ -1,6 +1,6 @@
 # M2 tasks — Rebalance and pace
 
-**Status:** F0, F1 and F2 done (2026-11-25), F3 and F5 done (2026-11-26), F4 and F6 done (2026-11-27), F7 done with C3 (2026-11-28); F8 split into F8a (battle) and F8b (world, C4) after slice K+'s merge (owner, 2026-12-01; see F8); F8a done (2026-12-01, merged 2026-12-02); next F8b. Branches `m2/rebalance-f<n>-<slug>` (skill `commit`).
+**Status:** F0, F1 and F2 done (2026-11-25), F3 and F5 done (2026-11-26), F4 and F6 done (2026-11-27), F7 done with C3 (2026-11-28); F8 split into F8a (battle) and F8b (world, C4) after slice K+'s merge (owner, 2026-12-01; see F8); F8a done (2026-12-01, merged 2026-12-02); F8b done with C4 (2026-12-03): **slice R is done**. Branches `m2/rebalance-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## Running the phases: waves, lanes and models
@@ -726,6 +726,9 @@ only: the same commands give the same results with the switch at 0).
   rules). Presets: `frontline` gained a dash-only dodge out of a shot or a wind-up (after its charge) and `dodge toward
   the nearest` (before its attack); `skirmisher` gained `dodge away from a square within 1` (after its shadow step).
   The lab's labels name the new dodges; its editor cannot set them (a checkbox edit of a dodge rule drops them).
+  **Fixed after F8a** (2026-12-02, `fix(client)`, branch `m2/rebalance-f8a-lab-dodge`): the editor has a direction
+  select (out of danger, toward, away) with its target, and every dodge edit keeps the other fields; `moves` is kept,
+  not shown.
 - **Dodge in battles of over 10 s** (sweep, 10,400 battles, every kit forced on): ■ **92%** (was 10%), ▲ **66%** (was
   15%), ● **68%** (was 69%): the target (half of the battles for every DNA) is met; per creep per battle ■ 4.2, ▲ 0.8,
   ● 1.6.
@@ -762,5 +765,207 @@ Interpretations in the code, to validate:
 
 ### F8b — The world sweeps
 
-- [ ] The §7 sweeps again with the kits; the numbers that move
-- [ ] **Checkpoint C4:** the targets with the kits; R closes
+- [x] The §7 sweeps again with the kits; the numbers that move
+- [x] **The border escape** (C4): any move or act on the ring starts the count over
+- [x] **The strategist's strength weights** from the junction matrix, measured with the new escape (C4)
+- [x] The §7 sweeps again after both
+- [x] **Checkpoint C4:** the targets with the kits; R closes
+
+**Notes for the session** (the agent, 2026-12-02; pointers, no decision): branch `m2/rebalance-f8b-world-sweeps`;
+Sonnet (wave 5, lane B); CPU-bound, so alone on the machine (a sweep takes ~11 cores).
+
+- **What changed since the baseline:** the §7 table to compare with is F4's (above, ×8 column), measured with every
+  kit off in `params/battle.json`; since then K, K+ and F8a turned the kits, the arcane duelist and
+  `gambits.dashMoves` on, and E-min added the end. The world harness reads `params/battle.json` as it is
+  (`apps/cli/src/harness.ts`); `geo sim` and `geo sweep` have no `--battle-params` or `--kits` flag, so a world
+  comparison with the kits off needs a way to pass the battle params (not decided).
+- **Commands** (F4's): `geo sweep --set world.multiplier=8 --seeds 1-20 --keep-runs` for the full match at hard;
+  the recovery with `--shock 0:4@30`; hard against easy and normal with `--strategist balanced:hard,balanced:easy`
+  (and `:normal`); the tick cost with `geo sim --seed 42` and `--seed 1`, twice, on a quiet machine (F4: 86–100 µs
+  per world tick at ×8, accepted at C2; F7: ~71 µs); `geo junction matrix --kits on,off` for the bot's posture
+  rows.
+- **Expect the pace to move:** with `dashMoves` 1, world battles end differently (F8a: 19 battles against 5 on one
+  scratch seed of the easy 6 h bot world), so fights, deaths, population and recovery may shift.
+- **Not F8b unless the owner says so:** tuning the hard and normal bots (C3's finding, the dashboard's "Waiting on
+  the owner"); the crossing ceiling (17/20) and the failed recovery were accepted at C2, and F8b only measures them
+  again.
+- **C4** is the owner's checkpoint: the numbers in an F8b record here, the questions in the dashboard's "Waiting on
+  the owner", and stop before the merge (`implement-phase` §4).
+
+### F8b record (2026-12-03, Sonnet)
+
+**Measured** on `main` at `a424244` (the branch adds only `--battle-params` to `geo sim` and `geo sweep`, which changes
+no rule): `SIM_VERSION` 15, `BATTLE_VERSION` 14, `params/default.json` (×8, closed at C3), `params/battle.json` as it
+is (every kit, K+ and `gambits.dashMoves` on). No param, rule, version or hash changed. Runs in `runs/f8b*`, not
+versioned.
+
+**Commands:** `geo sweep --set world.multiplier=8 --seeds 1-20 --keep-runs` (the full match, bot × bot at hard), the
+same with `--shock 0:4@30`, and with `--strategist balanced:hard,balanced:easy` (and `:normal`) from both sides;
+seeds 21–40 for hard and the shock; the same worlds with a scratch battle file with every kit switch off
+(`--battle-params`); `geo junction matrix --kits on,off`; `geo sim --seed 42` and `--seed 1` twice, alone;
+`geo verify --seed 42 --ticks 57600`; `geo net --seed 42`; `npm run soak`.
+
+**The §7 targets** ("seeds" is how many of 20 meet it):
+
+| Criterion | F4 ×8 (kits off, C2) | **F8b, seeds 1–20** | F8b, seeds 21–40 | Today's code, kits off, 1–20 |
+|---|---|---|---|---|
+| Length, extortion window (PA-1, PA-3) | ✅ | ✅ | ✅ | ✅ |
+| Crossing 1.5–2.5 min | 17 (mean 2.0) ❌ | 17 (2.0) ❌ | 17 (2.1) ❌ | 17 ❌ |
+| First extra creep, min 8–15 | 17 (11.6) ❌ | 17 (11.5, 7.6–17.3) ❌ | 17 (11.2) ❌ | 17 (11.5) ❌ |
+| 80% of the map, min 20–60 | 20 (40) ✅ | 20 (39) ✅ | 20 (41) ✅ | 19 (43) ❌ |
+| First wanderer min 4–6; at most 4 alive | ✅ | ✅ | ✅ | ✅ |
+| **A wanderer alive ≥ 70% of the time after it** | 18 (81%) ❌ | **13 (74%)** ❌ | 14 (77%) ❌ | 20 (92%) ✅ |
+| Help joins ≥ 1 per team per 30 min | 20 ✅ | 20 ✅ | 20 ✅ | 20 ✅ |
+| Battles per team per 10 min | 3.9 | 3.8 | 3.6 | 4.1 |
+| Both teams with creeps and delivering at the end | 20 ✅ | 20 ✅ | 20 ✅ | 20 ✅ |
+| Creep gap at the end, median ≤ 3 | 3.5 ❌ | 3.5 ❌ | 3 ✅ | 3 ✅ |
+| 10–24 creeps at the end · cap not before min 90 | 17 · 20 | 16 · 20 | 14 · 20 | 12 · 20 |
+| **Recovery** within 15 min on ≥ 18 seeds | 0 (mean 36 min) ❌ | 0 (31, 1 never) ❌ | 0 (34, 3 never) ❌ | 0 (35, 13 never) ❌ |
+| Extortions against the bot paid ≤ 30% | 8% ✅ | 16% (5 of 32) ✅ | — | 42% (5 of 12) ❌ |
+| Loaded participants out by the border ≤ 50% | 2% ✅ | 1.8% ✅ | — | 9% ✅ |
+| Hard vs easy ≥ 15/20 (40 runs, both sides) | 40 ✅ | 40 ✅ | — | — |
+| Hard vs normal (reported, 40 runs) | 36 | 31 | — | — |
+| Tick cost ≤ 1.5 × F1 (~75 µs) | 86–100 ❌ | **95–106** ❌ | — | — |
+
+- **The kits moved one target: the wanderers die faster.** About 61 are born per match against 52 with the kits off,
+  and the creeps kill almost all of them (the wanderers kill 2.5 creeps a match against 16). The mean share of time with one
+  alive is still over 70%; on 13 of 40 seeds it is under. The other failed targets were near misses at C2 and are
+  about where they were, within what a second set of 20 seeds moves.
+- **Deaths and population** (per team per match, seeds 1–20): with the kits 7.0 deaths (■ 2.7 · ▲ 1.5 · ● 2.9) and
+  18.6 creeps at the end; kits off 11.5 deaths (■ 6.6 · ▲ 3.1 · ● 1.9) and 12.0. Battles last 16 world s (24 off).
+- **The F8a dash alone** (`dashMoves` 0, the rest on): deaths 5.7 (7.0 with it), creeps 19.8 (18.6), a wanderer alive
+  12/20, recovery mean 32.5 min, 2 never. The pace did not shift much with it, unlike the one scratch seed F8a saw.
+- **The shock** with the kits ends at the clock on 19 of 20 seeds (one bot concedes); with the kits off 13 of 20
+  matches end early (10 concessions, 3 eliminations).
+- **Bot per team per match:** D27 help 39, drop and flee 43, drop and fight 21, pay 0.3; pickups after a fight 10;
+  defense 0.5; followers on 20/20 seeds (4.5 per team). About 79 battles per match, 55 opened by wanderers, 3.5
+  participants each. The easy side was wiped in 8 of 40 hard-vs-easy runs.
+- **Junction matrix** (kits on): the aggressor wins 50% (empty victim that fights) and 58% (full); fleeing, the victim
+  escapes 99% (empty) and 90% (full); kits off 47%, 51%, 90%, 64%. The same as F8a's.
+- **Tick cost,** alone: seed 42 106 and 99 µs per world tick, seed 1 105 and 95; a whole match in 5.5–6.1 s,
+  ~240 MB. Accepted at C2 at 86–100.
+- **Determinism and the server:** `geo verify --seed 42` over the whole match: OK, 86 battles replayed. `npm run
+  soak`: OK (2.8 min, 6 of 6 interruptions during a hold, 5 kills through a battle, same hashes, at most 268 MB,
+  slowest loop 68%).
+- **`geo net --seed 42`:** 241 B/s per client (≤ 2,048), 170.9 µs of view and diff per send (≤ 250), 0 divergences in
+  115,200 checks. **Battle frames fail:** 21,552 B/s in the worst battle (≤ 16,384; mean 10,482, p95 15,602). F7
+  measured 5,539 before the kits were on in the world; K+ F5 17,145.
+
+**The strategist's strength weights are stale** (found in the matrix). D27's risk weighs each DNA by its mean win
+rate in the junction matrix; the values in `sim/threat.ts` are F3's (■ 310 · ▲ 510 · ● 640 ‰). The same rule on
+today's matrix (empty, fighting, as either side) gives **■ 500 · ▲ 732 · ● 255** (kits off on today's code:
+140 · 503 · 810). Measured in a throwaway worktree with only those three numbers changed, seeds 1–20:
+
+| | F3's weights (today) | Today's matrix |
+|---|---|---|
+| D27 per team: drop and flee · drop and fight | 43 · 21 | 2 · 53 |
+| Deaths · creeps at the end, per team | 7.0 · 18.6 | 8.7 · 15.3 |
+| 10–24 creeps at the end · a wanderer alive · help joins (seeds) | 16 · 13 · 20 | 13 · 11 · 19 |
+| Shock: mean recovery · never · creeps at the end | 31 min · 1 · 16.6 | 36 min · 7 · 11.5 |
+| Hard vs easy · vs normal (of 40) | 40 · 31 | 40 · 29 |
+
+So the matrix's rule alone makes the hard bot worse at keeping creeps. The matrix does not measure wanderers, and the
+risk weighs a wanderer as a circle (its DNA), so at 255 almost any creep reads it as weaker and fights. Not changed.
+
+**Wanderer frequency candidates** (`wanderers.intervalSeconds` start → end, world s; hard, seeds 1–40):
+
+| Interval | A wanderer alive ≥ 70% (seeds of 40; mean) | Battles per match | Deaths per team | Creeps at the end | 10–24 at the end (of 40) | Gap median |
+|---|---|---|---|---|---|---|
+| **1,200 → 600 (today)** | 27 (75%) | 77 | 6.7 | 18.4 | 30 | 3 |
+| 1,200 → 450 | 35 (81%) | 86 | 7.5 | 17.5 | 32 | 3 |
+| 960 → 480 | 35 (83%) | 95 | 7.0 | 17.8 | 28 | 4 |
+| 900 → 450 | 36 (85%) | 98 | 8.1 | 16.7 | 31 | 3.5 |
+
+None reaches every seed. With the shock (seeds 1–20) the gentlest one, 1,200 → 450, ends with fewer creeps (14.2
+against 16.6; 10–24 on 9 seeds against 15) and recovers no faster (32.5 min against 31.3).
+
+**Interpretations to validate:**
+
+1. "Kits off" here is every kit switch, K+, the backstab, the wind-ups and `dashMoves` off on today's code. The ▲
+   stays melee, so it is not F4's battle; it isolates the switches.
+2. The weights "from today's matrix" take F3's rule as written in `threat.ts`.
+3. Difficulty, the posture rows and the tick cost were measured on seeds 1–20 (42 and 1 for the tick) only.
+
+**Machine:** one `npm run check:fast` and one `npm run check` timed out on unrelated tests (5 s and 30 s limits)
+under load from outside the phase (another session's captures during the second); the files pass alone, and the full
+check passed afterwards (3,500 tests).
+
+### C4, the owner's first answers (2026-12-03)
+
+- **C4-1, the wanderers:** the interval stays at 1,200 → 600 ("Ok").
+- **C4-2, the strength weights:** open. The owner asked what the bot tuning round is (none is scheduled: it is C3's
+  open "when and how the bots are tuned"), and does not take fewer flights or more deaths as a worse bot: against
+  humans, if nobody flees, some creep dies on one side. The record's "makes the hard bot worse at keeping creeps"
+  holds for that measure only: with today's matrix the hard bot also takes its opponent out more often (easy 17 of
+  40 against 8, normal 8 against 3), at 40/40 against easy and 29/40 against normal.
+- **A bug the owner wants fixed:** the border escape's count does not reset on a step along the exit ring
+  (`battle/src/exits.ts` counts any exit cell; only leaving it or a hit resets). The decision is in
+  [GDD 06](../../gdd/06-battles.md). The bots do not circle the ring, the owner says; humans can. Not implemented.
+- **C4-3, the failing targets:** not accepted as they are: they need to be revised. The owner is also thinking of a
+  different playtest with friends, on a "combat" mode ([GDD 06](../../gdd/06-battles.md), parked), after a design
+  round.
+- **C4-4:** the owner asked whether C4 was not still to be done. C4 is these questions (plan §13: "the targets with
+  the kits; R closes"; no play session was planned); it stays unticked until they are answered.
+
+**Then** (owner, the same day): the escape fix and the new strength weights are done **before R closes**; walking
+(along the ring too), turning in place, attacking, dodging, the Space skill and dropping the load all start the count
+over; no play script for C4; the merge is prepared after the changes (plan §12, C4).
+
+### F8b after C4: the escape fix and the weights (2026-12-03, Sonnet)
+
+**The border escape** (`793faf3`, `BATTLE_VERSION` 15): `restartEscape` (`battle/src/state.ts`) is called by a step,
+a dash cell, a turn, an attack and its wind-up, the dodge, Space, the riposte, the straight charge, a hit, a drop and
+a pickup. The kits-off, "K+ off", lab and battle fixed hashes were re-recorded on purpose.
+
+**The strength weights** (`8b791a0`): D27's rule (each DNA's mean win rate in the junction matrix, empty and
+fighting, as either side) on `BATTLE_VERSION` 15 gives **■ 500 · ▲ 730 · ● 260 ‰** (F3's: 310 · 510 · 640). The
+threat tests pin their own strengths.
+
+**Interpretations to validate** (in P):
+
+1. The AI no longer drops its load on an exit cell: with the fix, dropping there restarted its own escape, and a
+   loaded, fleeing victim died 63% of the time with kits on and kits off (10% and 36% before). With this, 43% and
+   36%. It still dodges on the ring: not dodging was worse (49% died with kits on).
+2. A pickup restarts the count, as the drop does. A turn counts only when the facing changes, and an empty-bag drop
+   does nothing. The tick of the act counts as the first tick of the new count, as the step onto the ring did.
+3. A wanderer is still weighed as a circle, which the matrix does not measure.
+
+**Measured again** (seeds 1–20 and 21–40, ×8, hard; "fix" is `793faf3`, "final" adds the weights):
+
+| Criterion (seeds of 20) | F8b before C4, 1–20 | Fix, 1–20 · 21–40 | **Final, 1–20 · 21–40** |
+|---|---|---|---|
+| Crossing | 17 | 17 · 17 | 17 · 17 ❌ |
+| First extra creep, min 8–15 | 17 | 17 · 17 | 16 · 17 ❌ |
+| 80% of the map, min 20–60 | 20 | 20 · 20 | 20 · 20 ✅ |
+| A wanderer alive ≥ 70% (mean) | 13 (74%) | 10 (74%) · 13 (78%) | 10 (70%) · 13 (74%) ❌ |
+| Help joins | 20 | 20 · 20 | 20 · 20 ✅ |
+| Both teams delivering at the end | 20 | 20 · 20 | 20 · 20 ✅ |
+| Creep gap at the end, median ≤ 3 | 3.5 | 4 · 4.5 | 3 ✅ · 5.5 ❌ |
+| 10–24 creeps at the end | 16 | 13 · 13 | 16 · 12 ❌ |
+| Deaths per team | 7.0 | 7.0 · 6.0 | 9.1 · 8.1 |
+| Creeps at the end, per team | 18.6 | 18.4 · 18.7 | 15.3 · 15.4 |
+| D27 per team: drop and flee · drop and fight | 43 · 21 | 41 · 21, 40 · 22 | 2 · 53, 2 · 54 |
+| **Shock:** back within 15 min | 0 | 0 · 0 | 0 · 0 ❌ |
+| Shock: mean recovery, min (never) | 31 (1) · 34 (3) | 34 (1) · 35 (3) | 36 (8) · 37 (10) |
+| Shock: creeps at the end, per team | 16.6 | 16.4 · 15.4 | 11.7 · 9.8 |
+| Shock: matches ended before the clock | 1 | 1 · 3 | 8 · 10 |
+| Shock: 80% of the map | — | 19 · 18 | 14 · 8 |
+
+- **The fix alone moves the world little.** Its cost is in the battle: in the junction matrix a fleeing victim
+  escapes 95% when empty (99% before) and **57% when loaded** (90% before); kits off, 90% and 64%, as before. The
+  rest of the matrix: the aggressor wins 50% (empty victim that fights) and 58% (full).
+- **The weights move the world a lot.** The hard bot fights where it fled, loses more creeps, and takes the other
+  team out far more often: against easy 40 of 40, the easy side out in 25 (8 before C4); against normal 30 of 40
+  (31 before), the normal side out in 7 (3 before). **After the shock the shocked world no longer recovers as before:**
+  18 of 40 matches end early (17 concessions, 1 elimination; 4 concessions with the fix alone), and exploring fails
+  on 18 of 40.
+- Extortions against the hard bot paid: 4 of 32 (≤ 30% ✅). Loaded participants out by the border 0.9% ✅.
+- **Tick cost** (`geo sim`, seeds 42 and 1, twice): 87–90 µs per world tick (95–106 before), still over ~75; accepted
+  at C2.
+- **`geo battle sweep`:** the 3 × 3 costs 53.3 ms per 2,400 ticks (over 50; K+ accepted 57.6 for P). Wins are
+  informative: ▲ beats ■ 97–100% and ■ beats ● 96–100% in the lab's arenas; ▲ beats ● 70–77%.
+- **`geo verify --seed 42 --ticks 57600`:** OK, 78 battles replayed. **`geo net --seed 42`:** 205 B/s per client,
+  125.8 µs per send, 0 divergences in 115,200 checks; the worst battle's frames still fail, 20,123 B/s (≤ 16,384;
+  mean 11,058). **`npm run soak`:** OK twice (at most 238 MB; the low "slowest" speed it prints is the last, partial
+  sample at the world's end; every other sample is at 98% or more).
+

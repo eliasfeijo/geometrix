@@ -41,6 +41,7 @@ import {
   RUN_FILES,
   simulate,
   writeRun,
+  type BattleSource,
   type SimResult,
 } from "./sim.ts";
 
@@ -561,6 +562,8 @@ export type SweepOptions = {
   id: string;
   params: Params;
   paramsSource: string;
+  /** The battles' params of every run; params/battle.json by default. */
+  battle?: BattleSource | null;
   path: string;
   values: number[];
   seeds: number[];
@@ -602,6 +605,7 @@ export function sweep(
         seed,
         params,
         paramsSource: `${options.paramsSource} com ${options.path}=${value}`,
+        battle: options.battle,
         ticks: options.ticks,
         multiplier: options.multiplier ?? params.world.multiplier,
         shock: options.shock,
@@ -730,6 +734,9 @@ export function renderSweepReport({
         ],
         ["Estrategistas", botsLine(options.strategists, options.difficulties)],
         ["Parâmetros base", `\`${options.paramsSource}\``],
+        ...(options.battle
+          ? [["Parâmetros de batalha", `\`${options.battle.source}\``]]
+          : []),
         ["Runs", `${runs.length} em ${number(wall, 1)} s`],
       ],
     ),

@@ -41,8 +41,11 @@ function escape(
 
 /**
  * Stage 8. First the edge, in id order: on an exit cell the count goes up,
- * off it it goes back to 0 (a blow in stage 6 also zeroed it); after
- * `exit.dwellMs` the creep escapes by the edge with its HP and carry (F-1).
+ * off it it goes back to 0; whatever the creep did this tick (a step, along
+ * the ring too, a turn, an attack, a dodge, Space, the bag) or a blow on it
+ * already started it over (`restartEscape`), so only standing still escapes.
+ * After `exit.dwellMs` the creep escapes by the edge with its HP and carry
+ * (F-1).
  * Then the battle's idle clock goes up (a blow that took HP zeroed it in
  * stage 6); when it reaches `inactivity.timeoutMs`, everyone still in the
  * arena escapes on the spot, in id order (F-2, D9), and the battle ends with

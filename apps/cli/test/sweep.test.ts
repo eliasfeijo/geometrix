@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseParams } from "@geometrix/sim";
 import { afterAll, describe, expect, test } from "vitest";
 import { run, type Output } from "../src/main.ts";
@@ -259,5 +260,41 @@ describe("geo sweep", () => {
     expect(run(argv, io)).toBe(2);
     expect(io.errors.join("\n")).toContain(message);
     expect(existsSync(join(scratch, "bad"))).toBe(false);
+  });
+});
+
+describe("--battle-params", () => {
+  test("sim and sweep fight their battles with the file's params", () => {
+    const out = join(scratch, "battle-runs");
+    const file = fileURLToPath(
+      new URL("../../../params/battle.json", import.meta.url),
+    );
+    const argv = ["--hours", "1", "--out", out, "--battle-params", file];
+    expect(run(["sim", "--id", "one", ...argv], capture())).toBe(0);
+    expect(
+      run(
+        [
+          "sweep",
+          "--set",
+          "world.multiplier=8",
+          "--seeds",
+          "1",
+          "--keep-runs",
+          "--id",
+          "many",
+          ...argv,
+        ],
+        capture(),
+      ),
+    ).toBe(0);
+    for (const dir of ["one", "many/world.multiplier=8-s1"]) {
+      const meta = JSON.parse(readFileSync(join(out, dir, "run.json"), "utf8"));
+      expect(meta.battleParamsSource).toBe(file);
+    }
+    for (const dir of ["one", "many"]) {
+      expect(readFileSync(join(out, dir, "report.md"), "utf8")).toContain(
+        "| Parâmetros de batalha |",
+      );
+    }
   });
 });

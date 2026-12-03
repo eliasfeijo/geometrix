@@ -169,7 +169,16 @@
 - **Tuning the bot** (owner, R's checkpoint C3, 2026-11-28): "já sabemos que o bot difícil e normal precisam ser
   ajustados de qualquer jeito". Observed: in about 31 real minutes the hard bot never attacked, and its help and
   defense came only after the battle, without preparing while the player gathered creeps nearby. Easy is compared by a
-  human only after hard is really hard and normal hard enough. When and how it is tuned is not planned yet.
+  human only after hard is really hard and normal hard enough. **Why it behaves so** (read from `sim/strategist.ts`,
+  2026-12-03): it attacks only through one raid group (a raider and 2 followers), which exists from 8 creeps and only
+  while some of the map is still unseen; the raid goes only after enemies carrying at least 10, within 10 cells, so an
+  empty army or a core is never a target; the defense reacts only to a threat under way in the core zone (an enemy
+  chasing one of its creeps, or a wanderer; C1's decision), so creeps gathering nearby do not count; and nothing weighs
+  an enemy gathering or its own advantage. The risk's weights (D27) change only the choice between fleeing and
+  fighting when a loaded creep is attacked, and weigh a wanderer as a circle. **When** (owner, 2026-12-03): not in
+  slice R; a short round of questions on the bot's behavior (when it attacks, what, with how many, how it answers an
+  army gathering) before the G phase that builds the bot's squads (G F2), after the decision on the "combat" mode
+  ([06](06-battles.md), parked). How it is tuned is still open.
 - **A deposit remembered as empty** (encounter F3 checkpoint, 2026-11-17): the autopilot only picks a deposit with a
   remembered amount above zero, and a depleted deposit out of sight regenerates without the team knowing. On seed 42,
   3 days, the harmed team delivers 20–25% less matéria. The owner left it for a balancing round; not in slice R

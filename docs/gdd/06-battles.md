@@ -34,7 +34,11 @@
     friendly fire. One cell, one creep: the square blocks the way (D5). In the same tick, the hit goes out before the
     step, and the projectile moves after the creeps (lab plan, P3);
   - **escape by the border** (D7): the arena is the bubble; whoever stays on the exit ring for a moment without being
-    hit leaves the battle. Load slows the creep; it can drop the purse as a pile anyone can pick up (D8);
+    hit leaves the battle. Load slows the creep; it can drop the purse as a pile anyone can pick up (D8). **Revised**
+    (owner, 2026-12-03, at R's C4; implemented in R F8b): any movement or action after entering an exit cell starts
+    the count over, as a hit does: a step (along the ring too), a turn in place, an attack, a dodge, the Space skill
+    and dropping the load. Before, a creep could circle the arena along the ring and escape, which unbalanced the
+    fight;
   - **the end** (D9): **no duration clock**. A **battle-wide** inactivity clock resets when anyone deals or takes
     damage; when it runs out, everyone flees at once, with no winner. The battle ends when at most one side is left;
   - **sides** (D10, D11): 2 to 4, hostile to each other; one can join mid-fight, with no dialogue;
@@ -318,6 +322,10 @@ sequenceDiagram
 ```
 
 ## Parked (the owner's ideas, no milestone)
+- **A "combat" mode** (owner, 2026-12-03, at R's C4; being considered, to get a design round of its own): a mode of
+  the game with no RTS world or economy. Players join a lobby (for example through a room's link) that one player, at
+  first the owner, administers, configuring the next match: like the lab, made an official mode, possibly with its own
+  configurable combat sub-modes. The owner is thinking of using it in the first playtest with friends.
 - **A round of visual and sound feedback** (K+ checkpoint AD1, 2026-12-01): cues for the square's charge about to
   happen and for a successful parry, possibly with sound effects, together with the choice of the libraries or
   framework that make such effects easier. A separate round, later (see the battle sound below). At AD2

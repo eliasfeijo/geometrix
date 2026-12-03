@@ -27,7 +27,14 @@ import { END_KIND_LABELS, endKind, resultText } from "./ending.ts";
 import { concessionTick, type Concession } from "./harness.ts";
 import { measureNet, NET_FILES, netVerdicts, writeNet } from "./net.ts";
 import { renderReport } from "./report.ts";
-import { readRun, RUN_FILES, runId, simulate, writeRun } from "./sim.ts";
+import {
+  readRun,
+  RUN_FILES,
+  runId,
+  simulate,
+  writeRun,
+  type BattleSource,
+} from "./sim.ts";
 import {
   parseSeeds,
   parseSet,
@@ -49,6 +56,9 @@ commands:
            replay.json, report.md (with the M2 R §7 pace targets)
            --seed <n>            world seed (default 42)
            --params <file>       params JSON (default params/default.json)
+           --battle-params <file>
+                                 the battles' params (default
+                                 params/battle.json)
            --days <n> | --hours <n>
                                  world time (default world.durationSeconds)
            --mult <n>            time multiplier the report's real time is
@@ -72,8 +82,8 @@ commands:
            and compares them in runs/<id>/report.md and sweep.csv
            --set <path=v1,v2,...>  e.g. creep.cost.materia=30,40,50
            --seeds <list>        e.g. 1-5 or 1,4,9 (default 1-5)
-           --days, --hours, --params, --strategist, --shock, --out, --id
-                                 as in sim
+           --days, --hours, --params, --battle-params, --strategist,
+           --shock, --out, --id   as in sim
            --mult <n>            as in sim (default each variant's
                                  world.multiplier, so world.multiplier=6,8,12
                                  compares the candidates on one world)
@@ -154,6 +164,13 @@ function loadParams(file: string | URL): Params {
 /** A path as typed, or the default params relative to the working directory. */
 function paramsSource(file: string | undefined): string {
   return file ?? relative(process.cwd(), fileURLToPath(DEFAULT_PARAMS));
+}
+
+/** --battle-params, or null for params/battle.json. */
+function loadBattleSource(file: string | undefined): BattleSource | null {
+  if (file === undefined) return null;
+  const json: unknown = JSON.parse(readFileSync(file, "utf8"));
+  return { params: parseBattleParams(json), source: file };
 }
 
 function parseSeed(raw: string): number {
@@ -264,6 +281,7 @@ function runSim(args: string[], out: Output): number {
     options: {
       seed: { type: "string", default: "42" },
       params: { type: "string" },
+      "battle-params": { type: "string" },
       days: { type: "string" },
       hours: { type: "string" },
       mult: { type: "string" },
@@ -279,6 +297,7 @@ function runSim(args: string[], out: Output): number {
   const seed = parseSeed(values.seed);
   const params = loadParams(values.params ?? DEFAULT_PARAMS);
   const ticks = parseTicks(values, params);
+  const battle = loadBattleSource(values["battle-params"]);
   const multiplier = parseMultiplier(values.mult) ?? params.world.multiplier;
   const shock = parseShockOption(values.shock);
   const bots = parseStrategists(values.strategist, TEAMS);
@@ -300,6 +319,7 @@ function runSim(args: string[], out: Output): number {
       seed,
       params,
       paramsSource: paramsSource(values.params),
+      battle,
       ticks,
       multiplier,
       shock,
@@ -329,6 +349,7 @@ function runSweepCommand(args: string[], out: Output): number {
       set: { type: "string" },
       seeds: { type: "string", default: "1-5" },
       params: { type: "string" },
+      "battle-params": { type: "string" },
       days: { type: "string" },
       hours: { type: "string" },
       mult: { type: "string" },
@@ -345,6 +366,7 @@ function runSweepCommand(args: string[], out: Output): number {
   const seeds = parseSeeds(values.seeds);
   const params = loadParams(values.params ?? DEFAULT_PARAMS);
   const ticks = parseTicks(values, params);
+  const battle = loadBattleSource(values["battle-params"]);
   const bots = parseStrategists(values.strategist, TEAMS);
   const id =
     values.id ?? `${runId(seeds[0]!).replace(/-s\d+$/, "")}-sweep-${path}`;
@@ -360,6 +382,7 @@ function runSweepCommand(args: string[], out: Output): number {
       id,
       params,
       paramsSource: paramsSource(values.params),
+      battle,
       path,
       values: settings,
       seeds,

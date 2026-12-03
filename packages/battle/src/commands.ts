@@ -19,6 +19,7 @@ import {
 } from "./setup.ts";
 import {
   findParticipant,
+  restartEscape,
   type Bag,
   type BattleState,
   type Controller,
@@ -269,6 +270,7 @@ export function applyCommand(
       }
       return;
     case "face":
+      if (participant.facing !== command.dir) restartEscape(participant);
       participant.facing = command.dir;
       return;
     case "dodge":

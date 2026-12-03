@@ -335,6 +335,14 @@ apps/client/src/
 - **C3-1** The ×N is **×8** (the default params); ×6 and ×12 were not played.
 - **C3-2** Road segments stay at 10 matéria (provisional).
 
+**At checkpoint C4** (owner, 2026-12-03; the numbers in the F8b records of the tasks):
+
+- **C4-1** The wanderers' interval stays at 1,200 → 600 world s.
+- **C4-2** Before R closes: the border escape is fixed (any move or act on the ring starts the count over,
+  [GDD 06](../../gdd/06-battles.md)) and D27's strength weights are taken from today's junction matrix.
+- **C4-3** The failing §7 targets are not accepted as they are: they are to be revised later.
+- **C4-4** R closes, with no play session.
+
 ## 13. Implementation order
 
 | Phase | Content | Checkpoint |

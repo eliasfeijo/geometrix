@@ -13,7 +13,12 @@ import {
 } from "./kits.ts";
 import { CELL_COST, msToTicks, pointsPerTick } from "./params.ts";
 import { nextInt } from "./rng.ts";
-import { carryTotal, type BattleState, type Participant } from "./state.ts";
+import {
+  carryTotal,
+  restartEscape,
+  type BattleState,
+  type Participant,
+} from "./state.ts";
 
 /**
  * The carry brake (spec D8), in per mille of the speed: linear in the load,
@@ -53,8 +58,10 @@ export function turnToIntent(state: BattleState): void {
       dash === null &&
       !guard &&
       windup === null &&
-      chargeDir === null
+      chargeDir === null &&
+      participant.facing !== participant.intent.move
     ) {
+      restartEscape(participant);
       participant.facing = participant.intent.move;
     }
   }
@@ -89,6 +96,7 @@ function moveDashes(state: BattleState, taken: Set<number>): void {
       continue;
     }
     participant.cell = target;
+    restartEscape(participant);
     taken.add(target);
     dash.cellsLeft -= 1;
   }
@@ -206,6 +214,7 @@ export function moveParticipants(
     for (const participant of list) {
       if (participant === winner) {
         participant.cell = target;
+        restartEscape(participant);
         participant.movePoints -= CELL_COST;
       } else {
         participant.movePoints = CELL_COST;

@@ -1,9 +1,10 @@
 // The hard bot's threat pass (R spec D27, S-7; plan section 5, P9) on
 // hand-built threats: a 30 × 7 field, team 0's core at the left, team 1's at
-// the right; the creeps not placed stay on their cores. Powers with the
-// junction matrix's strengths: a full ■ 310,000, ▲ 510,000, ● 640,000.
+// the right; the creeps not placed stay on their cores. The scenarios run on
+// fixed strengths, so a new junction matrix does not move them: a full
+// ■ 310,000, ▲ 510,000, ● 640,000.
 
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { Command } from "../src/commands.ts";
 import type { Difficulty } from "../src/domination.ts";
 import { canonicalJson } from "../src/serialize.ts";
@@ -35,6 +36,15 @@ import {
 } from "./helpers.ts";
 
 const params = loadTestParams();
+
+const SHIPPED = { ...RISK.strengthPermille };
+const strengths = RISK.strengthPermille as Record<keyof typeof SHIPPED, number>;
+beforeAll(() => {
+  Object.assign(strengths, { square: 310, triangle: 510, circle: 640 });
+});
+afterAll(() => {
+  Object.assign(strengths, SHIPPED);
+});
 const FIELD = [0, 1, 2, 3, 4, 5, 6].map((y) =>
   y === 3 ? "A" + ".".repeat(28) + "B" : ".".repeat(30),
 );
@@ -92,11 +102,10 @@ describe("the risk", () => {
         params,
       ),
     ).toBe(640_000);
-    expect(RISK.strengthPermille).toEqual({
-      square: 310,
-      triangle: 510,
-      circle: 640,
-    });
+  });
+
+  test("the shipped strengths are the junction matrix's (R F8b)", () => {
+    expect(SHIPPED).toEqual({ square: 500, triangle: 730, circle: 260 });
   });
 });
 

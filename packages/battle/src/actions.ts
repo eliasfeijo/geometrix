@@ -499,6 +499,9 @@ function flee(mind: Mind): Commands {
 
 function drop(mind: Mind): Commands {
   if (carryTotal(mind.self.carry) === 0) return null;
+  // On the ring the bag stays: dropping would start the escape over, and
+  // there is nothing left to run faster for.
+  if (isExit(mind.state.arena, mind.self.cell)) return null;
   return [{ type: "drop", id: mind.self.id }];
 }
 

@@ -24,12 +24,13 @@ import {
 /** The risk's settings (D27), printed with the strategist's. Provisional. */
 export const RISK = {
   /**
-   * Each DNA's strength: its mean win rate (‰) in the junction matrix (R F3,
-   * seeds 1–100, every aggressor × victim pair empty and fighting, as either
-   * side): ■ 31%, ▲ 51%, ● 64%. A fighter's power is its share of its
-   * maximum HP times its DNA's strength.
+   * Each DNA's strength: its mean win rate (‰) in the junction matrix (R F8b,
+   * `BATTLE_VERSION` 15, seeds 1–100, every aggressor × victim pair empty and
+   * fighting, as either side): ■ 50%, ▲ 73%, ● 26%. A fighter's power is its
+   * share of its maximum HP times its DNA's strength; a wanderer counts as a
+   * circle, though the matrix does not measure it.
    */
-  strengthPermille: { square: 310, triangle: 510, circle: 640 },
+  strengthPermille: { square: 500, triangle: 730, circle: 260 },
   /**
    * How far a creep that dropped its load to fight looks for an enemy to
    * attack (cells, Manhattan): against an extortion, dropping ends the

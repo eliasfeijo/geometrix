@@ -6,6 +6,7 @@
 import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import {
   carryTotal,
+  restartEscape,
   type BattleState,
   type Carry,
   type Pile,
@@ -51,6 +52,7 @@ export function dropAndPickUp(state: BattleState, log: BattleEventLog): void {
         const dropped = { materia: carry.materia, cristal: carry.cristal };
         addToPile(state, cell, dropped);
         participant.carry = { materia: 0, cristal: 0 };
+        restartEscape(participant);
         emit(log, {
           type: "dropped",
           participant: participantRef(participant),
@@ -67,6 +69,7 @@ export function dropAndPickUp(state: BattleState, log: BattleEventLog): void {
       const cristal = Math.min(room, pile.cristal);
       const materia = Math.min(room - cristal, pile.materia);
       if (cristal + materia === 0) continue;
+      restartEscape(participant);
       pile.cristal -= cristal;
       pile.materia -= materia;
       participant.carry = {

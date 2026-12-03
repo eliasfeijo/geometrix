@@ -14,7 +14,12 @@ import { emit, participantRef, type BattleEventLog } from "./events.ts";
 import { msToTicks, type BattleParams, type Skill } from "./params.ts";
 import { parryOn, pressParry, pruneAttempts } from "./parry.ts";
 import { pressRiposte } from "./riposte.ts";
-import { carryTotal, type BattleState, type Participant } from "./state.ts";
+import {
+  carryTotal,
+  restartEscape,
+  type BattleState,
+  type Participant,
+} from "./state.ts";
 
 export function skillEnabled(params: BattleParams, skill: Skill): boolean {
   return params.kits[skill].enabled === 1;
@@ -293,6 +298,7 @@ export function startDodgeCooldown(
 ): void {
   const { cooldownMs, fullLoadCooldownPermille } = state.params.kits.dodge;
   const { kit } = participant;
+  restartEscape(participant);
   const stretch = byBar(
     1000,
     fullLoadCooldownPermille,
@@ -388,6 +394,8 @@ export function stepKits(state: BattleState, log: BattleEventLog): void {
     const tapped = letGo && letGoOf(state, log, participant, tapTicks);
     const press = kit.press || (intent.attack && kit.pressed === 0);
     kit.press = false;
+    // Space down, held or let go is the creep acting.
+    if (press || intent.attack || kit.pressed > 0) restartEscape(participant);
     if (press && pressTaken(state, log, participant)) {
       if (intent.attack) kit.parryPress = true;
       else if (!tapped) intent.attackLatch = false;
