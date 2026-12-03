@@ -71,19 +71,20 @@
 
 ## F5 — Client: the room and its battle
 
-- [ ] `app.tsx` and the lobby's "Modo combate" box: create a room, `?room=<code>` asking for a name once (U-1; P14)
+- [ ] `app.tsx` and the lobby's "Modo combate" box: create a room, `?room=<code>` asking for a name once (U-1; P14;
+      plan §7.1)
 - [ ] `room/connection.ts` and `room/store.ts`: the socket, reconnection with the token, the pong, the signals
 - [ ] The room screen: code and link, players and spectators with RTT and the admin's mark, places with their players
-      and DNA pickers, "Jogar"/"Assistir", the score, the controls card (U-2, D25)
+      and DNA pickers, "Jogar"/"Assistir", the score, the controls card (U-2, D25; plan §7.2, §7.5)
 - [ ] The admin's form: format shortcuts, sides and places, bots' DNA, preset and reaction, locks, the arena filtered
-      by fit, seat and free; start, stop, clear the score, pass the role (U-3, D13)
+      by fit, seat and free; start, stop, clear the score, pass the role (U-3, D13; plan §7.3)
 - [ ] The rules panel: kit switches, wind-ups, countdown, inactivity timeout, reaction per difficulty, import and
-      export a params file (D20)
+      export a params file (D20; plan §7.3)
 - [ ] `battle/use-battle-keys.ts` extracted from `battle-screen.tsx`; the world's battle screen unchanged, its tests
       green (P15)
 - [ ] The room's battle screen: arena, kit signs, countdown, idle clock, result table, names and colors, one's RTT,
-      the hold banner, the card on `H` and during the countdown; the result time then the room (U-4)
-- [ ] "Treinar" with its two DNA pickers, restart and leave; the questionnaire form (T-1, D28)
+      the hold banner, the card on `H` and during the countdown; the result time then the room (U-4; plan §7.4)
+- [ ] "Treinar" with its two DNA pickers, restart and leave; the questionnaire form (T-1, D28; plan §7.4, §7.5)
 
 ## F6 — Harness and the owner's tools
 
@@ -98,11 +99,11 @@
 ## F7 — The session's screens (cut if it delays P)
 
 - [ ] The session screen from the room and from `?room=<code>&session`: cards with format, players, winner,
-      duration and badges, ordered by the rarest badge then newest (S-1, D32, D34)
+      duration and badges, ordered by the rarest badge then newest (S-1, D32, D34; plan §7.6)
 - [ ] Covers: each log replayed lazily to its cover tick and drawn small (D34)
 - [ ] The hover preview at `previewSpeed` inside the cover; the 300 ms target measured and recorded (S-2)
 - [ ] The replay player: play, pause, speeds, the timeline with the moments, the list jumping with the lead-in, the
-      result table, the hash checked (S-3, S-4, D33)
+      result table, the hash checked (S-3, S-4, D33; plan §7.7)
 - [ ] The read-only session after the room closes (S-5)
 - [ ] The PLAYTEST V2 group
 - [ ] **Checkpoint V2:** the owner goes through a V1 session's screens (P17)
