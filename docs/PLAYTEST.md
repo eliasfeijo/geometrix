@@ -5,7 +5,7 @@ lab groups 1–6 and 8) are done; their scripts are summarized below, and their 
 `tasks.md`. The junction groups J1–J5 were played freely at slice D's checkpoint C2 (2026-11-25; J6 left to P).
 The rebalance groups (checkpoint C3) were played on 2026-11-28 (R4 and R5 skipped by the owner; findings in R's
 [F7 record](specs/m2-rebalance/tasks.md)).
-**Pending:** lab group 7 (the movement options).
+**Pending:** the combat mode's V1 (below) and lab group 7 (the movement options).
 **Next:** the friends' playtest (slice P, [ROADMAP](ROADMAP.md)), whose script is written in P's spec.
 
 The game's interface is in Portuguese; the labels below are quoted as they appear on screen, with a gloss.
@@ -650,6 +650,99 @@ Q4 The square's wind-up and straight charge in the world: readable, and did the 
 Q5 Did the AI's square charge a target that was only standing in the open (spec §5 interpretation 6)? Should it?
 Q6 The bots' battles on the map: did the results look sensible?
 ```
+
+## The combat mode (checkpoint V1)
+
+Slice V's room of battles ([spec](specs/m2-combat-mode/spec.md) §8, [tasks](specs/m2-combat-mode/tasks.md) F6): the
+owner runs a room alone with a few tabs, before P brings friends. The session's screens are not here (V2, after F7).
+The groups are **scenarios with a stop condition**; each is sent on its own, planned again from the earlier answers.
+
+The questions V1 answers: **can a newcomer learn it in minutes** and **can the owner run a session alone** (spec §1,
+questions 2 and 4), **which arena preset feels wrong in size**, and **what is missing before the friends**.
+
+### Setup (V1)
+
+```sh
+GEO_PORT=8097 GEO_DB=/tmp/geo-v1.db npm run dev:combat -- --clients 3
+```
+
+Opens three tabs, "Admin", "Jogador 2" and "Jogador 3", all spectators of one new room, and prints the room's link,
+the command that restarts the server with the same room and the one that downloads and verifies the session. Put the
+Admin tab and one other side by side. **Only the focused window takes keys:** a creep of another tab stands still
+while its player does nothing, so make the places you do not drive **bots**. At the end, Ctrl+C and delete the
+scratch database.
+
+### Group V1-A: the first battle
+
+In **Admin**: format **1×1**, then "Jogar" in Admin and in Jogador 2. Try Jogador 2's DNA select, the "trava" box and
+"liberar" / "sentar:". Turn Jogador 2's place into a **bot** (normal) and start. Read the countdown's card; press
+**H** again later; pause with **P** and resume. **Stop** when one battle has ended with a result, you are back in the
+room and the score counts it.
+
+```
+GROUP V1-A
+Q1 Setting it up: anything you looked for and did not find, or did by trial and error?
+Q2 The room during the battle and after it (countdown, card, pause, result, score): anything missing or unreadable?
+```
+
+### Group V1-B: learning with the card
+
+In **Jogador 3**, as if you had never played: only the controls card and "Treinar" (the triangle first, then the
+others). Restart and leave the training. **Stop** after each DNA's hold move worked once, or after 10 minutes.
+
+```
+GROUP V1-B
+Q3 With only the card and the training, would a friend be playing a real battle within about 10 minutes? What would
+   stop them?
+Q4 Which line of the card is wrong, unclear or missing?
+```
+
+### Group V1-C: the formats and their arenas
+
+Admin plays, the other places are **bots**. One battle each of **3×3**, **5×5**, **3×3×3** and **5×5×5** with the
+shortcuts (add sides and places by hand once, for a 4-side battle), and keep one other tab on "Assistir". **Stop**
+a battle early ("Parar batalha") once its arena's size is judged.
+
+```
+GROUP V1-C
+Q5 Which preset felt too big, too small or badly laid out? Which one would you open with in front of friends?
+Q6 Three sides: did where your side spawned matter? (The agent's runs give the top zone more wins.)
+Q7 Watching from the other tab: could you follow it?
+Q8 The duel arena against hard bots (triangle beats square 100%, circle beats square about 91% in the agent's runs):
+   is the square worth picking?
+```
+
+### Group V1-D: running the evening
+
+Start a 3×3 with Admin and Jogador 2 playing, the rest bots. Mid-battle **close Jogador 2's tab**, then reopen its URL.
+Stop one battle. Pass the admin role and take it back. In the rules panel switch one kit off, then "Exportar", change a
+number in the file and "Importar" it. **Restart the server** (Ctrl+C, then the printed command) and see the tabs come
+back. Fill in the **"Questionário"**. Run the printed download command.
+
+```
+GROUP V1-D
+Q9  Could you run a whole session without the terminal? Where did you need it?
+Q10 The disconnection, the admin handover, the restart: did anything surprise you?
+Q11 The rules panel and the params file: enough for the experiments you want?
+```
+
+### Group V1-E: the world's battle screen (regression)
+
+The keyboard wiring of the world's battle screen moved to code shared with the room (F5). Stop the room's server and
+run `GEO_PORT=8097 GEO_DB=/tmp/geo-v1-world.db npm run dev:multi -- --clients 1 --bot --seed 42`. In one battle:
+dominate a creep, walk, **Shift + direction**, tap and hold **Space**, double tap to dodge, **P** to pause and resume.
+**Stop** after one battle with every key tried.
+
+```
+GROUP V1-E
+Q12 Does any key behave differently from before?
+```
+
+### Group V1-F: what comes before the friends
+
+Decisions from the earlier answers and the measurements (asked in the session, with the numbers): the spawn zones in
+three-side arenas, the frames' bandwidth, the questionnaire's questions, the readings of F1–F5 that changed behavior,
+and **what is missing before the friends**.
 
 ## Validating the replay (owner)
 

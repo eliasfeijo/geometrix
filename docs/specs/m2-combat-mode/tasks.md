@@ -370,7 +370,7 @@ what was typed only while the page is open.
       socket per second in a 5 × 5; report in `runs/soak-room-<id>/`, recorded here (P18)
 - [x] `npm run dev:combat -- --clients 3` (`--no-build`, `--no-open`, `--room-params`); in `CLAUDE.md`'s commands
 - [x] `npm run capture` scenes for the room and the room's battle; the overview's screenshots if the owner wants them
-- [ ] The PLAYTEST V1 group (spec §8 without the session screen), as scenarios with stop conditions
+- [x] The PLAYTEST V1 group (spec §8 without the session screen), as scenarios with stop conditions
 - [ ] `npm run check`, `npm run soak`, `geo verify --seed 42`, `geo battle verify` green; the dashboard
 - [ ] **Checkpoint V1:** the owner's session with `dev:combat` (P17)
 
