@@ -65,6 +65,9 @@ export function attachWebSocket(context: WsContext) {
   };
 
   wss.on("connection", (socket, req) => {
+    // A broken frame closes the socket; without a listener the error would
+    // take the server down, with its worlds and rooms.
+    socket.on("error", () => {});
     const token = new URL(req.url ?? "", "http://localhost").searchParams.get(
       "token",
     );

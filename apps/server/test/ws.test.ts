@@ -70,6 +70,18 @@ async function setup(config: Parameters<typeof testApp>[0] = {}) {
 }
 
 describe("WebSocket", () => {
+  test("a broken frame closes that socket and the server goes on", async () => {
+    const { base, token } = await setup();
+    const broken = await connect(base, token);
+    await broken.next("welcome");
+    // A text frame that is not UTF-8: the server's socket errors on it.
+    broken.socket.send(Buffer.from([0xff, 0xfe]), { binary: false });
+    expect(await broken.closed).toBe(1007);
+    const next = await connect(base, token);
+    expect((await next.next("welcome")).type).toBe("welcome");
+    next.socket.close();
+  });
+
   test("welcomes with the map size and the team's view, then deltas", async () => {
     const { base, token, playerId, host } = await setup();
     const client = await connect(base, token);
