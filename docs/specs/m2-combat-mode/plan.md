@@ -678,7 +678,7 @@ back in the room after it. Anyone else stays on this screen or on the player (7.
 1. The battle's line, and the hash check once the replay reaches the end: "replay confere ✓", or "replay diverge"
    in red (a bug to report).
 2. "Momentos" (D33): each with its time and a short line; a click jumps to it minus `momentLeadInMs`. Creeps are
-   named in their side's color, the target too ("kill · Elias ■ derruba bot ●"), and a long line wraps beside the
+   named in their side's color, the target too ("kill · Elias ■ derruba Taro ●"), and a long line wraps beside the
    time. The latest moment the replay reached stands out and the list scrolls with it; before the first, none (D45).
    The moment asked for is outlined, and the list stays on it until the replay reaches it (D48).
 3. Play and pause (also Space), the speeds, the time.

@@ -382,7 +382,9 @@
   - **the lobby lists the rooms** (owner, 2026-12-03, V2): the open ones to enter and the closed ones with battles to
     review, visible to whoever opens the site; the server's address is what is shared only with friends;
   - **a room may be named** (owner, 2026-12-03, V2): its address follows the name (editable, never one a room
-    already had), and the cards name the bots.
+    already had);
+  - **bots have names** (owner, 2026-12-03, V2), the world's creep names, one per place of a room, shown as players'
+    names are; the humans' names glow.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is
