@@ -167,7 +167,7 @@ function Card(
         </Cover>
         <strong>{cardLine(battle, tps)}</strong>
         {cardSides(summary).map((s) => (
-          <span key={s.side} class="session-side">
+          <span key={s.side} class="session-lineup">
             <b style={{ color: sideColor(s.side) }}>{s.letter}</b> {s.names}
           </span>
         ))}

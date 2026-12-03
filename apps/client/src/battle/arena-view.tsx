@@ -659,10 +659,15 @@ function EffectMark({
   );
 }
 
+/** A bare arena wider than this many cells draws its creeps larger. */
+const BARE_CELLS = 24;
+
 export function ArenaView(props: Props) {
   const { arena, params, previous, current, arrivedAt, glideMs } = props;
   const sides = props.sides ?? LAB_SIDES;
   const hud = props.bare !== true;
+  // A cover is small: on a wide arena the creeps are drawn larger.
+  const size = hud ? 1 : Math.max(1, arena.width / BARE_CELLS);
   const sideColor = sides.color;
   const [now, setNow] = useState(() => performance.now());
   const { motion, stepGlides, predictor, dominated } = props;
@@ -811,6 +816,11 @@ export function ArenaView(props: Props) {
           <g
             key={`p${p.id}`}
             class="battle-creep"
+            transform={
+              size === 1
+                ? undefined
+                : `translate(${cx} ${cy}) scale(${size}) translate(${-cx} ${-cy})`
+            }
             // Untouchable while it dashes (kits spec DG-2).
             opacity={p.kit.dashing ? 0.45 : 1}
             onClick={() => props.onSelect(p.id)}

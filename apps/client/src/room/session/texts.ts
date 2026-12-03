@@ -6,6 +6,7 @@ import { BattleVersionError } from "@geometrix/battle";
 import type {
   Badge,
   BattleSummary,
+  ParticipantSummary,
   RoomBattleListing,
 } from "@geometrix/protocol";
 import { DNA_GLYPHS, sideLetter } from "../../battle/labels.ts";
@@ -93,6 +94,10 @@ export function cardLine(
   ].join(" · ");
 }
 
+/** A participant as a card names it: its player, or "● bot". */
+const cardName = (p: ParticipantSummary) =>
+  p.player === null ? `${DNA_GLYPHS[p.dna]} bot` : p.name;
+
 /** Per side, its letter and players: "Elias · Lia · ● bot". */
 export function cardSides(
   summary: BattleSummary,
@@ -102,7 +107,7 @@ export function cardSides(
     letter: sideLetter(side),
     names: summary.participants
       .filter((p) => p.side === side)
-      .map((p) => (p.player === null ? `${DNA_GLYPHS[p.dna]} bot` : p.name))
+      .map(cardName)
       .join(" · "),
   }));
 }
@@ -123,5 +128,6 @@ export function cardBadge(badge: Badge, summary: BattleSummary): string {
   const who = summary.participants.find(
     (p) => p.participant === badge.participant,
   );
-  return `${badgeName(badge)} · ${who?.name ?? "?"}`;
+  if (who === undefined) return badgeName(badge);
+  return `${badgeName(badge)} · ${cardName(who)}`;
 }
