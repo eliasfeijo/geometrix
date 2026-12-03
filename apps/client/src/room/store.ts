@@ -19,6 +19,7 @@ import type { MotionMode } from "../battle/motion.ts";
 import type { ConnectionStatus } from "../connection.ts";
 import { NOTICE_MS, type Notice } from "../store.ts";
 import type { RoomAck, RoomConnection, RoomMessage } from "./connection.ts";
+import { EMPTY_QUESTIONNAIRE, type Questionnaire } from "./answers.ts";
 import { roomRejectText } from "./texts.ts";
 
 /** What the welcome says once. */
@@ -105,6 +106,7 @@ export class RoomStore {
   readonly motion = signal<MotionMode>("tick");
   /** The last params file the admin imported here (plan 7.3, note 7). */
   readonly imported = signal<string | null>(null);
+  readonly questionnaire = signal<Questionnaire>(EMPTY_QUESTIONNAIRE);
   /**
    * The battle inputs' round trip, smoothed (ms): how far the predict motion
    * option lets one's creep run ahead. 0 until one comes back.

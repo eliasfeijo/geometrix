@@ -322,7 +322,7 @@ alike; `App.roomProblems` lists what reopening changed or skipped; the soak's cl
       green (P15)
 - [x] The room's battle screen: arena, kit signs, countdown, idle clock, result table, names and colors, one's RTT,
       the hold banner, the card on `H` and during the countdown; the result time then the room (U-4; plan §7.4)
-- [ ] "Treinar" with its two DNA pickers, restart and leave; the questionnaire form (T-1, D28; plan §7.4, §7.5)
+- [x] "Treinar" with its two DNA pickers, restart and leave; the questionnaire form (T-1, D28; plan §7.4, §7.5)
 
 ## F6 — Harness and the owner's tools
 

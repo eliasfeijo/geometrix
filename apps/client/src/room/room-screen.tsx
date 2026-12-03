@@ -6,12 +6,14 @@ import { useState } from "preact/hooks";
 import { AdminForm } from "./admin-form.tsx";
 import { useRoom, useRoomView } from "./context.ts";
 import { ControlsCard } from "./controls-card.tsx";
-import { modeText, rttText, standingText } from "./format.ts";
+import { modeText, placeOf, rttText, standingText } from "./format.ts";
 import { codeText, roomLink } from "./location.ts";
 import { PlaceList } from "./places.tsx";
 import { Modal } from "./modal.tsx";
 import { LastBattle, PlayerList, ScoreTable } from "./players.tsx";
+import { QuestionnaireDialog } from "./questionnaire.tsx";
 import { RulesPanel } from "./rules-panel.tsx";
+import { TrainingDialog } from "./training.tsx";
 
 const STATUS_TEXTS = {
   connecting: "conectando…",
@@ -104,6 +106,7 @@ export function RoomBar() {
 export function PlayActions() {
   const { control } = useRoom();
   const room = useRoomView();
+  const [dialog, setDialog] = useState<"train" | "questions" | null>(null);
   if (room === null) return null;
   const { view, me } = room;
   const mode = (value: "play" | "watch", label: string) => (
@@ -115,13 +118,27 @@ export function PlayActions() {
       {label}
     </button>
   );
+  const fighting =
+    view.phase === "running" && placeOf(view.form, me.id) !== null;
+  const close = () => setDialog(null);
   return (
     <section class="panel room-actions">
       <div class="room-buttons">
         {mode("play", "Jogar")}
         {mode("watch", "Assistir")}
+        <span class="room-gap" />
+        <button
+          disabled={fighting}
+          title={fighting ? "Você está na batalha" : undefined}
+          onClick={() => setDialog("train")}
+        >
+          Treinar
+        </button>
+        <button onClick={() => setDialog("questions")}>Questionário</button>
       </div>
       <p class="muted">{standingText(view, me)}</p>
+      {dialog === "train" && <TrainingDialog onClose={close} />}
+      {dialog === "questions" && <QuestionnaireDialog onClose={close} />}
     </section>
   );
 }

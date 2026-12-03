@@ -359,3 +359,33 @@ input.room-changed {
   font-size: 12px;
   pointer-events: auto;
 }
+
+/* "Treinar" and the questionnaire (plan 7.5). */
+
+.room-gap {
+  width: 12px;
+}
+
+.room-dialog {
+  display: grid;
+  gap: 10px;
+}
+
+.room-dialog p {
+  margin: 0;
+}
+
+.room-question {
+  display: grid;
+  gap: 4px;
+}
+
+.room-question textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 6px;
+  resize: vertical;
+}
