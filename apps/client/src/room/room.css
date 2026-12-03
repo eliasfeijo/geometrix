@@ -205,3 +205,64 @@
 .room-dnas dt {
   font-weight: 600;
 }
+
+/* The admin's form (plan 7.3). */
+
+.room-form {
+  display: grid;
+  gap: 10px;
+}
+
+.room-form p {
+  margin: 0;
+}
+
+.room-form .room-buttons {
+  align-items: center;
+}
+
+.room-label {
+  min-width: 4.5em;
+  color: var(--muted);
+}
+
+.room-form .room-sides {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.room-side-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.room-side .room-place {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.room-place-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.room-place-who {
+  padding-left: 14px;
+}
+
+.room-side > button {
+  margin-top: 6px;
+}
+
+.room-reason {
+  color: #ffd166;
+}
+
+.room-admin-commands {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}

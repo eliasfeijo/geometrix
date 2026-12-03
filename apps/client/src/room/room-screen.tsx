@@ -3,6 +3,7 @@
 // the last battle, who is in the room and the controls card.
 
 import { useState } from "preact/hooks";
+import { AdminForm } from "./admin-form.tsx";
 import { useRoom, useRoomView } from "./context.ts";
 import { ControlsCard } from "./controls-card.tsx";
 import { modeText, rttText, standingText } from "./format.ts";
@@ -20,25 +21,27 @@ const STATUS_TEXTS = {
 export function RoomScreen() {
   const room = useRoomView();
   if (room === null) return null;
-  const { view, info } = room;
+  const { view, info, admin } = room;
+  const card = (
+    <ControlsCard
+      params={view.params}
+      pauseCountdownMs={info.pauseCountdownMs}
+    />
+  );
   return (
     <div class="room">
       <RoomBar />
       <div class="room-body">
         <div class="room-main">
-          <PlaceList />
+          {admin ? <AdminForm /> : <PlaceList />}
           <PlayActions />
+          {admin && <PlayerList />}
           <ScoreTable />
           <LastBattle />
         </div>
         <aside class="room-side-column">
-          <PlayerList />
-          <section class="panel room-card-column">
-            <ControlsCard
-              params={view.params}
-              pauseCountdownMs={info.pauseCountdownMs}
-            />
-          </section>
+          {!admin && <PlayerList />}
+          <section class="panel room-card-column">{card}</section>
         </aside>
       </div>
     </div>
