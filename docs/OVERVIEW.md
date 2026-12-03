@@ -7,7 +7,7 @@ playtest, or a developer opening the repository for the first time. It explains 
 today, what is planned, how it works under the hood, and the vocabulary the other documents use. No prior knowledge is
 assumed.
 
-> **Status (late November 2026):** pre-alpha. Everything below marked *playable today* runs on a local machine. The
+> **Status (early December 2026):** pre-alpha. Everything below marked *playable today* runs on a local machine. The
 > live snapshot of the project is the [status dashboard](dashboard/current-status.md).
 
 ## In one paragraph
@@ -31,10 +31,10 @@ has never seen is black.*
 ### A world that does not wait for you
 
 A **match** is one persistent **world**: a map generated from a number (the **seed**), mirrored so both teams get
-equivalent conditions, with jungle, rocks that block sight, a river and a few fords to cross it. The design target is a
-match that lasts **days** (three, for now), where you check in a few times a day, like a garden that keeps growing
-while you are away. For the first playtest with friends the same game is being retuned to fit **about two real
-hours**.
+equivalent conditions, with jungle, rocks that block sight, a river and a few fords to cross it. The long-term design
+target is a match that lasts **days** (three, for now), where you check in a few times a day, like a garden that keeps
+growing while you are away. For the first playtest with friends the default world is a shorter one that lasts **about
+two real hours** (16 world hours at ×8); the three-day world stays as a separate set of numbers.
 
 The world runs on its own clock, which ticks once per world second. A **multiplier** (written **×N**) says how much
 faster than real time the clock runs: at ×6, a world hour goes by in ten real minutes; at ×2000, a whole three-day
@@ -47,9 +47,9 @@ Every unit is a **creep**: it has a name, hit points (HP), a bag, and it dies fo
 
 | Shape | Role | In the world | In battle |
 |---|---|---|---|
-| ■ Square | Heavy hauler, melee tank | Carries the most (30), walks the slowest, sees the least (3 cells) | Most HP (300); hits the cell in front of it and blocks the way |
-| ▲ Triangle | In between | Carries 20, medium speed, sees 4 cells | 200 HP; shoots at medium range |
-| ● Circle | Fast scout, fragile marksman | Carries the least (10), walks the fastest, sees the farthest (6 cells) | 120 HP; shoots projectiles from afar |
+| ■ Square | Heavy hauler, melee tank | Carries the most (30), walks the slowest, sees the least (3 cells) | Most HP (300); a slow, heavy blow on the cell in front of it, and a charge that catches whoever flees |
+| ▲ Triangle | In between; in battle, a duelist | Carries 20, medium speed, sees 4 cells | 200 HP; a quick blow on the cell in front of it; parries and strikes back |
+| ● Circle | Fast scout, fragile marksman | Carries the least (10), walks the fastest, sees the farthest (6 cells) | 120 HP; shoots projectiles from afar, or a fan of three |
 
 The numbers are provisional: they live in data files and change as playtests and simulations teach us something.
 The three shapes are designed to move about the same amount of wealth per hour (a big slow bag or a small fast one);
@@ -75,7 +75,8 @@ A loaded creep is slower and worth robbing. Teams build **roads** cell by cell t
 Since nobody watches a world 24 hours a day, every creep follows an ordered list of **rules**, each one a
 `condition → action`: the first rule whose condition is true decides what the creep does. It is the same idea as the
 *gambits* of Final Fantasy XII. Ready-made lists, called **presets**, cover the common jobs (matéria gatherer, cristal
-gatherer, road builder, scout, raider), and you can edit any rule.
+gatherer, road builder, scout, raider), and you can edit any rule. A creep can also **follow** an ally, walking with it
+and joining the fight when its leader attacks or is attacked.
 
 ![A creep selected: its HP, state, order and full load of cristal, the Dominar button, and its autopilot rules, from joining a nearby fight to delivering at the core](img/overview/inspector.png)
 
@@ -103,20 +104,24 @@ When a creep catches an enemy one, an **encounter** starts. The aggressor either
   alone for a while) or **refuses**, which opens a battle.
 
 Creeps on autopilot answer by their **stance** (rules like "pay if they ask for less than a quarter of my load, fight
-otherwise, run if my HP is low").
+otherwise, run if my HP is low"). A creep heading for another to attack or extort shows a **red sign** over it (a
+sword or a purse), and the target's team sees a red line to its creep, so the threat is seen coming.
 
 ### Battles: a small real-time arena
 
 A battle is a separate little game. The world cells around the encounter become a grid **arena** (rocks stay rocks).
-Creeps face one of four directions: the square strikes the cell in front of it, while triangles and circles fire
-projectiles that travel cell by cell and can be dodged. There is a short countdown at the start, and nobody wins by
-the clock: a fight ends when one side is left, or when 15 seconds pass with no damage and everyone flees. To escape,
-you stand on the arena's border for a moment without being hit, maybe after dropping your bag to run faster.
+Creeps face one of four directions: the square and the triangle strike the cell in front of them, after a short
+**wind-up** that shows where the blow will land, while the circle fires projectiles that travel cell by cell and can be
+dodged. There is a short countdown at the start, and nobody wins by the clock: a fight ends when one side is left, or
+when 15 seconds pass with no damage and everyone flees. To escape, you stand on the arena's border for a moment
+without being hit, maybe after dropping your bag to run faster. A human in a battle can **pause** it (P), after a
+3-second countdown, and any human resumes it.
 
-![A battle in the world, played live: a Blue square controlled by the player, wanderers shooting at a Blue ally, the list of participants and the events](img/overview/battle-live.png)
+![A battle in the world, played live: a Blue triangle controlled by the player, two Blue circles shooting at two wanderers, the participants, the triangle's kit and the events](img/overview/battle-live.png)
 
-*A battle opened from the world and played live. The player controls Abo (the Blue square on the right, "você"),
-three wanderers gang up on Jabu, and the right column lists who is in the arena and every hit.*
+*A battle opened from the world and played live. The player controls Udo (the Blue triangle, "você"); two Blue circles
+trade shots with two wanderers, who answer with fans of three. The right column lists who is in the arena, Udo's kit
+(guard and dodge ready) and every hit and move.*
 
 Other creeps can **join** a battle in progress, as reinforcements or opportunists, and a battle can have up to four
 sides. When no human is playing, the same simulation runs on its own, driven by the battle AI (the **gambits**,
@@ -129,11 +134,75 @@ the ground as **spoils** anyone can pick up).
 *The end of a 67-second battle that kept growing: two Blue squares and a triangle against five wanderers. The table
 shows each participant's fate; the chronicle on the right tells the same story in sentences.*
 
+### Every shape has its own moves: the kits
+
+Each shape has a **kit**: its own moves, all on one key, **Space**. A tap is the basic attack; holding Space fills a
+bar that powers the shape's move. Every shape also **dodges**: tap a direction twice to dash two cells, untouchable
+while it dashes. Any hit from behind is a **backstab** and deals double damage, whoever strikes it. The battle AI uses
+the same moves, so a battle with no human plays the same game, and the world's battle screen draws them the same way
+for everyone. The numbers are provisional.
+
+The clips below are real battles from the [battle lab](#the-battle-lab), the AI against itself, cropped around the
+fighters.
+
+**■ The square: the charged strike and the straight charge.** Its basic blow is slow and heavy: a wind-up of almost
+half a second shows the cells it is about to hit. Holding Space standing still fills its bar, and releasing gives a
+**charged strike**, up to twice the damage, with a short stun; with at least half the bar it breaks a raised guard.
+Holding Space while walking is the **straight charge**: the course locks, the run speeds up from 3 to 6 cells per
+second (faster than the circle), and running into an enemy strikes with the bar built on the way. Bumping into rock,
+an ally or the arena's edge ends it with no blow.
+
+![The square dashes, then charges a circle across the open arena, with speed lines behind it, until it hits the circle from behind](img/overview/kit-square-charge.gif)
+
+*The square dashes, then charges a circle that keeps its distance. The run speeds up until it catches the circle
+from behind: a full-bar strike doubled by the backstab, 120 damage, and the circle falls.*
+
+**▲ The triangle: an arcane duelist.** A demanding shape that turns precise defense into offense. Its basic blow is
+quick, with a quarter-second wind-up. A quick press of Space just before a frontal attack lands **parries** it (one
+try per attack, and a tighter timing is a *perfect* parry, with its own cue); a second press right after is the
+**riposte**, a counterattack that lands at once for two and a half times the damage. A parried shot is caught and
+**sent back** the way it came. After the triangle deals damage, a double tap toward its target is the **shadow step**:
+it appears behind the target, which is rooted for an instant, and a press right away is a blow with no wind-up,
+doubled by the backstab. Holding Space raises the **guard**: the triangle stands still and blocks what comes at its
+face, shots and blows alike (all but a strong charged strike), until its bar fills.
+
+![The triangle parries a square's blows three times, answering each with a riposte, then steps behind the square and strikes its back](img/overview/kit-triangle-combo.gif)
+
+*The whole combo against a square, at half speed: the triangle parries three blows in a row ("APAROU"), answering
+each with a riposte ("RIPOSTA", −50); after the third it steps behind the square and strikes its back ("COSTAS", −40),
+then parries again.*
+
+![The triangle parries a circle's shot, catches it and sends it back; the circle dodges; the next shot is a perfect parry](img/overview/kit-triangle-return.gif)
+
+*Against a circle, at half speed: the triangle parries a shot, catches it and sends it back; the circle dodges it. The
+next shot meets a perfect parry ("PERFEITO") and goes back too.*
+
+![The circle fires a fan of three shots; the triangle raises its guard and blocks the one that comes at its face](img/overview/kit-triangle-guard.gif)
+
+*The circle fires a fan; the triangle raises its guard (the bar in front of it), blocks the shot that comes at its
+face, lowers it and dodges.*
+
+**● The circle: the fan.** It keeps walking while its bar fills; releasing fires a **fan** of three shots in parallel
+lanes, whose reach grows with the bar, from 3 to 8 cells. The fan cools down for 6 seconds, and meanwhile a hold is
+just the basic shot.
+
+![The circle fills its bar, then fires three parallel shots at a square](img/overview/kit-circle-fan.gif)
+
+*The circle fills its bar while it keeps its distance, then fires the fan at the square.*
+
+**Everyone: the dodge.** A dash of two cells, untouchable (drawn faded) while it lasts, then 3 seconds to cool down,
+longer with a full bag. The AI dashes out of a shot or a wind-up, away from a square next to it, and toward a target
+to close the distance.
+
+![A triangle dashes two cells away from a square next to it, drawn faded while it dashes; then the square dashes too](img/overview/kit-dodge.gif)
+
+*At half speed: the triangle dashes out of the square's reach, and the square dashes too.*
+
 ### The wanderers
 
 Not everything in the jungle belongs to a team. The **wanderers** are hostile neutral creeps (sand-colored circles)
 that roam along the river, go after **loaded** creeps, join any nearby fight, and carry what they steal until someone
-kills them. They never enter a team's core zone: home is safe from them.
+kills them. In battle they fight with the circle's moves. They never enter a team's core zone: home is safe from them.
 
 ### The chronicle and the replay
 
@@ -149,9 +218,11 @@ red box) near the Blue base, wanderers by the fords. The timeline at the top jum
 ### How a match ends
 
 The long-term goal is that **destroying the enemy core wins**. Until buildings can be attacked (the siege, planned
-after the first playtest), a match ends at its clock. The next step, already designed and approved, is a **minimal
-end**: a team with no creeps and no way to make more is eliminated, a human can concede, the bot concedes when it has
-no chance, the clock gives a draw, and an end screen sums up the match.
+after the first playtest), a match has a **minimal end**: a team with no creep alive, nothing in production and not
+enough stock for a new creep is **eliminated**; a team may **concede** after the first quarter of an hour (with two or
+more humans, by a short vote); the bot concedes when it has no chance; and when the clock runs out, the teams still in
+the match **draw**. An **end screen** then sums up the match (the result and how it came, each team's creeps born and
+lost, battles, deliveries, and the match's best moments), and the replay marks those moments on its timeline.
 
 ```mermaid
 flowchart LR
@@ -167,13 +238,15 @@ flowchart LR
 ## The battle lab
 
 Combat is designed in a separate page, the **battle lab**, before it reaches the world. There you set up a battle by
-hand (arena, sides, shapes, AI difficulty), watch the AI fight or take over any creep, and add fake network delay to
-feel how the game plays over the internet. It is where new combat ideas are tested and tuned.
+hand (arena, sides, shapes, AI difficulty), switch each kit move on or off, watch the AI fight or take over any creep,
+and add fake network delay to feel how the game plays over the internet. It is where new combat ideas are tested and
+tuned: every kit move above was played there at a checkpoint before it reached the world.
 
-![The battle lab: an arena with rock walls, five creeps from three sides fighting, the participants' HP on the right and the events list](img/overview/lab.png)
+![The battle lab: an arena with rock walls, five creeps from three sides fighting, a triangle's riposte, the participants' HP on the right and the events list](img/overview/lab.png)
 
 *The lab with three sides (A in blue, B in orange, C in yellow-green) fighting among rock walls, all played by the
-AI. The controls at the top restart, pause or speed up the battle, and the panels below set up the next one.*
+AI: Eco, C's triangle, has just parried Brasa perfectly and answers with a riposte. The controls at the top restart,
+pause or speed up the battle, and the panels below set up the next one.*
 
 ## What exists today, and what comes next
 
@@ -193,26 +266,14 @@ Each milestone is cut into **slices** (pieces of work with a letter). Inside M2:
 | **A · The encounter** | Names, HP, death; attack, extort, pay, refuse; spoils; the chronicle | ✅ Done |
 | **B · The battle lab** | The real-time combat and its AI, on a page of its own | ✅ Done |
 | **D · The junction** | Joining the two: an encounter opens a real battle, humans play it from the world, the result comes back; the wanderers | ✅ Done |
-| **R · Rebalance and pace** | A two-hour match, wanderers early, smarter bots with three difficulties, "follow" an ally, help allies in a fight, a red sign over a creep with hostile intent, a pause in battle | 🟡 In progress |
-| **E-min · The minimal end** | Elimination, conceding, a draw at the clock, the end screen, markers in the replay | Designed, next |
-| **K · The DNA kits** | A special move per shape (below) | Designed, next |
-| **G · Groups and formations** | Squads that follow the creep you play, in formation (below) | Designed |
-| **P · The friends' playtest** | Friends joining over the internet, several humans per team and per battle | After R, E-min, K and G |
+| **E-min · The minimal end** | Elimination, conceding, a draw at the clock, the end screen, markers in the replay | ✅ Done |
+| **K · The DNA kits** | A move per shape on Space, and the dodge ([above](#every-shape-has-its-own-moves-the-kits)) | ✅ Done |
+| **K+ · The arcane duelist** | The triangle redone as a melee duelist (wind-up, parry, riposte, shadow step), the backstab for everyone, the square's straight charge | ✅ Done |
+| **R · Rebalance and pace** | A two-hour match, wanderers early, smarter bots with three difficulties, "follow" an ally, help allies in a fight, a red sign over a creep with hostile intent, a pause in battle; the AI's attacking dodge | 🟡 Built; the final balance pass is left |
+| **G · Groups and formations** | Squads that follow the creep you play, in formation (below) | Designed, next |
+| **P · The friends' playtest** | Friends joining over the internet, several humans per team and per battle | After R and G |
 | **E · Siege and repair** | Attacking the core and the roads; paid repair; victory by destroying the core | After P |
 | **T · More teams** | Worlds of up to four teams | After P, competing with E |
-
-### Planned: a special move per shape (slice K)
-
-Today every creep only has a basic attack. Slice K gives each shape its own skill on one key, **Space**: a tap
-attacks, and holding Space fills a bar that powers the shape's move. Every shape also gets a **dodge** (tap a
-direction twice).
-
-![Mock-up of the four kit moves in the arena: the square charging into a circle, the triangle's shield blocking a shot, the circle's three-lane fan, and a dodge passing through a projectile](img/overview/mockup-kits.svg)
-
-*Mock-up, not in the game yet. From left to right: ■ the square holds Space to charge, running faster and hitting
-harder, with a short stun; ▲ the triangle guards, blocking shots that come at its face and sheltering allies behind
-it; ● the circle fires a fan of three shots whose reach grows with the bar; and any shape dodges two cells,
-untouchable while it dashes.*
 
 ### Planned: squads and formations (slice G)
 
@@ -224,8 +285,8 @@ member, and simple orders (follow, hold, attack a target, fall back) work in the
 ![Mock-up of a squad on the map: Ana's glowing triangle leads six creeps in formation, all marked with her star symbol; an Orange bot squad with a red sword sign chases a loaded Blue creep; a numbered squad panel on the right](img/overview/mockup-squads.svg)
 
 *Mock-up, not in the game yet. Ana's squad (★) moves right in the default formation; a bot's squad (⬢) shows its
-symbol but no glow, since no human plays it. Its leader carries the red sword of a hostile intent (coming in slice
-R), with a red line to the Blue creep it is chasing.*
+symbol but no glow, since no human plays it. Its leader carries the red sword of a hostile intent (already in the
+game since slice R), with a red line to the Blue creep it is chasing.*
 
 ### Later: the siege (slice E)
 
@@ -303,7 +364,7 @@ flowchart LR
 | `apps/cli` | `geo`: headless worlds, battle sweeps, determinism and network checks |
 | `params/` | Every balancing number (costs, speeds, HP), as data |
 | `docs/` | Design, decisions, specs, playtests and status |
-| `scripts/capture/` | The tool that took the screenshots on this page |
+| `scripts/capture/` | The tools that took the screenshots and the clips on this page |
 
 ## How the project is run
 
@@ -328,7 +389,7 @@ report. Work moves through explicit gates, and nothing becomes a rule of the gam
 | Term | In plain words |
 |---|---|
 | **M0, M1, M1.5, M2** | Milestones: the big steps of the [roadmap](ROADMAP.md). M2, "the ambush", is the current one |
-| **Slice** (A, B, D, R, E-min, K, G, P, E, T) | A piece of a milestone, named by a letter (see the table above) |
+| **Slice** (A, B, D, R, E-min, K, K+, G, P, E, T) | A piece of a milestone, named by a letter (see the table above) |
 | **Phase** (F1, F2…) | A step inside a slice, one git branch each. "R F3" is phase 3 of slice R |
 | **Spec / plan / tasks** | The three documents of a slice: what, how, and the steps |
 | **GDD** | Game design document: the rules of the game, one file per system |
@@ -364,7 +425,8 @@ report. Work moves through explicit gates, and nothing becomes a rule of the gam
 | **Wanderers** | Hostile neutral creeps that hunt loaded creeps |
 | **Chronicle** | The story of the match, told in sentences |
 | **Battle lab** | The page where combat is tried on its own (`npm run lab`) |
-| **Kit** | A shape's special moves in battle (slice K, planned) |
+| **Kit** | A shape's moves in battle, on the Space key, plus the dodge |
+| **Wind-up, parry, riposte, shadow step, backstab** | Kit words: the warning before a blow; the triangle's block on a quick press, its counterattack, its jump behind the target; a hit from behind, for double damage |
 | **Sweep, matrix** | Many simulated worlds or battles over many seeds, to measure balance |
 | **Soak test** | A long run that crashes and restarts the server to prove nothing is lost |
 | **Playtest** | A session where humans play and report what was fun or confusing |
@@ -381,6 +443,7 @@ npm run dev:multi -- --clients 1 --bot   # a world against the bot, one browser 
 npm run lab                              # the battle lab
 npm run geo -- sim --seed 42 --days 3    # a whole bot-vs-bot world, report in runs/
 npm run capture                          # retake the screenshots of this page, into runs/
+npm run capture:kits                     # retake the kit clips (needs ffmpeg), into runs/
 ```
 
 The game's interface is in Portuguese for now ("Núcleo" is the core, "Dominar" is dominate, "Crônica" is the

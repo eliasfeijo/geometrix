@@ -27,7 +27,8 @@
     "client": "npm run dev -w @geometrix/client",
     "lab": "npm run dev -w @geometrix/client -- --open /lab.html",
     "build": "npm run build -w @geometrix/client",
-    "capture": "node scripts/capture/capture.ts"
+    "capture": "node scripts/capture/capture.ts",
+    "capture:kits": "node scripts/capture/kits.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
