@@ -10,6 +10,7 @@ import {
 } from "./connection.ts";
 import { RoomContext, type Room } from "./context.ts";
 import { Notices } from "./notices.tsx";
+import { RoomScreen } from "./room-screen.tsx";
 import { RoomControl, RoomStore } from "./store.ts";
 import "./room.css";
 
@@ -63,5 +64,5 @@ function RoomBody({ room }: { room: Room }) {
   if (view === null) {
     return <p class="room-loading muted">Conectando à sala…</p>;
   }
-  return <p class="room-loading muted">Na sala.</p>;
+  return <RoomScreen />;
 }
