@@ -53,7 +53,7 @@ A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
 
 ## 3. Scope decisions this spec assumes
 
-D1–D10, D29–D30, D35 and D44–D51 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
+D1–D10, D29–D30, D35 and D44–D52 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
 after V F3, 2026-12-03). The others were the
 **agent's proposals**, **accepted by the owner with the spec** (2026-12-03); those marked **(gameplay)** complete the
 GDD and are in GDD 06. The numbers are in §6 and are guesses.
@@ -111,6 +111,7 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D49 | The result table **(owner, 2026-12-03, V2)** | At a battle's end and in the replay: who survived longest first, then by kills, damage dealt and id; a column with when each fell; hovering HP, damage dealt, damage taken or kills shows who did it | The table did not tell the battle's story |
 | D50 | Leaving the result **(owner, 2026-12-03, V2; gameplay)** | The result time (§6) goes from 8 s to 45 s (15 s was tried first, in the same checkpoint), and "Voltar à sala" takes only who clicks it out of the result. The admin may start the next battle while a result still shows: who still looks at it is taken to the new one | The table's cards need more than 8 s, or 15 |
 | D51 | The arena's place **(owner, 2026-12-03, V2)** | The room's battle and training center the arena in the room left for it | It hung from the top left corner |
+| D52 | Names and numbers **(owner, 2026-12-03, V2)** | A session card shows each participant's shape, the players' too. The room score's number headers align right, over their numbers | Players' shapes did not show on the cards; the score read as misaligned |
 
 ## 4. Scope
 

@@ -630,9 +630,9 @@ The large card (D41), over the room on a browser's first visit and over the aren
 |  |   ■      ▲        ●  ■       |   |      ▲  ■                    |   |  ●     ■   ▲                 |          |
 |  +------------------------------+   +------------------------------+   +------------------------------+          |
 |  #7 · 3 × 3 · 1:42 · venceu A       #4 · 1 × 1 · 0:58 · venceu B       #11 · 1×1×1 · 2:10 · venceu C             |
-|  A  Elias · Lia · ● bot             A  Rui                             A  Bia   B  Davi   C  Elias               |
+|  A  ■ Elias · ▲ Lia · ● bot         A  ■ Rui                           A  ▲ Bia  B  ● Davi  C  ■ Elias           |
 |  B  Davi · Rui · ■ bot              B  Lia                                                                       |
-|  [triple kill · Elias]              [combo do duelista · Lia]          [último de pé · Elias]                    |
+|  [triple kill · ■ Elias]            [combo do duelista · ▲ Lia]        [último de pé · ■ Elias]                  |
 |                                                                                                                  |
 | As outras (a mais nova primeiro)                                                                                 |
 |  #12 · 5 × 5 · 2:31 · empate        #10 · 3 × 3 · 1:12 · venceu B      #9 · 3 × 3 · 1:50 · venceu A              |
