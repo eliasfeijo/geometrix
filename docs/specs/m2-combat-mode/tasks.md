@@ -12,7 +12,7 @@
 
 ## F1 — Arenas and params
 
-- [ ] `params/room.json` and `room/params.ts`: the schema (integers, unknown keys refused), `GEO_ROOM_PARAMS`,
+- [x] `params/room.json` and `room/params.ts`: the schema (integers, unknown keys refused), `GEO_ROOM_PARAMS`,
       `roomBattleParams` (the partial override over the server's battle params, validated whole) (P6)
 - [ ] The six closed arenas in `params/arenas/room/` (spec §6 sizes, zones a quarter in, a few rocks); each parses and
       spawns its format in a battle test (P5)

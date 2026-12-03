@@ -9,6 +9,8 @@ export type ServerConfig = {
   paramsFile: string;
   /** Battle params for new worlds (junction F4). */
   battleParamsFile: string;
+  /** The rooms' params (M2 combat mode, P6). */
+  roomParamsFile: string;
   /** Built client served over HTTP (apps/client/dist); skipped if missing. */
   staticDir: string;
   /** World ticks between snapshots (plan: 300, 5 world minutes). */
@@ -41,6 +43,7 @@ export const DEFAULT_CONFIG: ServerConfig = {
   dbFile: "data/geometrix.db",
   paramsFile: "params/default.json",
   battleParamsFile: "params/battle.json",
+  roomParamsFile: "params/room.json",
   staticDir: "apps/client/dist",
   snapshotEveryTicks: 300,
   metricsEveryTicks: 60,
@@ -70,6 +73,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     dbFile: env.GEO_DB ?? DEFAULT_CONFIG.dbFile,
     paramsFile: env.GEO_PARAMS ?? DEFAULT_CONFIG.paramsFile,
     battleParamsFile: env.GEO_BATTLE_PARAMS ?? DEFAULT_CONFIG.battleParamsFile,
+    roomParamsFile: env.GEO_ROOM_PARAMS ?? DEFAULT_CONFIG.roomParamsFile,
     staticDir: env.GEO_STATIC ?? DEFAULT_CONFIG.staticDir,
     snapshotEveryTicks: DEFAULT_CONFIG.snapshotEveryTicks,
     metricsEveryTicks: DEFAULT_CONFIG.metricsEveryTicks,
