@@ -386,8 +386,8 @@
   - **bots have names** (owner, 2026-12-03, V2), the world's creep names, one per place of a room, shown as players'
     names are, saying "bot" in the lists; a faint light behind the shape tells the humans;
   - **the standouts have points** (owner, 2026-12-03, V2; the values provisional,
-    [spec §6](../specs/m2-combat-mode/spec.md)): the session orders by them, ranks its three players with the most points
-    (all their badges summed) on a podium and shows each earner in their side's color; one against many reads "sozinho: N kills", asks a side that started with at
+    [spec §6](../specs/m2-combat-mode/spec.md)): the session orders by them, ranks on a podium the three with the most
+    points, players and bots (all their badges summed), and shows each earner in their side's color; one against many reads "sozinho: N kills", asks a side that started with at
     least 2 and explains itself under the pointer.
 
 ## Proposal

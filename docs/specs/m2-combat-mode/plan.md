@@ -659,8 +659,8 @@ back in the room after it. Anyone else stays on this screen or on the player (7.
 
 As built after V2, a card lists its sides in columns, two to a row, a participant to a line (the wireframe's one
 line per side did not read with fifteen to twenty names). Each badge is a line (name, earner in their side's color,
-points), and above the cards "Ranking de destaques da sessão" puts on a podium the three players with the most
-points in the session (D56).
+points), and above the cards "Ranking de destaques da sessão" puts on a podium the three, players or bots, with
+the most points in the session (D56).
 
 ### 7.7 The replay player (S-3, S-4)
 
