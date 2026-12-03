@@ -1,0 +1,226 @@
+# M2 spec — The combat mode
+
+**Status:** Draft · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice V
+**Related GDD:** [06](../../gdd/06-battles.md) (the combat mode, the grid, the kits, the arcane duelist),
+[02](../../gdd/02-creeps-and-domination.md) (the DNAs and their kits), [07](../../gdd/07-autopilot.md) (battle
+gambits) · **ADR:** [0011](../../adr/0011-combat-rooms.md) (combat rooms, `Proposed`, §9);
+[0008](../../adr/0008-battle-package.md) (the battle package), [0005](../../adr/0005-mvp-deploy-vps-websocket.md)
+(deploy through a tunnel), [0009](../../adr/0009-prediction-in-the-lab.md) (prediction, `Proposed`, unchanged here)
+
+## 1. Hypothesis
+
+> Does the battle change the course of the world without dominating the game? (ROADMAP, M2)
+
+M2's question assumes the world. The owner's design round of 2026-12-03 set it aside for the friends' playtest: the
+RTS world has no well-defined gameplay yet and may not go on, while the battle (the grid, the kits, the arcane
+duelist) is the most fun part of the game and has only been played by the owner against bots. This slice builds a
+mode of the game with **no world and no economy**, a room of battles, so that P can ask:
+
+1. **Is the battle fun between humans?** Friends who play a battle want to play another, and the kits and the
+   duelist's loop (parry, riposte, shadow step, backstab) happen between humans, not only against the AI.
+2. **Can a newcomer learn it in minutes?** With a controls card and a training 1 × 1, a friend who has never seen the
+   game plays a real battle within about 10 minutes.
+3. **Does the real network hold the battle?** Each player's RTT through a free tunnel, measured in every battle,
+   against how they played and what they said; it decides client prediction (ADR-0009, C10).
+4. **Can the owner run a session alone?** Building each battle, seating the friends, keeping the score and collecting
+   the records, without touching the server or a terminal.
+
+This slice answers questions 1–4 only on the owner's machine (checkpoint V1); P answers them with friends.
+
+## 2. What the owner already decided
+
+A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
+
+| Topic | Decision |
+|---|---|
+| The mode | A room joined by a link, administered by one player (at first the owner), running battles one after another, with **no RTS world and no economy** |
+| P | The friends' playtest tests **only** the combat mode; G pauses until P's checkpoint decides whether the RTS world goes on |
+| Building a battle | Free, as in the lab (2 to 4 sides, 1 to 5 places each, each a human or a bot), with **shortcuts** for the usual formats |
+| DNA | Each player picks the DNA of their place; the admin may lock a place's DNA |
+| A match | **Loose battles** with a **score in the room**: wins and kills per player; the admin reconfigures freely between battles |
+| No escape, no load | No exit ring, nobody carries a purse; the battle ends when one side is left, or with no winner by the inactivity clock |
+| Arenas | **Presets per scenario**, sized for a format (the owner's example: 1×1, 3×3, 5×5, 1×1×1, 3×3×3, 5×5×5; a direction, not a list) |
+| Bots | In any place, ally or enemy, each with its own difficulty |
+| Combat rules | Everything that makes sense is the admin's to set, above all the kits' experiments; the world's and the economy's rules do not apply |
+| Spectators | Whoever enters while a battle runs watches it and stays a spectator until taking a place; anyone switches between "play in the next battle" and "watch" |
+| Victory | Only the last side standing; other sub-modes are parked |
+| Newcomers | A controls card in the room and on the battle screen, and a "train" button: a 1×1 against an easy bot for that player alone |
+| What P collects | Each battle recorded automatically (who, DNA, result, the duelist's moves, each player's RTT), exportable, and a short questionnaire at the end of the session |
+| Readability | Nothing new before P; the questionnaire asks what was confusing |
+
+## 3. Scope decisions this spec assumes
+
+D1–D10 are the owner's (the round of 2026-12-03, §2). D11–D28 are the **agent's proposals**, to be accepted with the
+spec; those marked **(gameplay)** complete the GDD and go into GDD 06 on acceptance. The numbers are in §6 and are
+guesses.
+
+| # | Decision | Default | Why |
+|---|---|---|---|
+| D1 | The mode and P **(owner)** | A room of battles with no world; P plays only it | §2 |
+| D2 | Building **(owner)** | The lab's freedom plus format shortcuts | §2 |
+| D3 | DNA **(owner)** | The player picks; the admin may lock | §2 |
+| D4 | Loose battles and a score **(owner)** | §2; how the score counts is D19 | §2 |
+| D5 | No escape, no load **(owner)** | §2; how is D18 | §2 |
+| D6 | Arena presets **(owner, direction)** | §2; the agent's first set is D17 | §2 |
+| D7 | Bots anywhere **(owner)** | Per place: DNA, difficulty and (agent) gambits preset | §2 |
+| D8 | Combat rules configurable **(owner)** | §2; what the panel shows is D20 | §2 |
+| D9 | Spectators **(owner)** | §2; details in D21 | §2 |
+| D10 | Newcomers, records, readability **(owner)** | Card and training (D24, D25), records and questionnaire (D26–D28); no visual round before P | §2 |
+| D11 | Where it runs **(agent; ADR-0011)** | In the **same server and client** as the world: the server hosts rooms next to worlds, and each room steps its battle in real time with the **battle package directly**, not through the junction (which needs a world). Rooms live **in memory**: a server restart closes them; the records already written stay (D26). The world's lobby and games are untouched | Most of it exists: the battle package, the lab's host and setup form, the battle screen's drawing. A room has nothing worth persisting but its records |
+| D12 | The room and its link **(agent)** | Anyone who opens the site may **create a room** and becomes its **admin**. The room has an unguessable code; its link opens it directly. One enters with a guest name (no accounts, as in M1); a token kept in the browser brings the same player, place and role back after a reconnection | The tunnel's URL is shared only with friends; a code that cannot be guessed keeps strangers out without accounts |
+| D13 | The admin's role **(agent)** | The admin builds and starts battles, seats and frees players, locks DNAs, changes the rules, clears the score, stops a running battle (no result, nothing counts), and may **pass the role** to another player. If the admin is disconnected for longer than the handover time (§6), the role passes to the player connected the longest. The admin may also take a place and play | The owner runs the session; a dropped connection must not freeze the room |
+| D14 | Places **(agent)** | The admin's form sets each place to **human** or **bot**. A player in "play" mode takes a free human place (or the admin seats them); one in "watch" mode is a spectator. A battle **starts only with every human place taken**; the admin can turn an empty one into a bot. Everyone keeps their place from one battle to the next until they leave it, switch to "watch", or the admin changes the form | The usual session: the same friends, battle after battle, the admin changing only the format |
+| D15 | DNA choice **(agent)** | Each human place shows a DNA picker for its player while the room waits; a locked place shows its DNA only. Starting takes every place's current DNA | D3 |
+| D16 | The battle **(agent)** | The world's battle rule with the room's params (D20): the 3 s countdown, the kits, the inactivity clock. Each human controls only the creep of their place (WASD and Space, as in the world); bots play by their gambits; there are no squads and no Z commands (G is paused). The **humans' pause** works as in the world (P by a player who controls a participant, 3 s countdowns) | The battle the friends play is the one the owner validated, nothing added |
+| D17 | The first arena presets **(agent; gameplay)** | Six **closed** arenas, one per format of the owner's example, each sized for its number of creeps, with a few rocks for cover and the spawn zones as in the lab (away from the edge, facing the center): duel 1×1, 3×3, 5×5 (two sides) and 1×1×1, 3×3×3, 5×5×5 (three sides). A **4-side** battle uses the largest three-side arena with a fourth zone. The lab's three arenas come too, closed. A format shortcut picks its arena; the admin may pick another one that fits the sides. Sizes in §6 | The owner's example, made concrete so V1 can judge it; a closed arena needs no code (D18) |
+| D18 | No escape, no load **(agent; gameplay)** | The room's arenas have **rock** on the outer ring, so the exit rule never triggers and the battle package does not change; every participant enters with an **empty purse**, and dropping or picking up does nothing. When one side is left it wins. An end **by inactivity** is a **draw**: nobody wins, the kills count | D5 with no change to the combat rule; the inactivity clock already ends a stalled battle |
+| D19 | The score **(agent; gameplay)** | Per player, across the room's battles: **battles**, **wins** (every human of the winning side, alive or dead), **kills** (a death whose last blow came from the participant that player controlled) and **deaths**. A draw gives no win. A bot's kills and deaths are not anyone's. The score belongs to the player, not the place, so changing DNA or side keeps it. The admin may clear it | Wins and kills, as the owner asked; counting a dead teammate's win keeps team fights from being a race to survive |
+| D20 | The rules panel **(agent)** | The room starts from the world's battle params (`params/battle.json`, AD3's values). The admin's panel shows the lab's **kit switches** and **wind-ups**, the **countdown**, the **inactivity timeout** and the bots' **reaction** per difficulty; and **imports or exports a params file** for any other combat number (the same validation as the server's `GEO_BATTLE_PARAMS`). The escape and the load rules are not shown. Each battle's record carries the params it ran with | "Everything that makes sense" without rebuilding the whole file as a form: the lab's switches cover the experiments, the file covers the rest |
+| D21 | Spectators **(agent)** | A spectator sees the room and, while a battle runs, the battle live, as a watcher of the world does: the whole arena, every creep, the events. A player whose creep died watches the rest of the battle. Switching to "watch" during a battle frees the place for the **next** battle; the creep they play stays theirs until the battle ends | §2; never leaving a creep without its human mid-fight by a click in the room |
+| D22 | Disconnection **(agent; gameplay)** | A participant whose player disconnects plays by its DNA's gambits preset until the player comes back, who takes it over again (as in the world, junction D13). A disconnected player's place stays theirs for the next battle; the admin may free it | The world's rule; a friend's flaky connection should not end the fight |
+| D23 | Ending a battle **(agent)** | When the battle ends, its result table (the battle screen's) shows for a few seconds (§6), then everyone is back in the room with the score updated. A battle stopped by the admin counts nothing and writes no record | The loop the owner chose: battle, room, battle |
+| D24 | Training **(agent; gameplay)** | "Train" opens a **private** 1×1 for that player, on the server (the same network as a real battle), in the duel arena, against an **easy** bot whose DNA the player picks, with their own DNA picked too. It can be restarted and left at any time; it is not scored and writes no record. Training is not available while a battle runs with the player in it; when the admin starts one with the player seated, their training ends | §2. On the server, so a newcomer learns with the latency they will play with |
+| D25 | The controls card **(agent)** | A short card, in Portuguese like the rest of the UI: the keys (WASD, Space tap and hold, the double tap, P) and, per DNA, its kit in two or three lines. Always visible in the room; on the battle screen, shown during the countdown and on a key | §2; the arcane duelist's moves are not discoverable alone |
+| D26 | Records **(agent)** | Each scored battle writes one record on the server: the room, the time, the setup and params, who played each place, the result and the score change, its duration, and **per participant**: hits, damage dealt and taken, kills, deaths, dodges, strikes, charges, guards, fans, parries, perfect parries, ripostes, shadow steps and backstabs; and **per player** the RTT during the battle (median and 95th percentile). The record keeps the **battle's log**, which `geo battle verify --log` replays. Records go to a folder per room under the server's records directory (§6); the admin downloads the room's records as one file | §2; the log lets any surprising battle be replayed and checked later |
+| D27 | Latency **(agent)** | The server measures each connection's RTT with a ping (§6) and shows it next to each name in the room; the battle screen shows one's own. No client prediction (ADR-0009 stays `Proposed`; P's numbers decide) | Question 3; the lab measured simulated delay, P measures the real one |
+| D28 | The questionnaire **(agent)** | An "end of session" form each player can open in the room: its questions come from a text file on the server (P writes them, not this slice), and the answers are saved with the room's records, by player name | §2; the owner gets the answers next to the battles they talk about |
+
+## 4. Scope
+
+### In
+- The server: rooms next to worlds (create, join by code, reconnect, the admin and its handover, places, start and
+  stop a battle, the score, spectators, training), each battle stepped in real time with the battle package; the RTT
+  ping; the records on disk and their download; the questionnaire's answers.
+- The protocol: the room's messages (its state, the admin's commands, a player's choices) and the battle's opening,
+  frames and inputs for a room's battle, sharing the world battle's frame format where it fits.
+- The client: an entry to the combat mode next to the worlds' lobby; the room screen (the code and link, players and
+  spectators with their RTT, the places and DNA pickers, the admin's form with the shortcuts, the arena and the rules
+  panel, the score, "play" and "watch", "train", the controls card, the questionnaire); the battle screen for a room's
+  battle, drawing what the world's battle screen draws.
+- The arenas of D17 in `params/arenas/` (closed), and a closed version of the lab's three.
+- The harness of §7: a headless room test, the records checked against the events, and a command that opens a room
+  with a few tabs for the owner (as `dev:multi` does for a world).
+- GDD 06 updated with the gameplay proposals accepted (D17–D19, D22, D24).
+
+### Out
+- The world, the economy, the escape and the load (D5); squads and Z commands (G, paused); joining a battle already
+  running (the owner chose spectating until the next one).
+- Other victory sub-modes (parked in GDD 06); the visual and sound round (after P).
+- Client prediction (ADR-0009); accounts, persistence of rooms across a restart, matchmaking, more than one admin.
+- The gambits editor in the room (it stays in the lab; bots pick a preset).
+- The tunnel, its how-to and the session script with the questionnaire's questions: they are P's.
+
+## 5. Behavior
+
+Requirements in EARS form. **V-** for the room, **B-** for its battles, **T-** for training, **K-** for the records,
+**U-** for the client.
+
+### The room (server)
+- **V-1** When a player creates a room, the server shall make a room with a new unguessable code and that player as
+  its admin.
+- **V-2** When someone opens a room's link and gives a name, the server shall add them to the room as a spectator,
+  with a token that brings them back as the same player.
+- **V-3** When a known player reconnects with their token, the server shall restore their role, mode and place.
+- **V-4** While the admin is disconnected for longer than the handover time, the server shall make the player
+  connected the longest the admin.
+- **V-5** When a player switches to "play", the server shall seat them in a free human place of the next battle, or
+  keep them waiting for one; when a player switches to "watch", the server shall free their place for the next
+  battle.
+- **V-6** When the admin changes the form (sides, places human or bot, a bot's DNA, preset or difficulty, locked
+  DNAs, the arena, the rules), the server shall keep the seated players whose places still exist.
+- **V-7** The server shall refuse a start while a human place is empty, while a battle runs, or with an arena that
+  does not fit the sides.
+- **V-8** When the room has had nobody connected for the empty-room time, the server shall close it.
+
+### Its battles (server)
+- **B-1** When the admin starts a battle, the server shall create it from the room's form, params and each place's
+  DNA, every participant with full HP and an empty purse, and step it in real time.
+- **B-2** While a battle runs, the server shall apply each human's inputs to the participant of their place only, and
+  send the battle's frames to everyone in the room.
+- **B-3** When a player of a running battle disconnects, its participant shall play by its DNA's preset gambits until
+  the player is back, who takes it again.
+- **B-4** When the battle ends, the server shall update the score (D19), write the record (K-1) and, after the result
+  time, bring everyone back to the room.
+- **B-5** When the admin stops a battle, the server shall end it with no result, no score and no record.
+- **B-6** The humans' pause shall work as in the world's battles.
+
+### Training (server)
+- **T-1** When a player not seated in a running battle asks to train, the server shall open a private 1×1 for them,
+  in the duel arena, against an easy bot of the DNA they chose.
+- **T-2** When the admin starts a battle with that player seated, the server shall end their training.
+- **T-3** Training shall not change the score or write a record.
+
+### Records and latency (server)
+- **K-1** When a scored battle ends, the server shall write its record (D26), whose log replays to the same final
+  hash with `geo battle verify --log`.
+- **K-2** The server shall measure each connection's RTT and give it to the room.
+- **K-3** When the admin asks, the server shall give the room's records as one file.
+- **K-4** When a player sends the questionnaire, the server shall save the answers with the room's records.
+
+### Client
+- **U-1** The start page shall offer the combat mode next to the worlds: create a room, or open one by its link.
+- **U-2** The room screen shall show the code and a copyable link, the players and spectators with their RTT, the
+  places and who sits in them, the score, "play" and "watch", "train", the controls card and the questionnaire.
+- **U-3** For the admin, the room screen shall show the form (the lab's, with the format shortcuts and the arena), the
+  rules panel (D20) and the commands of D13.
+- **U-4** When a battle starts, everyone in the room shall see the battle screen: the players controlling their
+  creep, the others watching; it shall draw what the world's battle screen draws (the kits, the duelist's signs, the
+  countdown, the idle clock, the result table) and show one's own RTT.
+
+## 6. Initial parameters (guesses, made to be broken)
+
+The battle's own numbers are the world's (`params/battle.json`, AD3). The room's are new, in a room params file:
+
+| Parameter | Guess | Note |
+|---|---|---|
+| Duel arena (1×1) | 25 × 17 cells | a quarter of the lab's 45 × 29 in area, so a circle cannot kite forever |
+| 3×3 arena | 37 × 23 | |
+| 5×5 arena | 45 × 29 | the lab's size |
+| 1×1×1 arena | 29 × 29 | three zones, a triangle around the center |
+| 3×3×3 arena | 41 × 41 | |
+| 5×5×5 arena (and 4 sides) | 51 × 51 | a fourth zone for 4 sides |
+| Admin handover | 60 s disconnected | |
+| Empty room closes | 10 min | |
+| Result table before going back | 5 s | |
+| RTT ping | every 2 s | |
+| Records directory | `runs/combat/` (`GEO_COMBAT_DIR`) | one folder per room |
+
+## 7. Harness and acceptance criteria
+
+| Criterion | Target | How it is measured |
+|---|---|---|
+| Determinism | Every record's log replays to the server's final hash | `geo battle verify --log` on the test's records |
+| Records match the battle | Each per-participant counter equals the count of its events in the log; the score equals the results | A server test over a headless room |
+| A room under load | 2 rooms, 8 players and 4 spectators each, 20 battles mixing humans and bots: no tick later than the next, server CPU per room reported | A headless room test, as the soak test does for worlds |
+| Bandwidth | A battle's frames per socket within the junction's watcher budget (16 KB/s) in a 5×5 | The same test |
+| Arena presets | Each preset, AI × AI with hard bots, seeds 1–100: median duration and the share of draws reported; no preset with more than a quarter of draws | `geo battle sweep` on the new arenas (informational; V1 judges) |
+| Room flows | Create, join, reconnect, handover, seating, refused starts, stop, training, empty-room close | Server tests with a fake clock |
+| The world unchanged | `npm run soak`, `geo verify --seed 42` green; `BATTLE_VERSION` unchanged | CI |
+| The owner's session | The owner runs a room alone with several tabs at V1 and answers questions 2 and 4 | Checkpoint V1 |
+
+## 8. Test protocol
+
+1. **Tests** (`server`, `protocol`, `client`): §5's requirements; the records against the logs; the closed arenas
+   parse and spawn as the lab's do.
+2. **Harness:** the headless room test and the sweep on the new arenas (§7).
+3. **V1, the owner's session** (a new PLAYTEST group): `npm run dev:combat -- --clients 3` opens a room with three
+   tabs; the owner creates battles with the shortcuts, seats the tabs, plays 1×1, 3×3 with bots and a three-side
+   battle, switches a tab to watch, trains, stops a battle, passes the admin role, closes a tab mid-battle and brings
+   it back, changes a kit switch and imports a params file, downloads the records and fills the questionnaire.
+   Questions: "could you run it without the terminal?", "which preset felt wrong in size?", "what is missing before
+   the friends?".
+
+### Criteria to close the slice
+- §7's criteria green, or the owner decides what to do with what failed.
+- V1 played; what it asks for is either done or placed (V, P or parked).
+
+## 9. Prerequisites before the `plan.md`
+
+- The owner's acceptance of the agent's proposals D11–D28; the gameplay ones go into GDD 06.
+- **ADR-0011** (`Proposed`): combat rooms, battles hosted by the server with no world, in memory, with their own
+  protocol messages and records on disk. To be accepted with the spec.
+
+## 10. Open questions
+
+- The arena presets' sizes and shapes (§6) are the agent's first guess at the owner's example; V1 judges them.
+- The questionnaire's questions belong to P's session script, not to this slice.
