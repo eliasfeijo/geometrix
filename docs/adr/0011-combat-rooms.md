@@ -50,10 +50,13 @@ handful of humans, battles of 1 to 3 minutes, a session of a few hours on the ow
 2. **Real time only:** a room's battle is stepped every battle tick on the server's clock, with the lab host's rule
    (the ticks due since the battle started, inputs applied on the next tick, a bounded catch-up). No world clock, no
    auto-resolve pace.
-3. **Rooms live in memory.** They are not part of a world's snapshot or command log, and a server restart closes
-   them. What must survive is written as it happens: each scored battle's **record** (setup, params, the log, the
-   result and the counters) and the questionnaire's answers, as JSON files in a records directory, one folder per
-   room. A record's log replays with `geo battle verify --log`, like a lab export.
+3. **A room's session is persisted in SQLite; its live state is not.** The session (the room's form, params, score,
+   players and tokens, each scored battle with its setup, params, `BATTLE_VERSION`, per-tick commands and final hash,
+   a summary with its counters and badges, and the questionnaire's answers) goes into the server's database, in
+   tables of its own shaped like the world's `battles` and `battle_ticks` (ADR-0004), not in a world's snapshot or
+   command log. Who is connected and a running battle stay in memory: after a restart the room reopens from its
+   session, without the battle that was running. A stored battle replays with `geo battle verify --log` and in the
+   browser, which is how the session's screens show it (the server sends commands, not frames).
 4. **The frames reuse the world battle's format** where it fits (the battle view and the tick's events), so the
    client's battle drawing serves both; what is the world's (sides as teams, creeps, the map) stays out of a room's
    frames.
@@ -69,7 +72,9 @@ lab host and of the world's battle screen are extracted for reuse, and the exact
 - The server gains a second kind of hosted thing; its HTTP and WebSocket entry points route by kind (world or room).
 - Bandwidth and CPU of room battles are measured like the junction's (the watcher budget, per-tick cost) by a
   headless room test, since the soak test covers only worlds.
-- A server restart during P loses the running rooms (the friends recreate one from a new link) but not the records.
-  If P shows this hurts, persistence becomes its own decision.
+- A server restart during P loses only the battle that was running: the room reopens from its link with its score.
+- The database grows with every session (commands per tick); the slice reports the size per battle-minute.
+- A stored battle depends on its `BATTLE_VERSION`: a later version replays it only if the battle package keeps the
+  old rules, as with the world's battles today.
 - If the RTS world does not go on after P, the room host may become the game's main host; the junction stays as it
   is until then.
