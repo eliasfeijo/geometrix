@@ -749,7 +749,11 @@ Decisions from the earlier answers and the measurements (asked in the session, w
 three-side arenas, the frames' bandwidth, the questionnaire's questions, the readings of F1–F5 that changed behavior,
 and **what is missing before the friends**.
 
-## The session's screens and the V1 fixes (checkpoint V2)
+## The session's screens and the V1 fixes (checkpoint V2) — played 2026-12-03
+
+Groups A to D below, then E to O in the same session on what was being fixed; the findings, the owner's decisions
+(spec D45–D56) and what changed are in the [record](specs/m2-combat-mode/tasks.md). The groups below describe the
+screens as they were before those fixes.
 
 Slice V's session screens ([spec](specs/m2-combat-mode/spec.md) S-1..S-6, [plan](specs/m2-combat-mode/plan.md) §7.6,
 §7.7) and what V F6b changed after V1 ([record](specs/m2-combat-mode/tasks.md), F6b and F7). Scenarios with a stop

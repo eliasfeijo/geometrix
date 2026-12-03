@@ -303,7 +303,8 @@ the agent implementing F5 and F7 builds them as drawn and does not invent a layo
 exception for this plan** (2026-12-03; `CLAUDE.md` asks for Mermaid diagrams, which cannot draw a screen). Colors,
 fonts, panels and buttons follow the existing screens (`styles.css`, the lab, the world's battle screen); sizes are
 not to scale. The names, numbers and codes are examples. The numbers in parentheses point to the notes under each
-wireframe. Code: `apps/client/src/room/` (and `room/session/` for 7.6 and 7.7).
+wireframe. Code: `apps/client/src/room/` (and `room/session/` for 7.6 and 7.7). Since V2 a bot shows its own name where a wireframe writes
+"● bot" (spec D55).
 
 ### 7.1 Entry (U-1)
 
