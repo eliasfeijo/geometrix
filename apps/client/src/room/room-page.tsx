@@ -8,6 +8,7 @@ import {
   roomSocketUrl,
   type RoomFatal,
 } from "./connection.ts";
+import { RoomBattleScreen } from "./battle-screen.tsx";
 import { RoomContext, type Room } from "./context.ts";
 import { Notices } from "./notices.tsx";
 import { RoomScreen } from "./room-screen.tsx";
@@ -64,5 +65,10 @@ function RoomBody({ room }: { room: Room }) {
   if (view === null) {
     return <p class="room-loading muted">Conectando à sala…</p>;
   }
-  return <RoomScreen />;
+  const screen = room.store.screen.value;
+  return screen === null ? (
+    <RoomScreen />
+  ) : (
+    <RoomBattleScreen screen={screen} />
+  );
 }

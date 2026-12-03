@@ -323,3 +323,39 @@ input.room-changed {
   justify-content: space-between;
   align-items: flex-start;
 }
+
+/* The room's battle screen (plan 7.4): the world's, over the whole page. */
+
+.room-battle {
+  position: relative;
+  height: 100%;
+}
+
+.room-battle .battle-screen {
+  --battle-chrome: 150px;
+}
+
+.room-battle .battle-result p {
+  margin: 8px 0 0;
+}
+
+.room-battle .battle-side h3 {
+  margin: 6px 0 4px;
+}
+
+.room-stage {
+  position: relative;
+}
+
+.room-stage-card {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: min(560px, 95%);
+  max-height: 42%;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  font-size: 12px;
+  pointer-events: auto;
+}

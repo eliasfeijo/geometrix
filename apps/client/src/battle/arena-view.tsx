@@ -48,6 +48,10 @@ export type SideStyle = {
   wins(side: number): string;
   /** The side's tag after a participant's name ("A", "Azul"). */
   tag(side: number): string;
+  /** The idle clock's warning, where nobody flees (the combat mode's room). */
+  idle?(seconds: number): string;
+  /** The end with no winner, where it reads otherwise. */
+  noWinner?: string;
 };
 
 export const LAB_SIDES: SideStyle = {
@@ -940,7 +944,8 @@ export function ArenaView(props: Props) {
           text-anchor="middle"
           fill={COLORS.fight}
         >
-          {`sem dano: todos fogem em ${idleSecondsLeft(current, params)} s`}
+          {sides.idle?.(idleSecondsLeft(current, params)) ??
+            `sem dano: todos fogem em ${idleSecondsLeft(current, params)} s`}
         </text>
       )}
       {current.countdownTicks > 0 && (
@@ -969,7 +974,7 @@ export function ArenaView(props: Props) {
           }
         >
           {current.ended.winnerSide === null
-            ? "fim: ninguém vence"
+            ? (sides.noWinner ?? "fim: ninguém vence")
             : `fim: ${sides.wins(current.ended.winnerSide)}`}
         </text>
       )}
