@@ -1,6 +1,6 @@
 # M2 tasks — The combat mode
 
-**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1 ✅ (2026-12-03); F2 ✅ (2026-12-03); F3 ✅ (2026-12-03); F4 and F5 next. Branches `m2/combat-f<n>-<slug>` (skill `commit`).
+**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1–F5 ✅ (2026-12-03); F6 ✅ and V1 played (2026-12-03); **F6b (the V1 fixes) next**, then F7 → V2, then P (owner, V1). Branches `m2/combat-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -477,6 +477,25 @@ the tunnel.
 - Not exercised by the owner: importing a params file and sending the questionnaire (neither is in the databases).
 - Group D2 was only partly answered: a tab of the first room reconnected to the restarted server (the database), and
   no battle was played in the room created from the lobby, so the owner did not watch a closed window's creep fight.
+
+## F6b — The V1 fixes (before F7: agent's recommendation, owner's order at V1)
+
+From the V1 record and the spec's D37–D39. One short phase; its check folds into V2 (no checkpoint of its own).
+
+- [ ] "Todos humanos" and "Todos bots" in the admin's form; "Todos bots" keeps seated humans and turns only the open
+      human places into bots (D39)
+- [ ] Three-side zones drawn at random each battle: the room draws which side gets which zone when it builds the
+      setup (the setup and the log carry the result, so replays are unchanged; no battle package change); a sweep or
+      test showing no zone is fixed to a side (D37)
+- [ ] permessage-deflate on `/ws/room` (D38): the default soak:room again, recording bytes per socket and CPU per room
+      with compression next to F6's readings; the world's `/ws` unchanged
+- [ ] The result: a transition that announces the winner, then the result drawn over the arena's last state instead
+      of a plain table (V1 group A)
+- [ ] The controls card: large enough to read, inviting, in front of a newcomer with time to read it; **H** pauses
+      the training (V1 group B)
+- [ ] "Passar admin para:" easy to find (V1 group D)
+- [ ] Before coding the result and the card: their wireframes (plan §7 style) to the owner for an OK
+- [ ] A PLAYTEST note for V2 to check these fixes; `npm run check`, `npm run soak`, `geo battle verify` green
 
 ## F7 — The session's screens (before P: owner, V1)
 
