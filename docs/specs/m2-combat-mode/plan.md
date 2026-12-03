@@ -402,6 +402,7 @@ rules (the card stays reachable from a "Controles" button there):
 +------------------------------------------------------------------------------+-----------------------------------+
 | Próxima batalha                                     [ Iniciar batalha ]  (1) | Regras da próxima batalha  (6)    |
 | Formato [1×1] [3×3]* [5×5] [1×1×1] [3×3×3] [5×5×5]                     (2)   | Kits                              |
+| Lugares [Todos humanos] [Todos bots]                                         |
 | Arena   [ 3x3 (37 × 23)          v ]  só as que cabem nos lados        (3)   | [x] esquiva                       |
 |                                                                              | [x] golpe e investida ■           |
 | Lado A                      [- lado]  Lado B                     [- lado]    | [x] investida reta ■              |
@@ -431,7 +432,8 @@ rules (the card stays reachable from a "Controles" button there):
    the battle screen (7.4), whose header has "Parar batalha".
 2. The format shortcuts set the sides, the places per side (all human) and the arena; the current one is marked, and
    none after a manual change ("livre"). Seated players keep their places when they still exist (V-6).
-3. The arena select lists only the arenas that fit the form (P5), by label and size.
+3. "Todos humanos" makes every place human; "Todos bots" turns only the open human places into bots, so a seated
+   player keeps theirs (D39). The arena select lists only the arenas that fit the form (P5), by label and size.
 4. A free human place offers "sentar:" with the players in "Jogar" mode with no place; a seated one offers "liberar".
    Each place: kind (humano or bot), DNA, and "trava" (human) or preset and difficulty (bot: "linha de frente",
    "atirador", "escaramuçador"; "fácil", "normal", "difícil"; P7). "[+ lugar]" up to 5 per side, "[- lado]" down to 2

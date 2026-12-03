@@ -126,6 +126,29 @@ export function asKind(place: Place, kind: Place["kind"]): Place {
   };
 }
 
+/** "Todos humanos" (D39): every place human; the human ones stay as they are. */
+export function allHumans(form: RoomForm): RoomForm {
+  return withSides(
+    form,
+    form.sides.map((places) => places.map((p) => asKind(p, "human"))),
+  );
+}
+
+/**
+ * "Todos bots" (D39): the open human places become bots; a seated player keeps
+ * theirs.
+ */
+export function allBots(form: RoomForm): RoomForm {
+  return withSides(
+    form,
+    form.sides.map((places) =>
+      places.map((p) =>
+        p.kind === "human" && p.player !== null ? p : asKind(p, "bot"),
+      ),
+    ),
+  );
+}
+
 export function addPlace(form: RoomForm, side: number): RoomForm {
   return withSides(
     form,

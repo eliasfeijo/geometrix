@@ -482,7 +482,7 @@ the tunnel.
 
 From the V1 record and the spec's D37–D39. One short phase; its check folds into V2 (no checkpoint of its own).
 
-- [ ] "Todos humanos" and "Todos bots" in the admin's form; "Todos bots" keeps seated humans and turns only the open
+- [x] "Todos humanos" and "Todos bots" in the admin's form; "Todos bots" keeps seated humans and turns only the open
       human places into bots (D39)
 - [ ] Three-side zones drawn at random each battle: the room draws which side gets which zone when it builds the
       setup (the setup and the log carry the result, so replays are unchanged; no battle package change); a sweep or

@@ -12,6 +12,8 @@ import { useRoom, useRoomView } from "./context.ts";
 import {
   addPlace,
   addSide,
+  allBots,
+  allHumans,
   asKind,
   fittingArenas,
   humanDnaCommands,
@@ -70,6 +72,11 @@ export function AdminForm() {
           </button>
         ))}
         {current === null && <span class="muted">livre</span>}
+      </div>
+      <div class="room-buttons">
+        <span class="room-label">Lugares</span>
+        <button onClick={() => send(allHumans(form))}>Todos humanos</button>
+        <button onClick={() => send(allBots(form))}>Todos bots</button>
       </div>
       <label class="room-buttons">
         <span class="room-label">Arena</span>

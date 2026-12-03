@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   addPlace,
   addSide,
+  allBots,
+  allHumans,
   asKind,
   fittingArenas,
   humanDnaCommands,
@@ -52,6 +54,29 @@ describe("the admin's form (plan 7.3)", () => {
     expect(refit(addSide(duel), ARENAS).arena).toBe("tres-1x1x1");
     expect(removeSide(addSide(duel), 2)).toEqual(duel);
     expect(removePlace(addPlace(duel, 1), 1, 1)).toEqual(duel);
+  });
+
+  it('"Todos bots" turns only the open human places; "Todos humanos" all (D39)', () => {
+    const start = addPlace(shortcutForm(form, shortcut("3×3")), 0);
+    const bots = allBots(start);
+    // Elias sits in side A's first place.
+    expect(bots.sides[0]![0]).toEqual(start.sides[0]![0]);
+    const rest = bots.sides.flat().slice(1);
+    expect(rest.every((p) => p.kind === "bot")).toBe(true);
+    expect(rest.map((p) => p.dna)).toEqual(
+      start.sides
+        .flat()
+        .slice(1)
+        .map((p) => p.dna),
+    );
+    const humans = allHumans(bots);
+    expect(humans.sides.flat().every((p) => p.kind === "human")).toBe(true);
+    expect(humans.sides[0]![0]).toEqual(start.sides[0]![0]);
+    for (const next of [bots, humans]) {
+      expect(
+        roomCommand.safeParse({ type: "setForm", form: next }).success,
+      ).toBe(true);
+    }
   });
 
   it("makes a bot with its DNA's preset at the normal difficulty", () => {
