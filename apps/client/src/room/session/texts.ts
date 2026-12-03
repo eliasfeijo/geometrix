@@ -85,27 +85,60 @@ export type Standout = {
   score: number;
 };
 
-/** The session's worthiest badges, the newest first among equals (D56). */
-export function topStandouts(
+export type Ranked = {
+  player: number;
+  total: number;
+  /** Their badges, the worthiest first, the newest first among equals. */
+  earned: Standout[];
+};
+
+/** Who earned a badge among the players: a side's goes to each of its (D56). */
+function earners(badge: Badge, summary: BattleSummary): number[] {
+  return summary.participants
+    .filter((p) =>
+      badge.kind === "flawless"
+        ? p.side === badge.side
+        : p.participant === badge.participant,
+    )
+    .flatMap((p) => (p.player === null ? [] : [p.player]));
+}
+
+/**
+ * The session's players by the sum of their badges' points, then by their best
+ * one (D56). Bots and players with no badge are left out.
+ */
+export function ranking(
   battles: readonly RoomBattleListing[],
   params: BadgeParams,
-  count: number,
-): Standout[] {
-  return battles
-    .flatMap((battle) =>
-      battle.summary.badges.map((badge) => ({
-        battle,
-        badge,
-        score: badgeScore(badge, params),
-      })),
-    )
+): Ranked[] {
+  const earned = new Map<number, Standout[]>();
+  for (const battle of battles) {
+    for (const badge of battle.summary.badges) {
+      const score = badgeScore(badge, params);
+      for (const player of earners(badge, battle.summary)) {
+        const list = earned.get(player) ?? [];
+        list.push({ battle, badge, score });
+        earned.set(player, list);
+      }
+    }
+  }
+  return [...earned]
+    .map(([player, list]) => ({
+      player,
+      total: list.reduce((sum, s) => sum + s.score, 0),
+      earned: list.sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.battle.n - a.battle.n ||
+          a.badge.tick - b.badge.tick,
+      ),
+    }))
     .sort(
       (a, b) =>
-        b.score - a.score ||
-        b.battle.n - a.battle.n ||
-        a.badge.tick - b.badge.tick,
-    )
-    .slice(0, count);
+        b.total - a.total ||
+        b.earned[0]!.score - a.earned[0]!.score ||
+        a.player - b.player,
+    );
 }
 
 export type Fall = { tick: number; victim: ParticipantSummary };

@@ -131,11 +131,9 @@ function Cards(props: CardsProps) {
   return (
     <>
       <Podium
-        code={props.code}
-        token={props.token}
+        players={data.room.players}
         battles={data.battles}
         params={params}
-        ticksPerSecond={props.live?.ticksPerSecond ?? null}
         you={props.live?.you ?? null}
         onSession={props.onSession}
       />

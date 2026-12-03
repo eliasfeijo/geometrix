@@ -136,6 +136,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A player's badges in the podium's card, a line each. */
+.session-earned {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.session-earned .session-score {
+  margin-left: auto;
+}
+
 /* The podium: gold, silver and bronze, the first the widest. */
 .session-podium {
   display: grid;

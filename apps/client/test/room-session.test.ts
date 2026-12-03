@@ -16,8 +16,8 @@ import {
   cardSides,
   felledBy,
   rankedBadges,
+  ranking,
   sessionTitle,
-  topStandouts,
 } from "../src/room/session/texts.ts";
 import { openedRoomScreen, playsIn } from "../src/room/store.ts";
 import { testBattle } from "./room-helpers.ts";
@@ -66,8 +66,20 @@ describe("the session screen", () => {
     ).toEqual([750, 500, 400, 300, 200]);
     const ranked = rankedBadges(battles[2]!.summary, BADGES);
     expect(ranked.map((b) => b.kind)).toEqual(["duelistCombo", "flawless"]);
-    expect(topStandouts(battles, BADGES, 3).map((s) => s.battle.n)).toEqual([
-      5, 3, 4,
+  });
+
+  it("ranks the players by the sum of their badges' points, bots left out (D56)", () => {
+    const bots: Badge = { ...combo, participant: 2 };
+    const ranked = ranking([...battles, listing(7, [bots])], BADGES);
+    // Elias: a triple, a combo and three flawless sides.
+    expect(ranked).toHaveLength(1);
+    expect(ranked[0]).toMatchObject({ total: 1400 });
+    expect(ranked[0]!.earned.map((s) => [s.battle.n, s.score])).toEqual([
+      [5, 500],
+      [3, 300],
+      [4, 200],
+      [3, 200],
+      [1, 200],
     ]);
   });
 

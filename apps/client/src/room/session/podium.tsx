@@ -1,21 +1,21 @@
-// The session's three worthiest badges, on a podium above the cards (D56). A
-// click opens the battle's replay.
+// The session's three players with the most badge points, on a podium above
+// the cards (D56). A click opens the replay of their worthiest badge.
 
-import type { BadgeParams, RoomBattleListing } from "@geometrix/protocol";
+import type {
+  BadgeParams,
+  RoomBattleListing,
+  RoomSessionRoom,
+} from "@geometrix/protocol";
 import { badgeName } from "../format.ts";
 import { HoverCard } from "../hover-card.tsx";
-import { BadgeCard, Earner } from "./badge-line.tsx";
-import { useCover } from "./cover.tsx";
-import { timeText } from "./moments.ts";
-import { topStandouts, type Standout } from "./texts.ts";
+import { Earner } from "./badge-line.tsx";
+import { ranking, type Ranked } from "./texts.ts";
 
 const PLACES = ["1º", "2º", "3º"];
 
 type Props = {
-  code: string;
-  token: string | null;
+  players: RoomSessionRoom["players"];
   params: BadgeParams;
-  ticksPerSecond: number | null;
   /** The viewer's player, when in the room. */
   you: number | null;
   onSession(battle: number): void;
@@ -24,67 +24,86 @@ type Props = {
 export function Podium(
   props: Props & { battles: readonly RoomBattleListing[] },
 ) {
-  const top = topStandouts(props.battles, props.params, PLACES.length);
+  const top = ranking(props.battles, props.params).slice(0, PLACES.length);
   if (top.length === 0) return null;
   return (
     <section>
-      <h2>Melhores momentos da sessão</h2>
+      <h2>Ranking de destaques da sessão</h2>
       <ol class="session-podium">
-        {top.map((standout, i) => (
-          <Step key={i} {...props} standout={standout} place={i} />
+        {top.map((ranked, i) => (
+          <Step key={ranked.player} {...props} ranked={ranked} place={i} />
         ))}
       </ol>
     </section>
   );
 }
 
-function Step(props: Props & { standout: Standout; place: number }) {
-  const { standout, place, params, you } = props;
-  const { battle, badge, score } = standout;
-  const { summary } = battle;
-  // The battle's rate comes with its record, which its card reads anyway.
-  const cover = useCover(props.code, battle.n, props.token);
-  const tps = cover.cover?.params.tick.ticksPerSecond ?? props.ticksPerSecond;
-  const yours =
-    you !== null &&
-    badge.kind !== "flawless" &&
-    summary.participants.some(
-      (p) => p.participant === badge.participant && p.player === you,
-    );
+const counted = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
+function Step(props: Props & { ranked: Ranked; place: number }) {
+  const { ranked, place, you } = props;
+  const { player, total, earned } = ranked;
+  const best = earned[0]!;
+  const name = props.players.find((p) => p.id === player)?.name ?? "?";
+  const yours = player === you;
+  const battles = new Set(earned.map((s) => s.battle.n)).size;
   return (
     <li class={`session-step session-step-${place + 1}`}>
       <HoverCard
         class="session-step-slot"
-        card={() => (
-          <BadgeCard
-            badge={badge}
-            summary={summary}
-            params={params}
-            ticksPerSecond={tps}
-          />
-        )}
+        card={() => <Earned name={name} ranked={ranked} />}
       >
         <button
           class={
             yours ? "session-step-card session-yours" : "session-step-card"
           }
-          onClick={() => props.onSession(battle.n)}
+          onClick={() => props.onSession(best.battle.n)}
         >
           <span class="session-place">{PLACES[place]}</span>
           <span class="session-step-what">
             <strong class="session-step-who">
-              <Earner badge={badge} summary={summary} />
+              {name}
               {yours && <small class="session-you">você</small>}
             </strong>
-            <span>{badgeName(badge)}</span>
+            <span>
+              {counted(earned.length, "destaque", "destaques")} em{" "}
+              {counted(battles, "batalha", "batalhas")}
+            </span>
             <small class="muted">
-              batalha #{battle.n}
-              {tps !== null && ` · ${timeText(badge.tick, tps)}`}
+              melhor: {badgeName(best.badge)} (#{best.battle.n})
             </small>
           </span>
-          <b class="session-score">{score}</b>
+          <b class="session-score">{total}</b>
         </button>
       </HoverCard>
     </li>
+  );
+}
+
+/** Past this many badges the card only counts the rest. */
+const LISTED = 10;
+
+function Earned({ name, ranked }: { name: string; ranked: Ranked }) {
+  const rest = ranked.earned.length - LISTED;
+  return (
+    <>
+      <h3>
+        {name} · {ranked.total} pontos
+      </h3>
+      {ranked.earned.slice(0, LISTED).map((s, i) => (
+        <p key={i} class="session-earned">
+          <span class="muted">#{s.battle.n}</span>
+          <span>{badgeName(s.badge)}</span>
+          <Earner badge={s.badge} summary={s.battle.summary} />
+          <b class="session-score">{s.score}</b>
+        </p>
+      ))}
+      {rest > 0 && (
+        <p class="muted">
+          e mais {counted(rest, "destaque", "destaques")} de menos pontos
+        </p>
+      )}
+    </>
   );
 }
