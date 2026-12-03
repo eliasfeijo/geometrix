@@ -380,7 +380,9 @@
   - **leaving the result** (owner, 2026-12-03, V2): it stays 45 s, each player may go back to the room before that,
     and the admin may start the next battle meanwhile;
   - **the lobby lists the rooms** (owner, 2026-12-03, V2): the open ones to enter and the closed ones with battles to
-    review, visible to whoever opens the site; the server's address is what is shared only with friends.
+    review, visible to whoever opens the site; the server's address is what is shared only with friends;
+  - **a room may be named** (owner, 2026-12-03, V2): its address follows the name (editable, never one a room
+    already had), and the cards name the bots.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is

@@ -213,7 +213,7 @@ minutes is a few thousand events). It is pure and tested against hand-built even
 | Route | What |
 |---|---|
 | `GET /api/rooms` | The lobby's list (D53): the open rooms, then the closed ones with battles. → `{ rooms }` |
-| `POST /api/rooms` `{ name }` | Creates a room; the creator is its admin. → `{ code, token }` |
+| `POST /api/rooms` `{ name, room? }` | Creates a room; the creator is its admin. `room` `{ title, slug }` names it and makes the slug its code (D54): `409 slugTaken` when any room had it, `400 invalidSlug`. → `{ code, token }` |
 | `POST /api/rooms/<code>/players` `{ name }` | Joins as a spectator (V-2). → `{ token }`; `404` for an unknown or closed code |
 | `GET /api/rooms/<code>/session?token=…` | The session file (admin only; K-3, P13) |
 | `GET /api/rooms/<code>/battles` | The session's battle summaries (the session screen; open while the room exists and after it closes, S-5) |
