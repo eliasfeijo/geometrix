@@ -1,6 +1,6 @@
 # M2 tasks — The combat mode
 
-**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1–F5 ✅ (2026-12-03); F6 ✅ and V1 played (2026-12-03); **F6b (the V1 fixes) next**, then F7 → V2, then P (owner, V1). Branches `m2/combat-f<n>-<slug>` (skill `commit`).
+**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1–F5 ✅ (2026-12-03); F6 ✅ and V1 played (2026-12-03); F6b ✅ (the V1 fixes, 2026-12-03); **F7 next** → V2, then P (owner, V1). Branches `m2/combat-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -487,7 +487,7 @@ From the V1 record and the spec's D37–D39. One short phase; its check folds in
 - [x] Three-side zones drawn at random each battle: the room draws which side gets which zone when it builds the
       setup (the setup and the log carry the result, so replays are unchanged; no battle package change); a sweep or
       test showing no zone is fixed to a side (D37)
-- [ ] permessage-deflate on `/ws/room` (D38): the default soak:room again, recording bytes per socket and CPU per room
+- [x] permessage-deflate on `/ws/room` (D38): the default soak:room again, recording bytes per socket and CPU per room
       with compression next to F6's readings; the world's `/ws` unchanged
 - [x] The result: a transition that announces the winner, then the result drawn over the arena's last state instead
       of a plain table (V1 group A)
@@ -495,7 +495,60 @@ From the V1 record and the spec's D37–D39. One short phase; its check folds in
       the training (V1 group B)
 - [x] "Passar admin para:" easy to find (V1 group D)
 - [x] Before coding the result and the card: their wireframes (plan §7 style) to the owner for an OK (D40–D43)
-- [ ] A PLAYTEST note for V2 to check these fixes; `npm run check`, `npm run soak`, `geo battle verify` green
+- [x] A PLAYTEST note for V2 to check these fixes; `npm run check`, `npm run soak`, `geo battle verify` green
+
+### F6b record (2026-12-03)
+
+**Delivered:** "Todos humanos" and "Todos bots" (`allHumans`, `allBots` in `room/form.ts`); the three-side zones
+drawn by the room (`drawZones` in `room/arenas.ts`, called by `setupOf`): the zones the battle uses are renamed in
+the setup's arena rows from a hash of the battle's seed, so the setup and the log carry the draw; permessage-deflate
+on `/ws/room`; the result over the arena's last state (the verdict for 2 s, then the table; `resultMs` 8,000); the
+large controls card (`room/controls-card.tsx`, `room/card-seen.ts`); trainings that start paused and pause at once
+(`RoomPause`'s instant pause); "tornar admin" in "Na sala". Owner's decisions on the wireframes: D40–D43.
+`packages/` untouched: `BATTLE_VERSION`, `SIM_VERSION` and `PROTOCOL_VERSION` (12) as before.
+
+**Zones:** over 600 seeds each side gets each zone within a third of an even share, in the three three-side arenas
+(and with four sides in the 5×5×5), and all six orders come up (`room-arenas.test.ts`, `room-model.test.ts`).
+
+**Room soak with compression** (the default run, quiet machine of 16 threads, 445 s measured; 24 of 24 sockets
+agreed on it; `soak:room` now reads each socket's TCP bytes, so "wire" is everything received during a battle,
+roomState, pings and framing included, and the budget is judged on it):
+
+| Reading | F6 (no compression) | F6b |
+|---|---|---|
+| 5×5 per socket, mean / worst battle | 31.2 / 33.2 KB/s (frames, JSON) | **2.4 / 2.6 KB/s** (wire); JSON frames 29.2 / 31.8 |
+| 3×3×3 | 25.2 / 26.1 | 2.0 / 2.2 |
+| 3×3 | 19.9 / 19.9 | 1.7 / 1.8 |
+| 1×1 | 7.7 / 7.7 | 0.6 / 0.7 |
+| Server CPU per room (12 sockets) | 2.7% of a core | **7.0% of a core** |
+| Late ticks | 0 of 14,106 | **0 of 14,280** |
+| Tick lateness median / p99 / max | 0.9 / 2.0 / 14.1 ms | 0.9 / 1.9 / 9.8 ms |
+| Event loop delay max, server memory max | 22 ms, 159 MB | 20 ms, 166 MB |
+
+**The bandwidth criterion is met** (16 KB/s). Compression costs about 4 points of a core per room of 12 sockets; the
+two runs' battles are not the same ones. Not measured: the tunnel (P).
+
+**The first room's admin who left at V1:** not chased and not established. The route code shows nothing that would
+drop a connected player: a link copied from the address bar has no token, and in the same browser and slot it opens
+as the stored player. No change made.
+
+**Verification:** `npm run check` green (3,717 tests, 124 s; its first run had one world recovery test over
+Vitest's 5 s limit, green alone and on the second full run); `geo verify --seed 42`, `geo battle verify` and
+`npm run soak` (port 8142) green; `npm run capture -- --only room,room-battle` gave 10 screenshots, with the new
+`room-card`, `room-verdict` and `room-training-card`.
+
+**Interpretations (to validate at V2):**
+
+1. Only the zones in use are drawn among the sides: three sides in the 5×5×5 never get its fourth zone. `geo battle
+   sweep --room` builds its own setups, so it still reads each zone as drawn in the file.
+2. The 2 s of the verdict alone is a client constant (`ANNOUNCE_MS`); the whole result time is the param.
+3. A training's card is up exactly while it is paused, so P brings it up too; a restarted training starts paused;
+   a P during the resume's countdown pauses again.
+4. The first-visit card is remembered per browser (not per room or slot) once closed; entering during a battle, it
+   comes up back in the room.
+5. In a room battle the large card covers the middle of the arena for the 3 s countdown (seen in the captures: it can
+   hide one's own creep); H closes it.
+6. "Todos bots" gives each bot the place's DNA, its default preset and the normal difficulty.
 
 ## F7 — The session's screens (before P: owner, V1)
 

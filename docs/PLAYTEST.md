@@ -749,6 +749,23 @@ Decisions from the earlier answers and the measurements (asked in the session, w
 three-side arenas, the frames' bandwidth, the questionnaire's questions, the readings of F1–F5 that changed behavior,
 and **what is missing before the friends**.
 
+## The V1 fixes (checked inside V2)
+
+What V F6b changed after V1 ([record](specs/m2-combat-mode/tasks.md), F6b), to try in the same session as V2
+(after F7). Setup as V1's; for a clean first visit use a private window, or delete the `geometrix:controls-seen`
+key of the browser's storage.
+
+```
+GROUP V2-FIXES
+Q1 First visit: did the card come up over the room, and could you read it before playing? Is anything in it wrong?
+Q2 Training: it starts paused with the card; H (and P) pause at once, closing resumes after 3 s. Anything in the way?
+Q3 The end of a battle: the verdict over the arena, then the table, 8 s in all. Too short, too long, covering
+   something you wanted to see?
+Q4 "Todos humanos", "Todos bots" and "tornar admin": found without being told?
+Q5 Three sides, a few battles: does the spawn zone change, and does it still decide the battle?
+Q6 With the frames compressed: anything slower or choppier than at V1? (Through the tunnel, at P.)
+```
+
 ## Validating the replay (owner)
 
 Pending since M1 F8. After a session:
