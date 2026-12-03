@@ -53,7 +53,9 @@ describe("the room screen's texts (plan 7.2)", () => {
   it("says where the next battle stands", () => {
     expect(nextState(roomView())).toBe("falta 1 jogador");
     expect(nextState(roomView({ startIssue: null }))).toBe("pronta");
-    expect(nextState(roomView({ phase: "result" }))).toBe("em andamento");
+    expect(nextState(roomView({ phase: "running" }))).toBe("em andamento");
+    // A result still showing is no bar to the next (D50).
+    expect(nextState(roomView({ phase: "result" }))).toBe("falta 1 jogador");
     expect(nextState(roomView({ startIssue: "arenaDoesNotFit" }))).toBe(
       "a arena não cabe",
     );

@@ -327,7 +327,7 @@ function Result({
   screen: RoomScreen;
   dnas: ReturnType<typeof trainingDnas>;
 }) {
-  const { control } = useRoom();
+  const { control, store } = useRoom();
   const { info } = useRoomView()!;
   const { training } = screen;
   const tally = useTally(screen);
@@ -372,8 +372,12 @@ function Result({
               </Button>
             </p>
           ) : (
-            <p class="battle-hint">
-              De volta à sala em {backSeconds(result.at, now, info.resultMs)} s
+            <p class="room-buttons">
+              <Button onClick={() => store.leaveResult()}>Voltar à sala</Button>
+              <span class="battle-hint">
+                De volta à sala em {backSeconds(result.at, now, info.resultMs)}{" "}
+                s
+              </span>
             </p>
           )}
         </section>

@@ -476,8 +476,17 @@ input.room-changed {
   margin: 6px 0 4px;
 }
 
+/* The arena in the middle of the room left under the bar (D51). */
 .room-stage {
   position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.room-stage .battle-arena {
+  margin-inline: auto;
 }
 
 /* The result over the arena's last state (D40; plan 7.4). */

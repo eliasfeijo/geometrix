@@ -121,7 +121,6 @@ describe("a room battle (B-1, B-4, B-5, V-7, D23)", () => {
     expect(host.command(1, { type: "start" })).toBe("battleRunning");
     runToEnd(battle, timers);
     expect(host.phase).toBe("result");
-    expect(host.command(1, { type: "start" })).toBe("battleRunning");
     expect(finished).toHaveLength(1);
     const record = finished[0]!;
     expect(record.n).toBe(1);
@@ -143,6 +142,21 @@ describe("a room battle (B-1, B-4, B-5, V-7, D23)", () => {
     expect(seatOf(host.model, 2)).toMatchObject({ side: 0, place: 0 });
     expect(host.command(1, { type: "start" })).toBeNull();
     expect(opened[1]!.battle.id).toBe(2);
+  });
+
+  test("the next battle may start while the last one's result shows (D50)", () => {
+    const { host, timers, opened } = room();
+    humanAgainstBot(host);
+    host.command(1, { type: "start" });
+    runToEnd(opened[0]!.battle, timers);
+    expect(host.view()).toMatchObject({ phase: "result", startIssue: null });
+    expect(host.command(1, { type: "start" })).toBeNull();
+    expect(opened[1]!.battle.id).toBe(2);
+    expect(host.battle).toBe(opened[1]!.battle);
+    // The last result's time, running out, leaves the new battle alone.
+    timers.advance(resultMs);
+    expect(host.phase).not.toBe("waiting");
+    expect(host.battle).toBe(opened[1]!.battle);
   });
 
   test("a stop counts nothing and the next battle takes the same number", () => {

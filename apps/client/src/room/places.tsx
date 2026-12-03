@@ -82,7 +82,7 @@ function PlaceLine({ place }: { place: Place }) {
         <select
           aria-label="Seu DNA"
           value={place.dna}
-          disabled={view.phase !== "waiting"}
+          disabled={view.phase === "running"}
           onChange={(e) =>
             void control.send({
               type: "pickDna",

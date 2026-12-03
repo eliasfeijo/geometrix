@@ -545,8 +545,8 @@ export function passAdmin(
 // Starting a battle -----------------------------------------------------------------
 
 /**
- * V-7: why the admin cannot start now, or null. `running`: a battle is on
- * (or its result shows).
+ * V-7: why the admin cannot start now, or null. `running`: a battle is on; one
+ * whose result still shows is no bar (D50).
  */
 export function startIssue(
   model: RoomModel,

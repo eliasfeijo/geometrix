@@ -39,7 +39,7 @@ export function emptyPlaces(form: RoomForm): { side: number; place: number }[] {
 
 /** Where the next battle stands, on the right of its title. */
 export function nextState(view: RoomView): string {
-  if (view.phase !== "waiting") return "em andamento";
+  if (view.phase === "running") return "em andamento";
   if (view.startIssue === null) return "pronta";
   if (view.startIssue === "arenaDoesNotFit") return "a arena não cabe";
   const empty = emptyPlaces(view.form).length;

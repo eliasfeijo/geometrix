@@ -201,6 +201,19 @@ export class RoomStore {
     }
   }
 
+  /**
+   * D50: out of a room battle's result before its time is up, for this page
+   * alone; the next battle opens as any other.
+   */
+  leaveResult(): void {
+    const screen = this.screen.value;
+    if (screen === null || screen.training || screen.current.ended === null) {
+      return;
+    }
+    this.screen.value = null;
+    this.hold.value = null;
+  }
+
   /** A hold that ends while the socket is down sends nothing. */
   dropped(): void {
     this.hold.value = null;

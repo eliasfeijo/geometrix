@@ -243,7 +243,7 @@ export class RoomHost {
       training: [...this.trainings.keys()].sort((a, b) => a - b),
       startIssue: startIssue(
         m,
-        this.currentPhase !== "waiting",
+        this.currentPhase === "running",
         this.options.catalog,
       ),
     };
@@ -437,7 +437,7 @@ export class RoomHost {
     if (by !== this.current.admin) return "notAdmin";
     const issue = startIssue(
       this.current,
-      this.currentPhase !== "waiting",
+      this.currentPhase === "running",
       this.options.catalog,
     );
     if (issue !== null) return issue;
@@ -457,6 +457,11 @@ export class RoomHost {
     for (const s of seats) {
       if (s.player === null) continue;
       this.endTraining(s.player);
+    }
+    // D50: a result still showing gives way to the new battle.
+    if (this.resultTimer !== null) {
+      this.options.timers.clearTimeout(this.resultTimer);
+      this.resultTimer = null;
     }
     this.running = battle;
     this.startedAt = this.options.isoNow();
