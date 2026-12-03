@@ -1,0 +1,28 @@
+/* The combat mode's room (M2 combat mode plan section 7): the entry. */
+
+.combat-mode p {
+  margin: 0 0 8px;
+}
+
+.combat-mode p:last-child {
+  margin: 0;
+}
+
+.room-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.room-entry-head h1 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.room-entry p {
+  margin: 8px 0 0;
+}
+
+.room-loading {
+  padding: 16px;
+}

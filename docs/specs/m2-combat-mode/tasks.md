@@ -309,7 +309,7 @@ alike; `App.roomProblems` lists what reopening changed or skipped; the soak's cl
 
 ## F5 — Client: the room and its battle
 
-- [ ] `app.tsx` and the lobby's "Modo combate" box: create a room, `?room=<code>` asking for a name once (U-1; P14;
+- [x] `app.tsx` and the lobby's "Modo combate" box: create a room, `?room=<code>` asking for a name once (U-1; P14;
       plan §7.1)
 - [x] `room/connection.ts` and `room/store.ts`: the socket, reconnection with the token, the pong, the signals
 - [ ] The room screen: code and link, players and spectators with RTT and the admin's mark, places with their players

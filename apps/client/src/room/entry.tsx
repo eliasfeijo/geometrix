@@ -1,0 +1,77 @@
+// A room's link with no token stored for it (M2 combat mode spec V-2, U-1;
+// plan section 7.1): the name, asked once, then the room as a spectator. And
+// the pages of a room that is not there or has closed.
+
+import type { ComponentChildren } from "preact";
+import { useState } from "preact/hooks";
+import { ApiError } from "../api.ts";
+import { loadName, saveName } from "../session.ts";
+import { joinRoom } from "./api.ts";
+import { codeText, guestName, saveRoomToken } from "./location.ts";
+import { roomHttpText } from "./texts.ts";
+import "./room.css";
+
+export function RoomShell(props: {
+  code: string;
+  onLeave(): void;
+  children: ComponentChildren;
+}) {
+  return (
+    <main class="lobby">
+      <header class="room-entry-head">
+        <button class="ghost" onClick={props.onLeave}>
+          ← Início
+        </button>
+        <h1>geometrix · Sala {codeText(props.code)}</h1>
+      </header>
+      <section class="panel room-entry">{props.children}</section>
+    </main>
+  );
+}
+
+export function RoomEntry(props: {
+  code: string;
+  slot: string;
+  message: string | null;
+  onJoined(token: string): void;
+  onLeave(): void;
+}) {
+  const [name, setName] = useState(() => loadName(window.localStorage));
+  const [error, setError] = useState(props.message);
+  const [busy, setBusy] = useState(false);
+  const submit = async (event: Event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const { token } = await joinRoom(props.code, { name: guestName(name) });
+      saveName(window.localStorage, name.trim());
+      saveRoomToken(window.localStorage, props.slot, props.code, token);
+      props.onJoined(token);
+    } catch (e) {
+      setError(roomHttpText(e instanceof ApiError ? e.code : "http"));
+      setBusy(false);
+    }
+  };
+  return (
+    <RoomShell code={props.code} onLeave={props.onLeave}>
+      <form onSubmit={(e) => void submit(e)}>
+        <label class="field">
+          <span>Seu nome</span>
+          <input
+            value={name}
+            maxLength={32}
+            placeholder="convidado"
+            onInput={(e) => setName(e.currentTarget.value)}
+          />
+        </label>
+        <p>
+          <button class="primary" disabled={busy}>
+            Entrar na sala
+          </button>
+        </p>
+        {error !== null && <p class="error">{error}</p>}
+      </form>
+    </RoomShell>
+  );
+}

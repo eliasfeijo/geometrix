@@ -14,6 +14,9 @@ import {
 } from "./api.ts";
 import { REJECT_TEXTS, teamName } from "./format.ts";
 import { lobbyResult } from "./match-end.ts";
+import { createRoom } from "./room/api.ts";
+import { guestName, saveRoomToken } from "./room/location.ts";
+import { roomHttpText } from "./room/texts.ts";
 import { loadName, loadSession, saveName, saveSession } from "./session.ts";
 
 const REFRESH_MS = 5000;
@@ -25,6 +28,8 @@ type Props = {
   message: string | null;
   onEnter(worldId: number): void;
   onWatch(worldId: number): void;
+  /** Goes to a room whose token is stored (U-1). */
+  onRoom(code: string): void;
   onReplayFile(file: File): void;
 };
 
@@ -102,6 +107,14 @@ export function Lobby(props: Props) {
         {slot !== "" && <p class="muted">Slot de sessão: {slot}</p>}
         {error !== null && <p class="error">{error}</p>}
       </section>
+
+      <CombatMode
+        slot={slot}
+        name={name}
+        disabled={busy}
+        onRoom={props.onRoom}
+        onError={setError}
+      />
 
       <CreateWorld
         disabled={busy}
@@ -190,6 +203,52 @@ export function Lobby(props: Props) {
         })}
       </section>
     </main>
+  );
+}
+
+/** U-1: the combat mode next to the worlds: a new room, or a link's. */
+function CombatMode(props: {
+  slot: string;
+  name: string;
+  disabled: boolean;
+  onRoom(code: string): void;
+  onError(text: string): void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const create = async () => {
+    setBusy(true);
+    try {
+      const name = guestName(props.name);
+      const { code, token } = await createRoom({ name });
+      saveName(window.localStorage, props.name.trim());
+      saveRoomToken(window.localStorage, props.slot, code, token);
+      props.onRoom(code);
+    } catch (error) {
+      props.onError(
+        roomHttpText(error instanceof ApiError ? error.code : "http"),
+      );
+      setBusy(false);
+    }
+  };
+  return (
+    <section class="panel combat-mode">
+      <h2>Modo combate</h2>
+      <p class="muted">
+        Batalhas entre amigos numa sala, sem mundo nem economia.
+      </p>
+      <p>
+        <button
+          class="primary"
+          disabled={busy || props.disabled}
+          onClick={() => void create()}
+        >
+          Criar sala
+        </button>
+      </p>
+      <p class="muted">
+        Recebeu um link de sala? Abra-o: ele leva direto à sala.
+      </p>
+    </section>
   );
 }
 
