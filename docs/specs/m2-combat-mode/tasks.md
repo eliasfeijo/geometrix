@@ -450,9 +450,10 @@ branch after V1 and before F7, for these buttons and groups A, B and D's finding
 **Decisions (group F):** (1) three-side zones drawn at random each battle (D37); (2) compression on the room's socket
 (D38); (3) the square's back charge stays; (4) a dead player cannot pause and a disconnected creep plays at normal
 reaction: confirmed; (5) the questionnaire's questions are P's; (6) **the session's screens (F7) come before P** (D30).
-The owner also proposed, not placed: a **capture-the-flag** experiment next to the session screens (GDD 06; **scope
-warning:** a battle package change with its version, and team tactics for the bots) and, for P, **voice** if viable or
-a **simple chat** (GDD 08). "What is missing before the friends" got no other item.
+The owner also proposed a **capture-the-flag** experiment next to the session screens (GDD 06; **scope warning:** a
+battle package change with its version, and team tactics for the bots) and, for P, **voice** if viable or a **simple
+chat** (GDD 08); after the agent's recommendation, **capture the flag waits until after P** and **the first playtest
+uses Discord**. "What is missing before the friends" got no other item.
 
 **Compression, measured for D38** (offline, the seven V1 battles replayed, frames through one Node raw-deflate stream
 with context kept, level 6, flushed per frame):

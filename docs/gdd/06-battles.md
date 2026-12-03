@@ -362,14 +362,11 @@
   - a player whose creep **died cannot pause**; a **disconnected player's creep** plays at the **normal** reaction;
   - the admin's form gets **"Todos humanos"** and **"Todos bots"** buttons; "Todos bots" does not replace a human
     seated in a place, only the human places still open;
-  - **the session's screens come before P** (no longer cut if they delay it).
+  - **the session's screens come before P** (no longer cut if they delay it);
+  - **capture the flag waits until after P** (parked below);
+  - **the first playtest talks on Discord**, with no voice or chat in the game.
 
 ## Proposal
-- **Capture the flag, a combat sub-mode** (owner, 2026-12-03, V1; an experiment to try "junto com a tela de
-  sessão", not placed yet): use what exists, **the load included**, left out of the combat mode so far, as **the
-  flag**; whoever carries it **moves slowly** and its actions **cost double** (e.g. the attack's wind-up). The owner
-  expects the challenge in the **bots' tactics**: teamwork coordinated by a brain or commander is worth more than
-  independent individual decisions (see "The commander", parked below).
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is
 [ADR-0010](../adr/0010-world-side-of-the-battle-contract.md) (`Accepted`): battle instances next to the world, run by
 a junction host; the world log keeps only the results.
@@ -401,6 +398,12 @@ sequenceDiagram
 ## Parked (the owner's ideas, no milestone)
 - **Victory sub-modes in the combat mode** (owner, 2026-12-03, at R's C4: "possibly with its own configurable combat
   sub-modes"): beyond the last side standing. Not in the first version (design round, 2026-12-03); after P.
+- **Capture the flag, a combat sub-mode** (owner, 2026-12-03, V1; **after P**, owner the same day): an experiment
+  that uses what exists, **the load included**, left out of the combat mode so far, as **the flag**; whoever carries
+  it **moves slowly** and its actions **cost double** (e.g. the attack's wind-up). The owner expects the challenge in
+  the **bots' tactics**: teamwork coordinated by a brain or commander is worth more than independent individual
+  decisions (see "The commander", below). It changes the battle package (a new way to win, the carried flag) and
+  needs new team tactics for the bots.
 - **A round of visual and sound feedback** (K+ checkpoint AD1, 2026-12-01): cues for the square's charge about to
   happen and for a successful parry, possibly with sound effects, together with the choice of the libraries or
   framework that make such effects easier. A separate round, later (see the battle sound below). At AD2
@@ -426,8 +429,6 @@ sequenceDiagram
   their team is not in (joining as an opportunist), and asks whether longer battles (as in Mount & Blade) would do
   that without the hold. Today the hold and its alert reach only the teams with a side in the battle. For a design
   round with the rebalance; R's D6 stays as it is meanwhile.
-- **Does capture the flag come before P** (owner's experiment above)? It changes the battle package (a new way to
-  win, the carried flag) and needs new team tactics for the bots.
 - How movement is drawn in the game (the four lab options). After PLAYTEST group 7.
 - **Critical hits?** (owner, 2026-11-18): a hit that sometimes deals more damage. With stats and skills; not in M2. The
   positional 2× backstab of the arcane duelist (decided above) is not this question: it is deterministic and comes from

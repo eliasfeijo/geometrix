@@ -272,5 +272,5 @@ are new, in a room params file:
   transition that announces the winner (the jump to a plain table was abrupt); a controls card large enough to read,
   inviting and in front of a newcomer with time to read it, with **H** pausing the training; "Passar admin para:"
   easier to find (a small select at the bottom of the form).
-- **Proposed by the owner at V1, not placed:** a capture-the-flag sub-mode (GDD 06) and voice or a simple chat for P
-  (GDD 08).
+- **Proposed by the owner at V1, settled the same day:** a capture-the-flag sub-mode waits until **after P** (GDD 06,
+  parked); the first playtest talks on **Discord** (GDD 08).
