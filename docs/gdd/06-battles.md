@@ -377,7 +377,7 @@
     (then kills, damage dealt, id), when each fell, and hover cards of who did what to whom;
   - **the controls card** (owner, 2026-12-03, V2) no longer opens at a room battle's countdown, and resuming a
     training's opening pause has only one countdown;
-  - **leaving the result** (owner, 2026-12-03, V2): it stays 15 s, each player may go back to the room before that,
+  - **leaving the result** (owner, 2026-12-03, V2): it stays 45 s, each player may go back to the room before that,
     and the admin may start the next battle meanwhile.
 
 ## Proposal

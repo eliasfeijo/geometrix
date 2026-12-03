@@ -78,7 +78,7 @@ keys refused), loaded from `GEO_ROOM_PARAMS` (default `params/room.json`):
 {
   "battle": { "inactivity": { "timeoutMs": 30000 } },
   "pause": { "countdownMs": 3000 },
-  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 15000, "pingMs": 2000, "pingTimeoutMs": 6000 },
+  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 45000, "pingMs": 2000, "pingTimeoutMs": 6000 },
   "badges": { "multiKill": 3, "loneWinnerHpPermille": 250, "flawlessMinPerSide": 2, "oneAgainstManyKills": 2 },
   "session": { "momentLeadInMs": 3000, "previewSpeed": 8 }
 }

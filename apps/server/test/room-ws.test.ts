@@ -184,7 +184,7 @@ describe("/ws/room", () => {
       protocol: PROTOCOL_VERSION,
       playerId: 2,
       presets: ["frontline", "marksman", "skirmisher"],
-      resultMs: 15000,
+      resultMs: 45000,
       pauseCountdownMs: 3000,
     });
     expect(welcome.arenas.map((a) => a.name)).toContain("duelo-1x1");
@@ -324,7 +324,7 @@ describe("/ws/room", () => {
     await after.flush();
     expect(after.screen().view.ended).not.toBeNull();
     expect(after.last("roomResult").battle).toBe(1);
-    timers.advance(15_000);
+    timers.advance(45_000);
     await after.flush();
     expect(after.last("roomState").room).toMatchObject({
       phase: "waiting",
