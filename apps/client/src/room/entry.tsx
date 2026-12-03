@@ -34,11 +34,14 @@ export function RoomEntry(props: {
   slot: string;
   message: string | null;
   onJoined(token: string): void;
+  /** A closed room's session stays readable (S-5). */
+  onSession(): void;
   onLeave(): void;
 }) {
   const [name, setName] = useState(() => loadName(window.localStorage));
   const [error, setError] = useState(props.message);
   const [busy, setBusy] = useState(false);
+  const [closed, setClosed] = useState(false);
   const submit = async (event: Event) => {
     event.preventDefault();
     setBusy(true);
@@ -49,7 +52,9 @@ export function RoomEntry(props: {
       saveRoomToken(window.localStorage, props.slot, props.code, token);
       props.onJoined(token);
     } catch (e) {
-      setError(roomHttpText(e instanceof ApiError ? e.code : "http"));
+      const reason = e instanceof ApiError ? e.code : "http";
+      setError(roomHttpText(reason));
+      setClosed(reason === "roomClosed");
       setBusy(false);
     }
   };
@@ -71,6 +76,13 @@ export function RoomEntry(props: {
           </button>
         </p>
         {error !== null && <p class="error">{error}</p>}
+        {closed && (
+          <p>
+            <button type="button" onClick={props.onSession}>
+              Ver a sessão
+            </button>
+          </p>
+        )}
       </form>
     </RoomShell>
   );

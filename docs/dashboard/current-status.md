@@ -6,15 +6,15 @@
 
 ## Now
 
-**Updated:** 2026-12-04 (V F6b merged: the V1 fixes; F7 next, then V2 and P; wave V orchestrated)
+**Updated:** 2026-12-03 (V closed: F1–F7, V1 and V2; next P, the friends' playtest)
 
 | | |
 |---|---|
 | **Milestone** | **M2 — The ambush** ([ROADMAP](../ROADMAP.md)). M0, M1 and M1.5 ✅ |
-| **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · K ✅ 2026-11-28 (K1, K2) · K+ ✅ 2026-12-01 (the arcane duelist; [spec](../specs/m2-arcane-duelist/spec.md), [tasks](../specs/m2-arcane-duelist/tasks.md); F1–F6, AD1–AD4) · **R ✅ 2026-12-03** (rebalance and pace; F1–F8b, C1–C4) |
-| **In progress** | **V — The combat mode**, as a wave of background lanes run by an orchestrator session (`run-wave` skill). **Last closed: V F6b, the V1 fixes** ([record](../specs/m2-combat-mode/tasks.md)): "Todos humanos"/"Todos bots" (D39), three-side zones drawn each battle (D37), the room's socket compressed (D38: a 5×5 from 31 to 2.4 KB/s per socket, so the bandwidth budget is met; 7.0% of a core per room, 0 late ticks), the result over the arena's last state (D40), a large controls card with trainings starting paused (D41, D42), the admin passed from the players' list (D43). Before it: F1–F6 and checkpoint V1 |
-| **Next front** | **V F7 — The session's screens** (cards, covers, hover preview, replay player; before P, D30) → **V2** (also checks F6b: PLAYTEST "The V1 fixes"), then **P** ([tasks](../specs/m2-combat-mode/tasks.md)) |
-| **Then** | **P — The friends' playtest**, only in the combat mode, talking on **Discord** (owner, V1; GDD 08); P writes the questionnaire's questions. Capture the flag waits until after P (GDD 06, parked). **G is paused**: whether the RTS world goes on (G, then E or T) is decided at P's checkpoint |
+| **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · K ✅ 2026-11-28 (K1, K2) · K+ ✅ 2026-12-01 (the arcane duelist; [spec](../specs/m2-arcane-duelist/spec.md), [tasks](../specs/m2-arcane-duelist/tasks.md); F1–F6, AD1–AD4) · **R ✅ 2026-12-03** (rebalance and pace; F1–F8b, C1–C4) · **V ✅ 2026-12-03** (the combat mode; [spec](../specs/m2-combat-mode/spec.md), [tasks](../specs/m2-combat-mode/tasks.md); F1–F7, V1, V2) |
+| **In progress** | Nothing. **Last closed: V — The combat mode** ([records](../specs/m2-combat-mode/tasks.md)), run as an orchestrated wave (F1–F7, F4 ∥ F5): rooms by link with an admin, closed arenas, the room on `/ws/room` (compressed: a 5×5 at ~2.4 KB/s per socket), SQLite records and the session, the client's room, battle, training and questionnaire, `dev:combat` and `soak:room`; V1's fixes (F6b, D37–D43); F7, the session screens and replay player, with V2's fixes made in the phase (D44–D56: followed moments and result details, a 45 s result with an exit, rooms listed and named in the lobby, bots with names, scored standouts with a podium). `PROTOCOL_VERSION` 13 (12 at F3, 13 for the room's name at V2); battle and sim untouched |
+| **Next front** | **P — The friends' playtest**, only in the combat mode: the local server through a free tunnel, friends joining by the room's link, talking on **Discord** (owner, V1; GDD 08); P writes the questionnaire's questions (`params/questions.txt` is a placeholder). P's session script and setup are to be written (`spec-slice` or a PLAYTEST group, as the owner prefers). The interpretations to watch are in the V2 record |
+| **Then** | P's checkpoint decides whether the RTS world goes on (G, then E or T). Capture the flag waits until after P (GDD 06, parked). **G is paused** |
 | **Waiting on the owner** | (1) G's [plan](../specs/m2-groups/plan.md) and (2) the bot's behavior in the world (C3; GDD 07 says why): both paused with G until P's checkpoint. (3) The failing §7 targets, to be revised (C4-3): crossing, first extra creep, a wanderer alive, creep gap and population at the end, recovery, tick cost, battle frames. (4) [ADR-0009](../adr/0009-prediction-in-the-lab.md) (`Proposed`): prediction as a lab experiment option. (5) `gambits.meleeBerthSteps` 3 (provisional, lab F7). (6) Whenever the owner wants: PLAYTEST lab group 7 (the movement options). (7) A design round on battles without a human at ×N and the opening hold's purpose (GDD 06's open question) |
 | **Blockers** | None |
 
@@ -54,6 +54,8 @@
    01's proposal with the agent's analysis).
 
 ### What the next front needs to know about the code
+
+- **V F7 and V2** (`apps/client/src/room/session/`): the session screen, covers and hover preview, the replay player with moments and the hash, the read-only session after close. **For P:** anyone who opens the site sees every room's name and address in the lobby, so share the tunnel's URL only with the friends. The room's name is optional and cannot be changed; the ranking tells bots apart by name; old sessions are scored with today's values but keep their recorded standouts and bot names. Not rerun after V2: the hover preview's timing (its code did not change) and `npm run capture` (the lobby and result screens changed: run it before refreshing the docs' images). Last `soak:room -- --battles 2`: 0 late ticks of 7,480, 5% of a core per room.
 
 - **V F6b**: the room draws the zones from the battle seed into the setup's rows, so **covers and replays must draw from `log.setup.arena`, never from the catalog's rows** (setups of three sides or more carry renamed zones). `resultMs` 8 s (was 5). The tunnel is still unmeasured with compression. To validate at V2 (F6b record): only the zones in use are drawn; in a room battle the large card covers the arena's middle during the 3 s countdown; P in training also shows the card; the first-visit flag is per browser.
 

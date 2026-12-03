@@ -344,9 +344,9 @@
       scored, not recorded, ended when the admin starts a battle with that player seated;
     - **a session outlives its room:** after a server restart the room reopens from its link with its score (the
       running battle is lost); a closed room's session stays readable by the same link;
-    - **the standouts:** badges per battle, the rarest first: the owner's multi-kill (3+ kills by one player) and
-      lone winner (the winning side's single creep at 25% HP or less), and the agent's flawless, the duelist's combo
-      ending in a kill, and one against many;
+    - **the standouts:** badges per battle: the owner's multi-kill (3+ kills by one player) and lone winner (the
+      winning side's single creep at 25% HP or less), and the agent's flawless, the duelist's combo ending in a kill,
+      and one against many;
     - **each battle's moments** on the replay's timeline (kills, multi-kill, the combo, a perfect parry, a guard
       broken, a killing backstab), with a list that jumps to each, 3 s before;
   - **a silent connection in the room** (owner, 2026-12-03, after slice V's F3): a player's connection that answers no
@@ -367,7 +367,28 @@
   - **the first playtest talks on Discord**, with no voice or chat in the game;
   - **learning** (same day, at the V1 fixes): the controls card opens by itself the first time someone enters a room,
     and **every training starts paused** with it in front; in a training **H (and P) pauses at once**, and resuming
-    counts down as usual; in a room battle H only shows the card.
+    counts down as usual; in a room battle H only shows the card;
+  - **reviewing the session during a battle** (owner, 2026-12-03, V F7): only who plays in a battle that starts is
+    taken to it; anyone else on the session screen or a replay stays, with a notice offering to watch;
+  - **following a replay** (owner, 2026-12-03, V2): the moments list names creeps in their side's color, the target
+    too, and highlights the latest moment the replay reached, scrolling with it; the moment asked for is marked apart
+    from that highlight; the timeline's marks have the sides' colors and a hover card of details;
+  - **the result table** (owner, 2026-12-03, V2), at a battle's end and in its replay: who survived longest first
+    (then kills, damage dealt, id), when each fell, and hover cards of who did what to whom;
+  - **the controls card** (owner, 2026-12-03, V2) no longer opens at a room battle's countdown, and resuming a
+    training's opening pause has only one countdown;
+  - **leaving the result** (owner, 2026-12-03, V2): it stays 45 s, each player may go back to the room before that,
+    and the admin may start the next battle meanwhile;
+  - **the lobby lists the rooms** (owner, 2026-12-03, V2): the open ones to enter and the closed ones with battles to
+    review, visible to whoever opens the site; the server's address is what is shared only with friends;
+  - **a room may be named** (owner, 2026-12-03, V2): its address follows the name (editable, never one a room
+    already had);
+  - **bots have names** (owner, 2026-12-03, V2), the world's creep names, one per place of a room, shown as players'
+    names are, saying "bot" in the lists; a faint light behind the shape tells the humans;
+  - **the standouts have points** (owner, 2026-12-03, V2; the values provisional,
+    [spec §6](../specs/m2-combat-mode/spec.md)): the session orders by them, ranks on a podium the three with the most
+    points, players and bots (all their badges summed), and shows each earner in their side's color; one against many reads "sozinho: N kills", asks a side that started with at
+    least 2 and explains itself under the pointer.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is

@@ -44,6 +44,8 @@ import { SoakRoomClient } from "./soak-room-client.ts";
 const INPUT_MS = 200;
 /** Longer than any battle: the inactivity clock ends a stalled one. */
 const BATTLE_TIMEOUT_MS = 10 * 60_000;
+/** Past the room's result time, which the soak waits out. */
+const RESULT_TIMEOUT_MS = 2 * 60_000;
 const STARTUP_TIMEOUT_MS = 60_000;
 const ROOT = new URL("../../../", import.meta.url);
 
@@ -255,6 +257,7 @@ async function play(room: Room): Promise<void> {
     await admin.until(
       () => admin.room!.phase === "waiting",
       `back to the room after ${n}`,
+      RESULT_TIMEOUT_MS,
     );
   }
 }

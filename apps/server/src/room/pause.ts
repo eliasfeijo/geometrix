@@ -7,7 +7,8 @@
 //
 // A training's pause is instant (D42): P stops it at once, with no countdown to
 // pause, and a P while it counts down to resume stops it again. Resuming counts
-// down all the same.
+// down all the same, except while the battle's own countdown to its start is
+// still to run (D46): that one is the resume's, so the battle goes on at once.
 //
 // The battle runs while pausing and stands still while paused or resuming:
 // `hold` stops and restarts its clock, so time held is not owed. Who may
@@ -23,6 +24,8 @@ export type PauseHooks = {
   hold(held: boolean): void;
   /** The state changed: tell the room (the hold message). */
   changed(): void;
+  /** Whether the battle's own countdown to its start still has to run. */
+  starting(): boolean;
 };
 
 export class RoomPause {
@@ -75,7 +78,8 @@ export class RoomPause {
    */
   request(player: number): "countingDown" | null {
     if (this.current === "paused") {
-      this.countdown("resuming");
+      if (this.instant && this.hooks.starting()) this.go();
+      else this.countdown("resuming");
     } else if (this.instant) {
       this.pauser = player;
       this.stand();
@@ -116,6 +120,11 @@ export class RoomPause {
       this.stand();
       return;
     }
+    this.go();
+  }
+
+  /** The battle goes on. */
+  private go(): void {
     this.current = null;
     this.pauser = null;
     this.hooks.hold(false);

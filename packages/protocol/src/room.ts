@@ -6,6 +6,7 @@
 // "@geometrix/protocol/stream". The client's messages and the HTTP bodies,
 // checked with zod, are in room-messages.ts.
 
+import { NAMES, nameAt } from "@geometrix/sim";
 import type {
   Arena,
   BattleLog,
@@ -85,6 +86,8 @@ export type RoomPlayerView = {
 /** The room as everyone in it sees it (roomState), no tokens. */
 export type RoomView = {
   code: string;
+  /** The room's name, or null for one known by its code alone (D54). */
+  title: string | null;
   admin: number;
   players: RoomPlayerView[];
   form: RoomForm;
@@ -206,6 +209,26 @@ export type Badge =
       tick: number;
       count: number;
     };
+
+/** The badges' thresholds and scores (room params `badges`; D32, D56). */
+export type BadgeParams = {
+  multiKill: number;
+  loneWinnerHpPermille: number;
+  flawlessMinPerSide: number;
+  oneAgainstManyKills: number;
+  /** One against many asks a side that started with this many (D56). */
+  oneAgainstManyMinPerSide: number;
+  /** What a badge is worth, which orders the session's standouts (D56). */
+  scores: {
+    multiKill: number;
+    oneAgainstMany: number;
+    /** On a multi-kill or a one against many, per kill past its threshold. */
+    extraKill: number;
+    loneWinner: number;
+    duelistCombo: number;
+    flawless: number;
+  };
+};
 
 export type MomentKind =
   | "kill"
@@ -368,6 +391,9 @@ export type RoomHttpError =
   | "unknownRoom"
   | "roomClosed"
   | "unknownBattle"
+  /** Another room, open or closed, has the address asked for (D54). */
+  | "slugTaken"
+  | "invalidSlug"
   /** The asker is seated in the running battle (D34). */
   | "inBattle"
   | "notAdmin";
@@ -375,6 +401,7 @@ export type RoomHttpError =
 /** A room as its session names it. */
 export type RoomSessionRoom = {
   code: string;
+  title: string | null;
   /** ISO times; `closedAt` null while the room is open. */
   createdAt: string;
   closedAt: string | null;
@@ -400,13 +427,36 @@ export type RoomBattleRecord = RoomBattleListing & {
 export type RoomBattlesResponse = {
   room: RoomSessionRoom;
   /** The room params the session screens use (spec section 6). */
-  session: { momentLeadInMs: number; previewSpeed: number };
+  session: {
+    momentLeadInMs: number;
+    previewSpeed: number;
+    badges: BadgeParams;
+  };
   /** In battle order. */
   battles: RoomBattleListing[];
 };
 
 /** GET /api/rooms/<code>/questions. */
 export type RoomQuestionsResponse = { questions: string[] };
+
+/** A room as the lobby lists it (D53). */
+export type RoomSummary = {
+  code: string;
+  title: string | null;
+  createdAt: string;
+  /** Null while the room is open. */
+  closedAt: string | null;
+  /** The admin's name. */
+  admin: string;
+  players: number;
+  /** Players connected now; none in a closed room. */
+  connected: number;
+  /** Stored battles. */
+  battles: number;
+};
+
+/** GET /api/rooms: the open rooms, then the closed ones with battles. */
+export type RoomsResponse = { rooms: RoomSummary[] };
 
 /** One player's answers to the questionnaire (D28), one per question. */
 export type RoomAnswers = {
@@ -428,3 +478,53 @@ export type RoomSessionFile = {
   battles: RoomBattleRecord[];
   answers: RoomAnswers[];
 };
+
+// A room's code (D54): the address its creator chose, a slug in lower case, or
+// else a random one of 12 characters of Crockford's base32 in upper case.
+
+export const ROOM_TITLE_MAX = 48;
+export const ROOM_SLUG_MAX = 48;
+
+const RANDOM_CODE = /^[0-9A-HJKMNP-TV-Z]{12}$/i;
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+export const isRandomCode = (code: string): boolean => RANDOM_CODE.test(code);
+
+/** A code as stored, from any case. */
+export function canonicalRoomCode(raw: string): string {
+  return isRandomCode(raw) ? raw.toUpperCase() : raw.toLowerCase();
+}
+
+/**
+ * Whether a room may take `slug` as its address. One that reads as a random
+ * code is refused, so a code's shape says which it is.
+ */
+export function isRoomSlug(slug: string): boolean {
+  return slug.length <= ROOM_SLUG_MAX && SLUG.test(slug) && !isRandomCode(slug);
+}
+
+/** A name as an address: "Final de Sábado!" → "final-de-sabado". */
+export function roomSlug(title: string): string {
+  return title
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-/, "")
+    .slice(0, ROOM_SLUG_MAX)
+    .replace(/-$/, "");
+}
+
+/** Room enough for a side's places before the next side's names start. */
+const NAMES_PER_SIDE = 40;
+
+/**
+ * A bot's name (D55): one of the world's creep names, its own for each place
+ * of a room and the same in every battle there, so the form shows it before
+ * the start. The room's code picks where in the list its names begin.
+ */
+export function botName(code: string, side: number, place: number): string {
+  let from = 0;
+  for (const c of code) from = (from * 31 + c.charCodeAt(0)) % NAMES.length;
+  return nameAt((from + side * NAMES_PER_SIDE + place) % NAMES.length);
+}

@@ -1,0 +1,529 @@
+/* The session's screens (M2 combat mode plan sections 7.6 and 7.7). */
+
+.session {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.session-running {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 12px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.session-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.session-body h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.session-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.session-cards li {
+  display: flex;
+}
+
+.session-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 10px;
+  text-align: left;
+  background: var(--panel);
+}
+
+.session-cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 4px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* A column per side, two to a row of a card, a participant to a line. */
+.session-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.session-lineup {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.session-name {
+  overflow: hidden;
+  padding-left: 6px;
+  border-left: 2px solid;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A card's badges, a line each, the worthiest on top (D56). */
+.session-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: auto;
+}
+
+.session-badge-slot {
+  display: flex;
+}
+
+.session-badge {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 12px;
+}
+
+.session-badge-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.session-badge-who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 3px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.session-badge-slot:first-child .session-badge {
+  border-color: rgb(255 209 102 / 0.55);
+  background: rgb(255 209 102 / 0.07);
+}
+
+.session-score {
+  color: #ffd166;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A player's badges in the podium's card, a line each. */
+.session-earned {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.session-earned .session-score {
+  margin-left: auto;
+}
+
+/* The podium: gold, silver and bronze, the first the widest. */
+.session-podium {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  align-items: end;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.session-step {
+  --medal: #ffd166;
+}
+
+.session-step-2 {
+  --medal: #cfd6e4;
+}
+
+.session-step-3 {
+  --medal: #d99a6c;
+}
+
+.session-step-slot {
+  display: flex;
+}
+
+.session-step-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 10px 16px;
+  text-align: left;
+  border: 1px solid var(--medal);
+  border-radius: 8px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--medal) 16%, var(--panel)),
+    var(--panel) 65%
+  );
+}
+
+.session-step-1 .session-step-card {
+  padding: 18px 18px;
+  box-shadow: 0 0 18px rgb(255 209 102 / 0.22);
+}
+
+/* A glint that crosses the first place now and then. */
+.session-step-1 .session-step-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.13) 50%,
+    transparent 60%
+  );
+  transform: translateX(-100%);
+  animation: session-glint 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes session-glint {
+  0% {
+    transform: translateX(-100%);
+  }
+  30%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-step-1 .session-step-card::after {
+    animation: none;
+  }
+}
+
+.session-place {
+  color: var(--medal);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.session-step-1 .session-place {
+  font-size: 34px;
+}
+
+.session-step-what {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.session-step-who {
+  overflow: hidden;
+  padding-left: 4px;
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.session-step-1 .session-step-who {
+  font-size: 20px;
+}
+
+.session-you {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #ffd166;
+  color: #14161b;
+  font-size: 11px;
+}
+
+.session-step-card .session-score {
+  color: var(--medal);
+  font-size: 20px;
+}
+
+.session-step-1 .session-step-card .session-score {
+  font-size: 30px;
+}
+
+.session-step-card.session-yours {
+  border-width: 2px;
+}
+
+@media (max-width: 820px) {
+  .session-podium {
+    grid-template-columns: 1fr;
+  }
+}
+
+.session-cover .battle-arena {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+/* A preview's damage numbers and notices are the live battle's HUD. */
+.session-cover .battle-arena text {
+  display: none;
+}
+
+.session-cover .muted {
+  font-size: 12px;
+  text-align: center;
+}
+
+.session-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+}
+
+/* The replay player (plan 7.7). */
+
+.session-player {
+  --battle-chrome: 230px;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 12px;
+  padding: 12px;
+}
+
+.session-player-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.session-stage {
+  display: flex;
+  justify-content: center;
+}
+
+.session-stage .battle-arena {
+  width: 100%;
+}
+
+.session-result {
+  width: 100%;
+}
+
+.session-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.session-time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-timeline input {
+  width: 100%;
+  margin: 0;
+}
+
+.session-timeline p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+/* The marks stand over the range, whose thumb's center stops short of its
+   ends by half the thumb. */
+.session-marks {
+  position: relative;
+  margin: 0 8px;
+}
+
+/* No transform on the slot: the card inside it is placed against the window. */
+.session-mark-slot {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  width: 0;
+}
+
+.session-mark-slot.session-first {
+  justify-content: flex-start;
+}
+
+.session-mark-slot.session-last {
+  justify-content: flex-end;
+}
+
+.session-mark {
+  flex: none;
+  padding: 0 3px;
+  font: 600 12px/16px var(--font-game);
+}
+
+.session-mark-moment p {
+  margin: 4px 0 0;
+}
+
+.session-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.session-side h3 {
+  margin: 6px 0 4px;
+}
+
+.session-moments {
+  /* The items' offsetTop is measured from the list, to scroll to them. */
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The time in its own column: a long line wraps beside it. */
+.session-moments button {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+}
+
+/* On the replay's time: filled. Asked for: outlined (D48). */
+.session-moments button.session-current {
+  background: var(--panel-2);
+  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: 600;
+}
+
+.session-moments button.session-picked,
+.session-mark.session-picked {
+  outline: 2px dashed #ffd166;
+  outline-offset: -2px;
+}
+
+/* The moments take what "Na arena" leaves of the column, and scroll within;
+   the column itself does not. */
+.session-side > .session-moments-panel {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 160px;
+}
+
+.session-side > .session-here {
+  flex: none;
+}
+
+/* A crowd: the sides two to a row, a participant's shape, name and HP. */
+.session-here.session-crowded .session-here-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+}
+
+.session-here.session-crowded h3 {
+  margin: 0 0 2px;
+}
+
+.session-here.session-crowded .battle-roster {
+  gap: 1px;
+  font-size: 12.5px;
+}
+
+.session-here.session-crowded .battle-roster li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+
+.session-here.session-crowded .battle-roster li > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  /* Room for the light behind a human's shape. */
+  padding-left: 3px;
+}
+
+.session-here.session-crowded .battle-hint {
+  display: none;
+}
+
+/* Twenty rows in the arena's place; a window too short for them scrolls the
+   table alone, the controls staying in sight. */
+.session-stage:has(.session-result) {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.session-result.session-crowded h2 {
+  margin-bottom: 2px;
+}
+
+.battle-result.session-crowded th,
+.battle-result.session-crowded td {
+  padding: 1px 8px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.session-match {
+  color: var(--ok);
+}
+
+@media (max-width: 860px) {
+  .session {
+    height: auto;
+  }
+
+  .session-player {
+    grid-template-columns: 1fr;
+  }
+
+  .session-moments {
+    max-height: 40vh;
+  }
+}

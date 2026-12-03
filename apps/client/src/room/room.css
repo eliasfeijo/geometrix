@@ -476,8 +476,17 @@ input.room-changed {
   margin: 6px 0 4px;
 }
 
+/* The arena in the middle of the room left under the bar (D51). */
 .room-stage {
   position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.room-stage .battle-arena {
+  margin-inline: auto;
 }
 
 /* The result over the arena's last state (D40; plan 7.4). */
@@ -554,6 +563,46 @@ input.room-changed {
   }
 }
 
+/* The details over a result's number or a replay's mark (D48, D49). */
+.hover-card {
+  position: fixed;
+  z-index: 50;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.55);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.hover-card h3 {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.hover-card p {
+  margin: 4px 0 0;
+}
+
+.hover-card ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-detail {
+  border-bottom: 1px dotted var(--muted);
+  cursor: help;
+}
+
 /* "Treinar" and the questionnaire (plan 7.5). */
 
 .room-gap {
@@ -582,4 +631,12 @@ input.room-changed {
   border-radius: 4px;
   padding: 4px 6px;
   resize: vertical;
+}
+
+.room-last-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
 }

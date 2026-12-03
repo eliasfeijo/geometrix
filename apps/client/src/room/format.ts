@@ -39,16 +39,19 @@ export function emptyPlaces(form: RoomForm): { side: number; place: number }[] {
 
 /** Where the next battle stands, on the right of its title. */
 export function nextState(view: RoomView): string {
-  if (view.phase !== "waiting") return "em andamento";
+  if (view.phase === "running") return "em andamento";
   if (view.startIssue === null) return "pronta";
   if (view.startIssue === "arenaDoesNotFit") return "a arena não cabe";
   const empty = emptyPlaces(view.form).length;
   return empty === 1 ? "falta 1 jogador" : `faltam ${empty} jogadores`;
 }
 
-/** "● bot · atirador · difícil". */
-export function botText(place: Extract<Place, { kind: "bot" }>): string {
-  return `${DNA_GLYPHS[place.dna]} bot · ${PRESET_LABELS[place.preset]} · ${REACTION_LABELS[place.reaction]}`;
+/** "● Taro · bot · atirador · difícil". */
+export function botText(
+  place: Extract<Place, { kind: "bot" }>,
+  name: string,
+): string {
+  return `${DNA_GLYPHS[place.dna]} ${name} · bot · ${PRESET_LABELS[place.preset]} · ${REACTION_LABELS[place.reaction]}`;
 }
 
 export const dnaText = (dna: keyof typeof DNA_LABELS) =>
@@ -124,25 +127,33 @@ export function scoreTitle(battles: number): string {
 
 const KILL_NAMES = ["", "", "double", "triple", "quadra", "penta"];
 
+/** "triple kill", "último de pé": what a badge is called (D32). */
+export function badgeName(badge: Badge): string {
+  switch (badge.kind) {
+    case "multiKill":
+      return KILL_NAMES[badge.count] !== undefined
+        ? `${KILL_NAMES[badge.count]} kill`
+        : `${badge.count} kills`;
+    case "loneWinner":
+      return "último de pé";
+    case "duelistCombo":
+      return "combo do duelista";
+    case "oneAgainstMany":
+      return `sozinho: ${badge.count} kills`;
+    case "flawless":
+      return "sem baixas";
+  }
+}
+
 /** "triple kill (Elias)": a badge and who earned it (D32). */
 export function badgeText(badge: Badge, summary: BattleSummary): string {
   if (badge.kind === "flawless") {
-    return `sem baixas (lado ${sideLetter(badge.side)})`;
+    return `${badgeName(badge)} (lado ${sideLetter(badge.side)})`;
   }
   const who =
     summary.participants.find((p) => p.participant === badge.participant)
       ?.name ?? "?";
-  const what =
-    badge.kind === "multiKill"
-      ? KILL_NAMES[badge.count] !== undefined
-        ? `${KILL_NAMES[badge.count]} kill`
-        : `${badge.count} kills`
-      : badge.kind === "loneWinner"
-        ? "último de pé"
-        : badge.kind === "duelistCombo"
-          ? "combo do duelista"
-          : "um contra todos";
-  return `${what} (${who})`;
+  return `${badgeName(badge)} (${who})`;
 }
 
 /** The sides' sizes of a battle that ran. */

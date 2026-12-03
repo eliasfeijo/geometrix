@@ -12,6 +12,8 @@ export type Room = {
   control: RoomControl;
   /** Back to the start page. */
   leave(): void;
+  /** The session screen (null), or a battle's replay (plan 7.6, 7.7). */
+  openSession(battle: number | null): void;
 };
 
 export const RoomContext = createContext<Room | null>(null);

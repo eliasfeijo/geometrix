@@ -1,6 +1,7 @@
 // Wires the server together: the hosted worlds, the combat mode's rooms,
 // HTTP and WebSocket.
 
+import { canonicalRoomCode } from "@geometrix/protocol";
 import { randomBytes, randomInt } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -75,6 +76,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     isoNow: clock,
     battleParams: roomDefaults,
     randomBytes,
+    stored: (code) => store.room(code) !== undefined,
     onAdd: (host) => keepRoom(store, host, clock),
   });
   const roomProblems = reopenRooms(rooms, store, roomDefaults);
@@ -85,7 +87,7 @@ export async function startApp(options: AppOptions): Promise<App> {
       rooms: {
         rooms,
         store,
-        session: roomParams.session,
+        session: { ...roomParams.session, badges: roomParams.badges },
         questionsFile: config.questionsFile,
         clock,
       },
@@ -110,7 +112,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     defaultParams: roomDefaults,
     resultMs: roomParams.times.resultMs,
     closedRoom: (code) =>
-      (store.room(code.toUpperCase())?.closedAt ?? null) !== null,
+      (store.room(canonicalRoomCode(code))?.closedAt ?? null) !== null,
     pauseCountdownMs: roomParams.pause.countdownMs,
     timers,
     pingMs: roomParams.times.pingMs,

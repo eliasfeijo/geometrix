@@ -1,6 +1,6 @@
 # M2 tasks — The combat mode
 
-**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1–F5 ✅ (2026-12-03); F6 ✅ and V1 played (2026-12-03); F6b ✅ (the V1 fixes, 2026-12-03); **F7 next** → V2, then P (owner, V1). Branches `m2/combat-f<n>-<slug>` (skill `commit`).
+**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1–F5 ✅ (2026-12-03); F6 ✅ and V1 played (2026-12-03); F6b ✅ (the V1 fixes, 2026-12-03); F7 ✅ and V2 played, its fixes made in the phase (2026-12-03); **P next** (owner, V1). Branches `m2/combat-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -384,7 +384,7 @@ the command that restarts the server with the same room and the one that downloa
 there is no button for it); the `room` and `room-battle` capture scenes; the PLAYTEST V1 groups. `battle`, `sim`,
 `junction`, `client`, `protocol` and the versions untouched. No screenshot copied to `docs/img/` (the owner's call).
 
-**Owner's request (2026-12-04, relayed by the orchestrator):** the soak's default cut to about 10 minutes at most.
+**Owner's request (2026-12-03, relayed by the orchestrator):** the soak's default cut to about 10 minutes at most.
 The default is now 4 battles per room, two of them 5×5; the plan's 20 per room is `--battles 20` and **was not run
 to the end in this phase** (the first run of it was stopped).
 
@@ -552,12 +552,117 @@ Vitest's 5 s limit, green alone and on the second full run); `geo verify --seed 
 
 ## F7 — The session's screens (before P: owner, V1)
 
-- [ ] The session screen from the room and from `?room=<code>&session`: cards with format, players, winner,
+- [x] The session screen from the room and from `?room=<code>&session`: cards with format, players, winner,
       duration and badges, ordered by the rarest badge then newest (S-1, D32, D34; plan §7.6)
-- [ ] Covers: each log replayed lazily to its cover tick and drawn small (D34)
-- [ ] The hover preview at `previewSpeed` inside the cover; the 300 ms target measured and recorded (S-2)
-- [ ] The replay player: play, pause, speeds, the timeline with the moments, the list jumping with the lead-in, the
+- [x] Covers: each log replayed lazily to its cover tick and drawn small (D34)
+- [x] The hover preview at `previewSpeed` inside the cover; the 300 ms target measured and recorded (S-2)
+- [x] The replay player: play, pause, speeds, the timeline with the moments, the list jumping with the lead-in, the
       result table, the hash checked (S-3, S-4, D33; plan §7.7)
-- [ ] The read-only session after the room closes (S-5)
-- [ ] The PLAYTEST V2 group
-- [ ] **Checkpoint V2:** the owner goes through a V1 session's screens (P17)
+- [x] The read-only session after the room closes (S-5)
+- [x] The PLAYTEST V2 group
+- [x] **Checkpoint V2:** the owner goes through a V1 session's screens (P17), played 2026-12-03
+
+### F7 record (2026-12-03)
+
+**Delivered:** the session's screens in `apps/client/src/room/session/`: the card list (the standouts first, the
+rarest badge first, then the others, newest first), reached from the room ("Sessão", "ver na sessão" with the last
+battle's rarest badge), from `?room=<code>&session[&battle=<n>]` and from a closed room ("Ver a sessão"); covers
+replayed in the browser to the cover tick, a battle at a time in idle time; the hover preview; the replay player
+(play and Space, ×1 ×2 ×4 ×8, the timeline with the moments' marks, the list jumping 3 s before each, "Na arena",
+the result table, "replay confere ✓"); the read-only session; the admin's download. `packages/` and the server
+untouched: `BATTLE_VERSION`, `SIM_VERSION` and `PROTOCOL_VERSION` (12) as before.
+
+**Owner's decision (2026-12-03, before coding; spec D44, S-6, GDD 06):** when a battle starts, only who plays in it
+is taken from the session screen to it (and is in the room after it); anyone else stays, with "Batalha em andamento"
+**[ assistir ]**.
+
+**Verification:** `npm run check` green (3,734 tests, 115 s); `geo battle verify` green. A scratch Playwright script
+on a real server (port 8141) over a copy of V1's database: all 7 battles reach their stored hash in the browser; the
+admin's download of the closed room's session passes `geo battle verify --log` (7 of 7); D44 with three tabs (the
+seated player taken, the spectator kept and then watching); a closed room read with and without a token (the only
+console error: the refused join's 404). No component is rendered in the client's tests (pure logic only).
+
+**Timings** (this machine, quiet):
+
+| Reading | Result |
+|---|---|
+| Hover → first preview frame, browser, the log already fetched for its cover | 4–6 ms |
+| A hover right after a reload, wall time from the script (hover included) | 160–183 ms (target 300) |
+| The client test on a 5 × 5 (parse, create, tick 0) | under 1 ms |
+| V1's 7 covers on screen, from opening the page | 0.5 s |
+| Replay to the cover tick in Node, per V1 battle (1×1 to 5×5×5) | 5–99 ms |
+| Dragging to the end of the longest V1 battle (1,168 ticks), hash included | 131 ms |
+
+Covers are not too slow here: plan §10's fallback (the view at the cover tick in the summary) is not proposed.
+
+**Interpretations (to validate at V2):**
+
+1. A badge's rarity is the share of the session's battles with a badge of its kind; ties go to the newest. A card's
+   badges are rarest first; a bot is "▲ bot" there too.
+2. The cover is the view before the last kill's tick is stepped (the victim still up), with no HUD; on arenas wider
+   than 24 cells it draws the creeps larger. Without a kill, the last tick.
+3. The preview starts at tick 0 (countdown included), shows the attack's marks without their texts, and stays on the
+   last state while the mouse stays.
+4. The player starts playing at ×1; a jump (list or mark) plays from there. At the end the arena stays 2 s (as the
+   live verdict's) before the table takes its place.
+5. Moments' texts beyond the wireframe's: "kill pelas costas · … derruba …", mark "b costas", "kill · ● caiu" for a
+   death with no killer; a bot is "bot" with its glyph. Marks of one tick share one; close ones stack in up to three
+   rows.
+6. A closed room has no arena catalog: the player shows the arena's name ("tres-3x3x3"). It says nobody's admin, so
+   whoever kept a token there gets "Baixar sessão" and the server refuses all but the admin's. An open room's session
+   link without a token is read-only too, with "← Sala" leading to the name's form.
+7. A card shows its duration once its cover (the log with the tick rate) is in, or right away while in the room.
+
+### V2 record (2026-12-03)
+
+Played by the owner in this phase's session, over a copy of V1's database and then over rooms made there (port 8141),
+in groups V2-A to V2-D of [PLAYTEST](../../PLAYTEST.md) and V2-E to V2-O on what was being fixed. The lane was not to
+implement the findings; at V2-D the owner asked for them **now, here**, and the phase grew by D45–D56. The owner
+closed V2 after V2-O.
+
+| Group | What the owner found | What was done |
+|---|---|---|
+| A | The card and the paused training are fine; resuming a training's opening pause took longer than 3 s, stuck on "3" (two countdowns, 6 s) | D46: one countdown |
+| B | Admin tools found; the card over the arena at a room battle's countdown is noise (training: fine); the end is great; three sides are more balanced; the watcher stayed on the session as wanted; nothing choppier | D47: no card at a room battle's countdown |
+| C | The session is good; the replay's moments lack the sides' colors and the target, wrap badly, and should light up as the replay passes them | D45 |
+| D | Jumps land well; picking a moment lit an earlier one; marks want colors and a hover card; the table wants ordering, the time of each fall and details | D48, D49 |
+| E | Good; the result wants longer and a way out; the arena hangs from the corner | D50, D51 |
+| F | 45 s; the score's headers are misaligned; players' shapes missing on cards; the lobby should list rooms | D50, D52, D53 |
+| G, H | A room wants a name and address, collisions handled; bots want names of their own, humans told apart | D54, D55 |
+| I | Keep saying "bot"; the glowing name is ugly, a faint light behind the shape instead | D55 as it is |
+| J | The light is good; the cards of crowded battles do not read | Sides in columns, a participant to a line (plan §7.6) |
+| K | The cards read; a crowded replay grows inner scrollbars | "Na arena" and the table drawn tight, only the moments scroll |
+| L | "Um contra todos" on a bot that lost: unclear. After the explanation: rename and explain, no 1×1×1 gift, points per badge, sides' colors, a rewarding presentation | D56 |
+| M, N, O | A podium of single badges is not it: rank each one's sum; points and colors are good; bots enter, marked | D56 as it is; **closed** |
+
+**F6b's items:** only the zones in use drawn: accepted (three sides "more balanced"). The large card over a room
+battle's countdown: rejected (D47). P bringing the card in training and the first-visit flag per browser: nothing
+raised.
+
+**Superseded from the F7 record:** interpretation 1 (rarity orders the standouts: now points, D56) and the bot's name
+in interpretation 5.
+
+**Changed outside the client:** the server (the training's resume, the result's exit, the lobby's list, named rooms,
+bots' names, the badges' threshold and the session's badge params), `packages/protocol` (**`PROTOCOL_VERSION` 13**:
+the room's title) and `params/room.json` (`times.resultMs` 45,000; `badges.oneAgainstManyMinPerSide` and
+`badges.scores`). `packages/battle` and `packages/sim` untouched. The room soak waits up to 2 min for "back to the
+room", for the longer result.
+
+**Verification at the close:** `npm run check` green (183 files, 3,751 tests); `geo battle verify` green;
+`npm run soak:room -- --battles 2` OK (4 battles, both sessions replay to every hash, 0 late ticks of 7,480, server
+CPU 5.0% of a core per room, 5 × 5 wire worst 2.7 KB/s a socket). The hover preview's timing was not measured again
+(its code did not change).
+
+**Interpretations left to P:**
+
+1. A room's name is optional (without one, a random code); a room cannot be renamed; a closed room with no battle is
+   not listed.
+2. Bots' names do not skip a human's name.
+3. The light behind a human's shape is not on the events log nor on the verdict's sentence.
+4. Points are computed in the client from the params the session is listed with, so an old session is scored by
+   today's values; its stored badges and bot names stay as recorded.
+5. A bot is one on the podium across battles by its name; a flawless side's points go to each of its creeps; equals
+   go by the best badge, then a player before a bot.
+6. A training reloaded mid-way has no hover cards in its result; dragging the timeline drops the picked moment.
+7. Whoever opens the site sees every room's name and address (D53): what P shares is the tunnel's URL.
+

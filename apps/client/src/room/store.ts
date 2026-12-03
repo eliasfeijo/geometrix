@@ -20,6 +20,7 @@ import type { ConnectionStatus } from "../connection.ts";
 import { NOTICE_MS, type Notice } from "../store.ts";
 import type { RoomAck, RoomConnection, RoomMessage } from "./connection.ts";
 import { EMPTY_QUESTIONNAIRE, type Questionnaire } from "./answers.ts";
+import { EMPTY_TALLY, tallied, type Tally } from "./breakdown.ts";
 import { roomRejectText } from "./texts.ts";
 
 /** What the welcome says once. */
@@ -38,6 +39,8 @@ export type RoomScreen = FramedScreen & {
   training: boolean;
   arenaName: string;
   seats: RoomSeat[];
+  /** Who hit whom since the start; null on a screen opened after it (D49). */
+  tally: Tally | null;
 };
 
 /** The pause of the battle on screen; `endsAt` null while paused. */
@@ -63,6 +66,7 @@ export function openedRoomScreen(
     training: message.training,
     arenaName: message.arenaName,
     seats: message.seats,
+    tally: message.view.tick === 0 ? EMPTY_TALLY : null,
   };
 }
 
@@ -80,6 +84,15 @@ export function screenAfter(
     ? room.training.includes(player)
     : room.battle !== null;
   return there ? screen : null;
+}
+
+/**
+ * Whether the screen is a battle the player takes part in, or their training
+ * (D44): it takes them from the session screen.
+ */
+export function playsIn(screen: RoomScreen | null, player: number): boolean {
+  if (screen === null) return false;
+  return screen.training || screen.seats.some((s) => s.player === player);
 }
 
 /** The participant a player plays on the screen, while it is in the arena. */
@@ -155,7 +168,13 @@ export class RoomStore {
       case "battleFrame": {
         const screen = this.screen.value;
         if (screen === null || screen.battle !== message.battleId) return;
-        this.screen.value = framed(screen, message, now);
+        this.screen.value = {
+          ...framed(screen, message, now),
+          tally:
+            screen.tally === null
+              ? null
+              : tallied(screen.tally, message.events),
+        };
         return;
       }
       case "roomHold":
@@ -180,6 +199,19 @@ export class RoomStore {
         return;
       }
     }
+  }
+
+  /**
+   * D50: out of a room battle's result before its time is up, for this page
+   * alone; the next battle opens as any other.
+   */
+  leaveResult(): void {
+    const screen = this.screen.value;
+    if (screen === null || screen.training || screen.current.ended === null) {
+      return;
+    }
+    this.screen.value = null;
+    this.hold.value = null;
   }
 
   /** A hold that ends while the socket is down sends nothing. */

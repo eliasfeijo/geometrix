@@ -7,6 +7,7 @@
 // The phase: `waiting` (the room screen), `running` (a battle on), `result`
 // (its result table, for `resultMs`), then `waiting` again (D23).
 
+import { botName } from "@geometrix/protocol";
 import {
   DEFAULT_PRESETS,
   DNAS,
@@ -29,7 +30,6 @@ import {
   clearScore,
   connect,
   disconnect,
-  DNA_LABELS,
   fighter,
   free,
   handover,
@@ -226,6 +226,7 @@ export class RoomHost {
     const m = this.current;
     return {
       code: m.code,
+      title: m.title ?? null,
       admin: m.admin,
       players: m.players.map((p) => ({
         id: p.id,
@@ -243,7 +244,7 @@ export class RoomHost {
       training: [...this.trainings.keys()].sort((a, b) => a - b),
       startIssue: startIssue(
         m,
-        this.currentPhase !== "waiting",
+        this.currentPhase === "running",
         this.options.catalog,
       ),
     };
@@ -437,7 +438,7 @@ export class RoomHost {
     if (by !== this.current.admin) return "notAdmin";
     const issue = startIssue(
       this.current,
-      this.currentPhase !== "waiting",
+      this.currentPhase === "running",
       this.options.catalog,
     );
     if (issue !== null) return issue;
@@ -457,6 +458,11 @@ export class RoomHost {
     for (const s of seats) {
       if (s.player === null) continue;
       this.endTraining(s.player);
+    }
+    // D50: a result still showing gives way to the new battle.
+    if (this.resultTimer !== null) {
+      this.options.timers.clearTimeout(this.resultTimer);
+      this.resultTimer = null;
     }
     this.running = battle;
     this.startedAt = this.options.isoNow();
@@ -565,7 +571,7 @@ export class RoomHost {
         ],
         [
           fighter(
-            `${DNA_LABELS[botDna]} (bot)`,
+            botName(this.current.code, 1, 0),
             botDna,
             presetGambits(DEFAULT_PRESETS[botDna]),
             "easy",

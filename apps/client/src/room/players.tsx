@@ -12,6 +12,8 @@ import {
   scoreTitle,
   sortedScore,
 } from "./format.ts";
+import { rankedBadges } from "./session/texts.ts";
+import { useSessionData } from "./session/use-session.ts";
 
 export function PlayerList() {
   const { control } = useRoom();
@@ -66,10 +68,10 @@ export function ScoreTable() {
           <thead>
             <tr>
               <th>jogador</th>
-              <th>batalhas</th>
-              <th>vitórias</th>
-              <th>kills</th>
-              <th>mortes</th>
+              <th class="battle-num">batalhas</th>
+              <th class="battle-num">vitórias</th>
+              <th class="battle-num">kills</th>
+              <th class="battle-num">mortes</th>
             </tr>
           </thead>
           <tbody>
@@ -92,24 +94,33 @@ export function ScoreTable() {
   );
 }
 
-/** Hidden before the first battle. */
+/**
+ * Hidden before the first battle. Its best badge is the worthiest
+ * (plan 7.2, note 9), and "ver na sessão" opens its replay.
+ */
 export function LastBattle() {
-  const { store } = useRoom();
+  const { code, store, openSession } = useRoom();
   const room = useRoomView();
   const result = store.result.value;
+  const { data } = useSessionData(code, result?.battle ?? null);
   if (room === null || result === null) return null;
   const tps = room.view.params.tick.ticksPerSecond;
+  const best =
+    data === null
+      ? undefined
+      : rankedBadges(result.summary, data.session.badges)[0];
   return (
     <section class="panel room-last">
       <strong>Última batalha</strong>{" "}
       {lastBattleText(result.battle, result.summary, tps)}
-      {result.summary.badges.length > 0 && (
-        <p class="muted">
-          {result.summary.badges
-            .map((b) => badgeText(b, result.summary))
-            .join(" · ")}
-        </p>
-      )}
+      <p class="room-last-foot">
+        <span class="muted">
+          {best !== undefined && badgeText(best, result.summary)}
+        </span>
+        <button onClick={() => openSession(result.battle)}>
+          ver na sessão
+        </button>
+      </p>
     </section>
   );
 }

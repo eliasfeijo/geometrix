@@ -1,6 +1,10 @@
 // The room's texts (PT-BR) that its screens and requests share.
 
-import type { RoomHttpError, RoomRejectReason } from "@geometrix/protocol";
+import type {
+  RoomSummary,
+  RoomHttpError,
+  RoomRejectReason,
+} from "@geometrix/protocol";
 import { REJECT_TEXTS } from "../format.ts";
 
 /**
@@ -22,6 +26,9 @@ export function roomHttpText(code: string): string {
   const texts: Record<RoomHttpError | "network", string> = {
     network: "Servidor indisponível.",
     invalidRequest: "Dados inválidos.",
+    slugTaken: "Já existe uma sala com esse endereço. Escolha outro.",
+    invalidSlug:
+      "Endereço inválido: use letras, números e hifens (e não 12 caracteres como um código).",
     unauthorized: "Sua entrada nesta sala não vale mais.",
     unknownRoom: "Sala não encontrada.",
     roomClosed: "Esta sala fechou.",
@@ -32,4 +39,28 @@ export function roomHttpText(code: string): string {
   return (
     (texts as Record<string, string>)[code] ?? `Erro do servidor (${code}).`
   );
+}
+
+/** "admin Elias · 3 jogadores · 7 batalhas" (D53). */
+export function roomCounts(room: RoomSummary): string {
+  const players =
+    room.players === 1 ? "1 jogador" : `${room.players} jogadores`;
+  const battles = room.battles === 1 ? "1 batalha" : `${room.battles} batalhas`;
+  return `admin ${room.admin} · ${players} · ${battles}`;
+}
+
+const day = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+/** "aberta · 2 conectados", or "encerrada em 03/12, 14:05". */
+export function roomState(room: RoomSummary): string {
+  if (room.closedAt !== null) return `encerrada em ${day(room.closedAt)}`;
+  const here =
+    room.connected === 1 ? "1 conectado" : `${room.connected} conectados`;
+  return `aberta · ${here}`;
 }

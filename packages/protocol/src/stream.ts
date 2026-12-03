@@ -27,6 +27,7 @@ export * from "./room.ts";
  * window, the Shadow Step's landing and the straight charge's direction, and
  * a shot's own speed, entry and fan (M2 K+). 12: the combat mode's room, its
  * socket /ws/room and messages, its HTTP routes and the room's refusals (M2
- * V).
+ * V). 13: a room's title in the room, its session and the lobby's list, the
+ * name and address asked for on creating one, and their refusals (M2 V).
  */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;

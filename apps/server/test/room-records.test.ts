@@ -24,6 +24,7 @@ import {
   type RoomBattlesResponse,
   type RoomForm,
   type RoomSessionFile,
+  type RoomsResponse,
 } from "@geometrix/protocol";
 import Database from "better-sqlite3";
 import { afterAll, afterEach, describe, expect, test } from "vitest";
@@ -369,6 +370,12 @@ describe("after a restart (K-5, D31)", () => {
       ((await list.res.json()) as RoomBattlesResponse).room.closedAt,
     ).not.toBeNull();
     expect((await second.get(`/api/rooms/${code}/battles/1`)).status).toBe(200);
+    // D53: the lobby lists it, with no token's trace.
+    const { rooms } = (await (
+      await second.get("/api/rooms")
+    ).res.json()) as RoomsResponse;
+    expect(rooms.find((r) => r.code === code)).toMatchObject({ battles: 1 });
+    expect(JSON.stringify(rooms)).not.toContain("token");
     expect(
       (await second.get(`/api/rooms/${code}/session?token=${tokens[0]}`))
         .status,
@@ -381,6 +388,40 @@ describe("after a restart (K-5, D31)", () => {
   }, 30_000);
 });
 
+describe("a room's name and address (D54)", () => {
+  test("an address taken by any room, open or closed, is refused and its session kept", async () => {
+    const store = new Store(":memory:");
+    const first = await server(store);
+    const named = { title: "Final de Sábado", slug: "final-de-sabado" };
+    const create = (s: typeof first, name: string, wanted = named) =>
+      s.post("/api/rooms", { name, room: wanted });
+    expect(await create(first, "Ana")).toMatchObject({
+      status: 201,
+      body: { code: "final-de-sabado" },
+    });
+    expect(await create(first, "Bia")).toMatchObject({
+      status: 409,
+      body: { error: "slugTaken" },
+    });
+    expect(
+      await create(first, "Bia", { title: "x", slug: "Não vale" }),
+    ).toMatchObject({ status: 400, body: { error: "invalidSlug" } });
+    const host = first.app.rooms.find("FINAL-DE-SABADO")!;
+    expect(host.view().title).toBe("Final de Sábado");
+    host.disconnect(1);
+    first.timers.advance(emptyRoomMs);
+    expect(host.closed).toBe(true);
+    await first.close();
+
+    const second = await server(store);
+    expect(await create(second, "Caio")).toMatchObject({ status: 409 });
+    const list = await second.get("/api/rooms/final-de-sabado/battles");
+    expect(await list.res.json()).toMatchObject({
+      room: { title: "Final de Sábado", players: [{ name: "Ana" }] },
+    });
+  });
+});
+
 describe("the session's routes (P9, P13, K-3, K-4, D28, D34)", () => {
   test("the battles, one log, the admin's file and the questionnaire", async () => {
     const s = await server();
@@ -391,9 +432,10 @@ describe("the session's routes (P9, P13, K-3, K-4, D28, D34)", () => {
 
     const list = await json<RoomBattlesResponse>("battles");
     expect(list.status).toBe(200);
-    expect(list.body.session).toEqual({
+    expect(list.body.session).toMatchObject({
       momentLeadInMs: 3000,
       previewSpeed: 8,
+      badges: { multiKill: 3, scores: { multiKill: 500 } },
     });
     expect(list.body.room).toMatchObject({
       code,

@@ -403,6 +403,23 @@ describe("badges (D32) and moments (D33)", () => {
     ]);
   });
 
+  test("a side of one earns no one against many (D56)", () => {
+    const a = sq(1, 0);
+    const all = [a, sq(2, 1, null), sq(3, 2, null)];
+    const summary = summarize({
+      arena: "tres-1x1x1",
+      seats: seatsOf(all),
+      events: events([
+        [3, died(all[1]!, a)],
+        [7, died(all[2]!, a)],
+        endedAt(7, all, 0, [2, 3]),
+      ]),
+      rtt: new Map(),
+      badges: BADGES,
+    });
+    expect(summary.badges.map((b) => b.kind)).not.toContain("oneAgainstMany");
+  });
+
   test("perfect parries and broken guards are moments; with no kill the cover is the last tick", () => {
     const t = tri(1, 0);
     const s = sq(2, 1);

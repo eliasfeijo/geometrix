@@ -53,7 +53,7 @@ A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
 
 ## 3. Scope decisions this spec assumes
 
-D1–D10, D29–D30 and D35 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
+D1–D10, D29–D30, D35 and D44–D56 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
 after V F3, 2026-12-03). The others were the
 **agent's proposals**, **accepted by the owner with the spec** (2026-12-03); those marked **(gameplay)** complete the
 GDD and are in GDD 06. The numbers are in §6 and are guesses.
@@ -71,7 +71,7 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D9 | Spectators **(owner)** | §2; details in D21 | §2 |
 | D10 | Newcomers, records, readability **(owner)** | Card and training (D24, D25), records and questionnaire (D26–D28); no visual round before P | §2 |
 | D11 | Where it runs **(agent; ADR-0011)** | In the **same server and client** as the world: the server hosts rooms next to worlds, and each room steps its battle in real time with the **battle package directly**, not through the junction (which needs a world). A room's **session** is persisted in the server's SQLite (D26, D31); its live state (who is connected, a running battle) is not. The world's lobby and games are untouched | Most of it exists: the battle package, the lab's host and setup form, the battle screen's drawing, the world's battle tables |
-| D12 | The room and its link **(agent)** | Anyone who opens the site may **create a room** and becomes its **admin**. The room has an unguessable code; its link opens it directly. One enters with a guest name (no accounts, as in M1); a token kept in the browser brings the same player, place and role back after a reconnection | The tunnel's URL is shared only with friends; a code that cannot be guessed keeps strangers out without accounts |
+| D12 | The room and its link **(agent)** | Anyone who opens the site may **create a room** and becomes its **admin**. The room has an unguessable code; its link opens it directly. One enters with a guest name (no accounts, as in M1); a token kept in the browser brings the same player, place and role back after a reconnection | The tunnel's URL is shared only with friends; a code that cannot be guessed keeps strangers out without accounts (until D53 listed the rooms; D54 lets the creator choose the code) |
 | D13 | The admin's role **(agent)** | The admin builds and starts battles, seats and frees players, locks DNAs, changes the rules, clears the score, stops a running battle (no result, nothing counts), and may **pass the role** to another player. If the admin is disconnected for longer than the handover time (§6), the role passes to the player connected the longest. The admin may also take a place and play | The owner runs the session; a dropped connection must not freeze the room |
 | D14 | Places **(agent)** | The admin's form sets each place to **human** or **bot**. A player in "play" mode takes a free human place (or the admin seats them); one in "watch" mode is a spectator. A battle **starts only with every human place taken**; the admin can turn an empty one into a bot. Everyone keeps their place from one battle to the next until they leave it, switch to "watch", or the admin changes the form | The usual session: the same friends, battle after battle, the admin changing only the format |
 | D15 | DNA choice **(agent)** | Each human place shows a DNA picker for its player while the room waits; a locked place shows its DNA only. Starting takes every place's current DNA | D3 |
@@ -103,6 +103,19 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D41 | The large controls card **(owner, 2026-12-03, V F6b)** | A large card in the middle of the screen, with the keys drawn as keys, the player's own DNA first and large, one move per line, and the other DNAs in one line each; a spectator sees the three alike (plan §7.5) | V1: the card was too small to read and not inviting |
 | D42 | When the card comes up, and H in training **(owner, 2026-12-03, V F6b; gameplay)** | The card opens by itself over the room the first time a browser enters one; **every training starts paused** with the card in front. In a training, **H pauses at once** and P too (no countdown to pause); closing the card resumes after the 3 s countdown. In a room battle H only shows the card | V1: a newcomer will not read a card that is not in front of them with time to read |
 | D43 | Passing the admin role **(owner, 2026-12-03, V F6b)** | In the admin's "Na sala" list, each other connected player has a "tornar admin" button, with a confirmation; the select goes | V1: "Passar admin para:" was not found |
+| D44 | A battle starts while someone reviews the session **(owner, 2026-12-03, V F7; gameplay)** | Only who plays in it is taken to the battle (and back to the room after it); anyone else on the session screen or the replay player stays there, with a notice that a battle is running and a button to watch it | A spectator may go on reviewing; a seated player's creep is theirs to play |
+| D45 | The replay's moments list **(owner, 2026-12-03, V2)** | Each creep a moment names is in its side's color, the target too, with its player's name; a long line wraps beside the time, not under it. As the replay's time reaches them, the latest moment stands out and the list scrolls with it; before the first, none stands out and the list is at the top | Following the replay in the list helps to catch a moment |
+| D46 | Resuming a training's opening pause **(owner, 2026-12-03, V2; gameplay)** | While the battle's own countdown to its start is still to run, resuming a training has no countdown of the pause's: the arena's countdown is the resume's. Mid-fight it still counts down (D42) | The two ran one after the other: 6 s, the arena stuck on 3 |
+| D47 | The card in room battles **(owner, 2026-12-03, V2)** | The large card no longer opens over a room battle's countdown; H still shows it. It still opens on a browser's first visit to a room and over every training's pause (D42) | 3 s are not enough to read it, and it was noise in every battle |
+| D48 | Following a replay **(owner, 2026-12-03, V2)** | The moment asked for (from the list or a mark) is outlined, apart from the filled highlight of the ones the replay is on, and the list stays on it until the replay reaches it. The timeline's marks are in their side's color, and hovering one shows a card with its moments and, for a fall, the final blow and what the killer took from the fallen | A click highlighting an earlier moment looked like a bug |
+| D49 | The result table **(owner, 2026-12-03, V2)** | At a battle's end and in the replay: who survived longest first, then by kills, damage dealt and id; a column with when each fell; hovering HP, damage dealt, damage taken or kills shows who did it | The table did not tell the battle's story |
+| D50 | Leaving the result **(owner, 2026-12-03, V2; gameplay)** | The result time (§6) goes from 8 s to 45 s (15 s was tried first, in the same checkpoint), and "Voltar à sala" takes only who clicks it out of the result. The admin may start the next battle while a result still shows: who still looks at it is taken to the new one | The table's cards need more than 8 s, or 15 |
+| D51 | The arena's place **(owner, 2026-12-03, V2)** | The room's battle and training center the arena in the room left for it | It hung from the top left corner |
+| D52 | Names and numbers **(owner, 2026-12-03, V2)** | A session card shows each participant's shape, the players' too. The room score's number headers align right, over their numbers | Players' shapes did not show on the cards; the score read as misaligned |
+| D53 | The lobby lists the rooms **(owner, 2026-12-03, V2)** | Under the combat mode's entry: the open rooms, to enter, and the closed ones with battles, to see their session and replays. Whoever opens the site sees them all, so a room's code no longer keeps anyone out (changes D12): the server's address, the tunnel's, is what is shared only with friends | To find a room again, and an old room's session, as the worlds are listed |
+| D54 | A room's name and address **(owner, 2026-12-03, V2)** | Whoever creates a room may name it; its address follows the name as it is typed, as GitLab's slugs do, and may be edited. The address is the room's code, in its link and its session. One that any room had, open or closed, is refused, so nothing stored is overwritten. With no name, a random code as before | With sessions and replays kept, a room tells a story and must be easy to find |
+| D55 | Bots' names, and who is human **(owner, 2026-12-03, V2)** | Each bot has a name of its own, from the world's creep names: one per place of the room, so no two bots of a battle share it, the same in every battle there and shown in the form before the start. It shows as a player's name does, a small "bot" beside it where a list would not tell it from a human's (the form, the cards, the replay; not over the arena). A human is told by a faint light behind their shape, in the arena and the lists; their name is plain (a glowing name was tried first and cluttered) | Bots named only by their DNA could not be told apart; with names, the humans must stand out |
+| D56 | The standouts' scores **(owner, 2026-12-03, V2; the values and the podium the agent's, provisional; gameplay)** | Each badge is worth points (§6), and the session orders by them: a card's badges the worthiest on top, the cards with a badge by their best one, then by all of theirs, then the newest. This replaces D32's "rarest first". Above the cards, a podium ranks the three with the most points in the session, players and bots (a bot marked as one), by the sum of all their badges; a flawless side's go to each of its creeps. A badge shows its earner's shape and name in their side's color, and a hover card says what earns it and, of the kills it counts, who fell and when. "One against many" is called **"sozinho: N kills"** and asks a side that started with at least 2. The points order the standouts only: they are no part of the room's score | "Um contra todos" read as a winner's feat and a card explained nothing; the owner wants seeing one's name on top of the standouts to be a reward |
 
 ## 4. Scope
 
@@ -201,6 +214,9 @@ Requirements in EARS form. **V-** for the room, **B-** for its battles, **T-** f
   pause, speed and the timeline marked with its best moments (D33), and a list that jumps to each.
 - **S-4** The replay in the browser shall reach the stored final hash.
 - **S-5** After the room closes, the session's link shall open the session screen read-only.
+- **S-6** When a room battle starts while a player with no place in it is on the session screen or the replay
+  player, they shall stay there, with a notice that offers to watch it; a player with a place in it is taken to the
+  battle (D44).
 
 ## 6. Initial parameters (guesses, made to be broken)
 
@@ -218,13 +234,14 @@ are new, in a room params file:
 | 5×5×5 arena (and 4 sides) | 51 × 51 | a fourth zone for 4 sides |
 | Admin handover | 60 s disconnected | |
 | Empty room closes | 10 min | |
-| Result before going back | 8 s | the announcement, then the table (D40); 5 s until V1 |
+| Result before going back | 45 s | the announcement, then the table (D40); 5 s until V1, 8 s until V2 (D50) |
 | RTT ping | every 2 s | |
 | Ping timeout | 6 s with no ping answered | the owner's (D36); provisional |
 | Multi-kill | 3 kills by one player in a battle | the owner's "triple kill" |
 | Lone winner | the last creep of the winning side at 25% HP or less | the owner's "pouco hp" |
 | Flawless | at least 2 per side, no death on the winning side | |
-| One against many | 2 kills while last of its side | |
+| One against many | 2 kills while last of its side, a side that started with at least 2 | D56 |
+| A badge's points | multi-kill 500, one against many 400 (each + 250 per kill past its threshold), lone winner 350, the duelist's combo 300, flawless 200 | D56; the agent's, provisional. A quadra kill is 750 |
 | A moment's lead-in | 3 s before it | where the player jumps to |
 | Hover preview speed | ×8 | a 2-minute battle in 15 s |
 

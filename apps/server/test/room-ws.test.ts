@@ -13,6 +13,7 @@ import {
   type RoomCommand,
   type RoomForm,
   type RoomServerMessage,
+  botName,
 } from "@geometrix/protocol";
 import { afterEach, describe, expect, test } from "vitest";
 import { WebSocket } from "ws";
@@ -184,7 +185,7 @@ describe("/ws/room", () => {
       protocol: PROTOCOL_VERSION,
       playerId: 2,
       presets: ["frontline", "marksman", "skirmisher"],
-      resultMs: 8000,
+      resultMs: 45000,
       pauseCountdownMs: 3000,
     });
     expect(welcome.arenas.map((a) => a.name)).toContain("duelo-1x1");
@@ -227,9 +228,9 @@ describe("/ws/room", () => {
       });
       expect(open.seats.map((s) => [s.name, s.player, s.reaction])).toEqual([
         ["Ana", 1, null],
-        ["Círculo (bot)", null, "normal"],
+        [botName(host.code, 0, 1), null, "normal"],
         ["Bia", 2, null],
-        ["Quadrado (bot)", null, "hard"],
+        [botName(host.code, 1, 1), null, "hard"],
       ]);
     }
     const now = () => JSON.stringify(battleView(battle.state));
@@ -324,7 +325,7 @@ describe("/ws/room", () => {
     await after.flush();
     expect(after.screen().view.ended).not.toBeNull();
     expect(after.last("roomResult").battle).toBe(1);
-    timers.advance(8000);
+    timers.advance(45_000);
     await after.flush();
     expect(after.last("roomState").room).toMatchObject({
       phase: "waiting",

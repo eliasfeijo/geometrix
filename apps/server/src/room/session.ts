@@ -15,6 +15,7 @@ import type { RoomRow, Store } from "../persistence.ts";
 export function sessionRoom(row: RoomRow): RoomSessionRoom {
   return {
     code: row.code,
+    title: row.model.title ?? null,
     createdAt: row.createdAt,
     closedAt: row.closedAt,
     players: row.model.players.map(({ id, name }) => ({ id, name })),

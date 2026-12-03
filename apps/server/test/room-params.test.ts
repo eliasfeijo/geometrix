@@ -37,7 +37,7 @@ describe("params/room.json", () => {
       times: {
         adminHandoverMs: 60_000,
         emptyRoomMs: 600_000,
-        resultMs: 8000,
+        resultMs: 45000,
         pingMs: 2000,
         pingTimeoutMs: 6000,
       },
@@ -46,6 +46,15 @@ describe("params/room.json", () => {
         loneWinnerHpPermille: 250,
         flawlessMinPerSide: 2,
         oneAgainstManyKills: 2,
+        oneAgainstManyMinPerSide: 2,
+        scores: {
+          multiKill: 500,
+          oneAgainstMany: 400,
+          extraKill: 250,
+          loneWinner: 350,
+          duelistCombo: 300,
+          flawless: 200,
+        },
       },
       session: { momentLeadInMs: 3000, previewSpeed: 8 },
     });

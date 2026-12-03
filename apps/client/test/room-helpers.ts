@@ -59,6 +59,7 @@ export const ARENAS: RoomArena[] = [
 export function roomView(patch: Partial<RoomView> = {}): RoomView {
   return {
     code: "K7Q2M9XA4T3B",
+    title: null,
     admin: 1,
     players: [
       { id: 1, name: "Elias", mode: "play", connected: true, rttMs: 12 },
@@ -90,7 +91,7 @@ export function welcome(patch: Partial<RoomView> = {}): RoomWelcomeMessage {
     arenas: ARENAS,
     presets: ["frontline", "marksman", "skirmisher"],
     defaultParams: PARAMS,
-    resultMs: 8000,
+    resultMs: 45000,
     pauseCountdownMs: 3000,
     room: roomView(patch),
   };

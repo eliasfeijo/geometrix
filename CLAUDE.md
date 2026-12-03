@@ -6,11 +6,12 @@ MOBA-style battles** as the spice. 100% geometric visuals (SVG, shapes as the la
 **Current phase: M2 (The ambush).** Slices A (the encounter, `docs/specs/m2-encounter/`), B (the battle lab,
 `docs/specs/m2-battle-lab/`, `packages/battle`, `apps/client/src/lab/`) and D (the junction, `docs/specs/m2-junction/`,
 `packages/junction`) are done, and so are E-min (the minimal end), K (the DNA kits) and K+ (the arcane duelist,
-`docs/specs/m2-arcane-duelist/`) and R (rebalance and pace, closed at C4 on 2026-12-03).
-**Next: V** (the combat mode: a room by link with an admin, battles with no RTS world, GDD 06), **then slice P, the
-friends' playtest**, in the combat mode only (the local server through a free tunnel, more than one human). G (groups
-and formations) is paused: whether the RTS world goes on (G, then siege and repair or more teams) is decided at P's
-checkpoint. See `docs/ROADMAP.md`.
+`docs/specs/m2-arcane-duelist/`), R (rebalance and pace,
+closed at C4 on 2026-12-03) and V (the combat mode, `docs/specs/m2-combat-mode/`, closed at V2 on 2026-12-03: rooms by
+link with an admin, battles with no RTS world, `apps/server/src/room/`, `apps/client/src/room/`).
+**Next: slice P, the friends' playtest**, in the combat mode only (the local server through a free tunnel, more than
+one human, talking on Discord). G (groups and formations) is paused: whether the RTS world goes on (G, then siege and
+repair or more teams) is decided at P's checkpoint. See `docs/ROADMAP.md`.
 
 ## Sources of truth
 

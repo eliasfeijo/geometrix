@@ -51,6 +51,23 @@
   stroke-width: 0.14px;
 }
 
+/* A human is told by a faint light behind their shape, in the arena and in
+   the pages' lists (combat mode D55). */
+.battle-human {
+  filter: drop-shadow(0 0 0.22px rgb(255 255 255 / 0.8));
+}
+
+.human-shape {
+  text-shadow: 0 0 6px rgb(255 255 255 / 0.85);
+}
+
+.bot-tag {
+  margin-left: 3px;
+  color: var(--muted);
+  font-size: 0.78em;
+  font-weight: 400;
+}
+
 .battle-effect {
   pointer-events: none;
 }

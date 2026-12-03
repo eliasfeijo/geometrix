@@ -78,7 +78,7 @@ keys refused), loaded from `GEO_ROOM_PARAMS` (default `params/room.json`):
 {
   "battle": { "inactivity": { "timeoutMs": 30000 } },
   "pause": { "countdownMs": 3000 },
-  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 8000, "pingMs": 2000, "pingTimeoutMs": 6000 },
+  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 45000, "pingMs": 2000, "pingTimeoutMs": 6000 },
   "badges": { "multiKill": 3, "loneWinnerHpPermille": 250, "flawlessMinPerSide": 2, "oneAgainstManyKills": 2 },
   "session": { "momentLeadInMs": 3000, "previewSpeed": 8 }
 }
@@ -200,8 +200,9 @@ minutes is a few thousand events). It is pure and tested against hand-built even
 - **RTT per player** during the battle: median and 95th percentile of the pings received while it ran (P10).
 - **Badges (D32)**, thresholds from `room.json`: `multiKill` (with the count: triple, quadra, penta…), `loneWinner`,
   `flawless`, `duelistCombo` (one triangle's parry, riposte, shadow step and backstab, in that order, the backstab
-  killing), `oneAgainstMany`. Each names its participant and the tick. The session screen orders by the rarest
-  badge first: rarity is the share of the session's battles with that badge, computed when the session is listed.
+  killing), `oneAgainstMany` (a side that started with `oneAgainstManyMinPerSide`). Each names its participant and
+  the tick. The session screen orders by the badges' points (spec D56), computed in the client from
+  `room.json`'s `badges.scores`, sent with the session's list.
 - **Moments (D33):** each kill, a multi-kill's last kill, the duelist's combo, a perfect parry, a guard broken, a
   backstab that kills; each `{ kind, tick, participant }`. The **cover tick** is the last kill's (D34), or the last
   tick for a battle with no kill.
@@ -212,7 +213,8 @@ minutes is a few thousand events). It is pure and tested against hand-built even
 
 | Route | What |
 |---|---|
-| `POST /api/rooms` `{ name }` | Creates a room; the creator is its admin. → `{ code, token }` |
+| `GET /api/rooms` | The lobby's list (D53): the open rooms, then the closed ones with battles. → `{ rooms }` |
+| `POST /api/rooms` `{ name, room? }` | Creates a room; the creator is its admin. `room` `{ title, slug }` names it and makes the slug its code (D54): `409 slugTaken` when any room had it, `400 invalidSlug`. → `{ code, token }` |
 | `POST /api/rooms/<code>/players` `{ name }` | Joins as a spectator (V-2). → `{ token }`; `404` for an unknown or closed code |
 | `GET /api/rooms/<code>/session?token=…` | The session file (admin only; K-3, P13) |
 | `GET /api/rooms/<code>/battles` | The session's battle summaries (the session screen; open while the room exists and after it closes, S-5) |
@@ -301,7 +303,8 @@ the agent implementing F5 and F7 builds them as drawn and does not invent a layo
 exception for this plan** (2026-12-03; `CLAUDE.md` asks for Mermaid diagrams, which cannot draw a screen). Colors,
 fonts, panels and buttons follow the existing screens (`styles.css`, the lab, the world's battle screen); sizes are
 not to scale. The names, numbers and codes are examples. The numbers in parentheses point to the notes under each
-wireframe. Code: `apps/client/src/room/` (and `room/session/` for 7.6 and 7.7).
+wireframe. Code: `apps/client/src/room/` (and `room/session/` for 7.6 and 7.7). Since V2 a bot shows its own name where a wireframe writes
+"● bot" (spec D55).
 
 ### 7.1 Entry (U-1)
 
@@ -541,15 +544,19 @@ Then the announcement moves up and the table comes over the dimmed arena (11):
    <difficulty>", "desconect." while its player is away and the gambits play it, D22) and HP.
 6. "Kit de <name>": the world's `KitPanel`, only for a seated player.
 7. The world's events list.
-8. The countdown's number and, over the arena for the countdown, the large controls card (7.5); afterwards H
-   shows and hides it. In a training, the battle opens paused with the card in front, H pauses at once and closing
-   the card resumes after the pause's countdown (D42).
+8. The countdown's number; the large controls card (7.5) comes up only on H (D47). In a training, the battle opens
+   paused with the card in front, H pauses at once and closing the card resumes after the pause's countdown (D42);
+   the opening pause resumes straight into the battle's own countdown (D46).
 9. The pause banner: who paused, the state ("pausando em 2 s", "PAUSA", "retomando em 2 s"), as the world's.
 10. Training: "Reiniciar" starts a new 1 × 1 with the same DNAs, "Sair do treino" goes back to the room. No result
     time: the result shows as in 11, with "[ De novo ]" and "[ Voltar à sala ]" in place of the countdown.
 11. The announcement: the winning side and its creeps still up, or "Empate" ("por inatividade", D18). The table is
     the world's `ResultTable` with the player's name and kills instead of the load; an `escapedIdle` outcome reads
-    "empate". "De volta à sala em N s" counts down.
+    "empate". "De volta à sala em N s" counts down beside "[ Voltar à sala ]", which takes only that player out; the
+    admin may start again meanwhile (D50). Its order and columns are D49's: who survived longest first (then
+    kills, damage dealt, id), "caiu em", and a hover card over HP, damage dealt, damage taken and kills. Their data
+    is the battle's hits and falls, added up from the frames; a screen that opened mid-battle replays the stored log
+    (a training stores none, so such a screen has no cards).
 
 ### 7.5 Dialogs and the controls card
 
@@ -620,15 +627,15 @@ The large card (D41), over the room on a browser's first visit and over the aren
 +------------------------------------------------------------------------------------------------------------------+
 | <- Sala   Sessão da sala K7Q2 M9XA 4T3B · 12 batalhas · 6 jogadores           [ Baixar sessão ] (só o admin) (1) |
 +------------------------------------------------------------------------------------------------------------------+
-| Com destaque (o mais raro primeiro)                                                      (2)                     |
+| Com destaque (maior pontuação 1º)                                                        (2)                     |
 |  +------------------------------+   +------------------------------+   +------------------------------+          |
 |  | capa: a arena no último kill |   | capa                         |   | capa                         |          |
 |  |   ■      ▲        ●  ■       |   |      ▲  ■                    |   |  ●     ■   ▲                 |          |
 |  +------------------------------+   +------------------------------+   +------------------------------+          |
 |  #7 · 3 × 3 · 1:42 · venceu A       #4 · 1 × 1 · 0:58 · venceu B       #11 · 1×1×1 · 2:10 · venceu C             |
-|  A  Elias · Lia · ● bot             A  Rui                             A  Bia   B  Davi   C  Elias               |
+|  A  ■ Elias · ▲ Lia · ● bot         A  ■ Rui                           A  ▲ Bia  B  ● Davi  C  ■ Elias           |
 |  B  Davi · Rui · ■ bot              B  Lia                                                                       |
-|  [triple kill · Elias]              [combo do duelista · Lia]          [último de pé · Elias]                    |
+|  [triple kill · ■ Elias]            [combo do duelista · ▲ Lia]        [último de pé · ■ Elias]                  |
 |                                                                                                                  |
 | As outras (a mais nova primeiro)                                                                                 |
 |  #12 · 5 × 5 · 2:31 · empate        #10 · 3 × 3 · 1:12 · venceu B      #9 · 3 × 3 · 1:50 · venceu A              |
@@ -640,12 +647,21 @@ The large card (D41), over the room on a browser's first visit and over the aren
 
 1. "<- Sala" goes back to the room (hidden after it closed: the link opens this screen read-only, S-5). "Baixar
    sessão" (admin) downloads the session file (K-3).
-2. Two groups: the battles with a badge, the rarest badge first, then the others, newest first. A card: the cover,
+2. Two groups: the battles with a badge, the worthiest badge first (D56), then the others, newest first. A card: the cover,
    the number, format, duration and winner ("empate"), the players by side (bots as "<glyph> bot"), and its badges:
    "triple kill · <name>" (quadra, penta…), "último de pé · <name>", "sem baixas", "combo do duelista · <name>",
-   "um contra todos · <name>".
+   "sozinho: N kills · <name>".
 3. On hover the cover plays the battle from the start at `previewSpeed`, with no HUD, and goes back to the still cover
    when the mouse leaves. Covers load lazily (P16); one not ready yet shows the arena empty.
+
+**While a battle runs** (spec D44, S-6): a player with a place in it is taken to the battle screen from here and is
+back in the room after it. Anyone else stays on this screen or on the player (7.7), with a line under the top bar:
+"Batalha em andamento" **[ assistir ]**, which goes to the battle.
+
+As built after V2, a card lists its sides in columns, two to a row, a participant to a line (the wireframe's one
+line per side did not read with fifteen to twenty names). Each badge is a line (name, earner in their side's color,
+points), and above the cards "Ranking de destaques da sessão" puts on a podium the three, players or bots, with
+the most points in the session (D56).
 
 ### 7.7 The replay player (S-3, S-4)
 
@@ -668,10 +684,13 @@ The large card (D41), over the room on a browser's first visit and over the aren
 
 1. The battle's line, and the hash check once the replay reaches the end: "replay confere ✓", or "replay diverge"
    in red (a bug to report).
-2. "Momentos" (D33): each with its time and a short line; a click jumps to it minus `momentLeadInMs`.
+2. "Momentos" (D33): each with its time and a short line; a click jumps to it minus `momentLeadInMs`. Creeps are
+   named in their side's color, the target too ("kill · Elias ■ derruba Taro ● bot"), and a long line wraps beside the
+   time. The latest moment the replay reached stands out and the list scrolls with it; before the first, none (D45).
+   The moment asked for is outlined, and the list stays on it until the replay reaches it (D48).
 3. Play and pause (also Space), the speeds, the time.
-4. The timeline: a range input with the moments' marks over it (their letters in the legend); dragging seeks (a seek
-   back replays from the start). At the end, the result table (7.4, 11) in place of the arena.
+4. The timeline: a range input with the moments' marks over it (their letters in the legend), in their side's color
+   and with a hover card of details (D48); dragging seeks (a seek back replays from the start). At the end, the result table (7.4, 11) in place of the arena.
 
 ### The room's code
 
