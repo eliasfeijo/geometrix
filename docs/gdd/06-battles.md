@@ -320,6 +320,12 @@
     lines), and a "train" button that opens a 1×1 against an easy bot for that player alone;
   - **what P collects:** each battle recorded automatically (who, DNA, result, parries, ripostes, shadow steps,
     backstabs, each player's measured RTT), exportable, and a short questionnaire at the end of the session;
+  - **the session's history** (owner, 2026-12-03, reviewing slice V's spec): every battle of a session is persisted
+    in SQLite, so the whole session can be reviewed later;
+  - **the session's screens** (owner, the same review; slice V's last phase, cut if it delays P): the list of the
+    session's battles as **cards with a cover and the replay's preview on mouse hover**, a replay player, the
+    **battles that stood out in the session** ("triple kill de um jogador, 1 creep sozinho vencedor com pouco hp, e
+    coisas do tipo") and, inside each battle, its best moments (the agent's suggestion, accepted);
   - **readability waits for P:** nothing new on the battle's visual clarity before P; the questionnaire asks what was
     confusing, and the visual and sound feedback round (parked below) uses the answers.
 
