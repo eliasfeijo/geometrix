@@ -552,7 +552,7 @@ Vitest's 5 s limit, green alone and on the second full run); `geo verify --seed 
 
 ## F7 — The session's screens (before P: owner, V1)
 
-- [ ] The session screen from the room and from `?room=<code>&session`: cards with format, players, winner,
+- [x] The session screen from the room and from `?room=<code>&session`: cards with format, players, winner,
       duration and badges, ordered by the rarest badge then newest (S-1, D32, D34; plan §7.6)
 - [ ] Covers: each log replayed lazily to its cover tick and drawn small (D34)
 - [ ] The hover preview at `previewSpeed` inside the cover; the 300 ms target measured and recorded (S-2)

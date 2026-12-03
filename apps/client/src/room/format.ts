@@ -124,25 +124,33 @@ export function scoreTitle(battles: number): string {
 
 const KILL_NAMES = ["", "", "double", "triple", "quadra", "penta"];
 
+/** "triple kill", "último de pé": what a badge is called (D32). */
+export function badgeName(badge: Badge): string {
+  switch (badge.kind) {
+    case "multiKill":
+      return KILL_NAMES[badge.count] !== undefined
+        ? `${KILL_NAMES[badge.count]} kill`
+        : `${badge.count} kills`;
+    case "loneWinner":
+      return "último de pé";
+    case "duelistCombo":
+      return "combo do duelista";
+    case "oneAgainstMany":
+      return "um contra todos";
+    case "flawless":
+      return "sem baixas";
+  }
+}
+
 /** "triple kill (Elias)": a badge and who earned it (D32). */
 export function badgeText(badge: Badge, summary: BattleSummary): string {
   if (badge.kind === "flawless") {
-    return `sem baixas (lado ${sideLetter(badge.side)})`;
+    return `${badgeName(badge)} (lado ${sideLetter(badge.side)})`;
   }
   const who =
     summary.participants.find((p) => p.participant === badge.participant)
       ?.name ?? "?";
-  const what =
-    badge.kind === "multiKill"
-      ? KILL_NAMES[badge.count] !== undefined
-        ? `${KILL_NAMES[badge.count]} kill`
-        : `${badge.count} kills`
-      : badge.kind === "loneWinner"
-        ? "último de pé"
-        : badge.kind === "duelistCombo"
-          ? "combo do duelista"
-          : "um contra todos";
-  return `${what} (${who})`;
+  return `${badgeName(badge)} (${who})`;
 }
 
 /** The sides' sizes of a battle that ran. */

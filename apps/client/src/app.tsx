@@ -11,7 +11,14 @@ import { Game } from "./game.tsx";
 import { Lobby } from "./lobby.tsx";
 import { keepNetPanel } from "./net-panel.tsx";
 import { LazyReplayScreen, type ReplaySource } from "./replay/lazy.tsx";
-import { adoptRoomToken, locationForRoom, roomOf } from "./room/location.ts";
+import {
+  adoptRoomToken,
+  locationForRoom,
+  locationForSession,
+  roomOf,
+  sessionOf,
+  type SessionPlace,
+} from "./room/location.ts";
 import { RoomRoute } from "./room/room-route.tsx";
 import {
   clearSession,
@@ -26,6 +33,8 @@ import {
 type Where = ReturnType<typeof parseLocation> & {
   replay: number | null;
   room: string | null;
+  /** The room's session screen, or one of its replays. */
+  session: SessionPlace | null;
 };
 
 function here(): Where {
@@ -34,6 +43,7 @@ function here(): Where {
     ...parseLocation(search),
     replay: replayWorldOf(search),
     room: roomOf(search),
+    session: sessionOf(search),
   };
 }
 
@@ -70,9 +80,11 @@ export function App() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const navigate = (to: string) => {
+  const navigate = (to: string, replace = false) => {
     const search = keepNetPanel(to, window.location.search);
-    window.history.pushState(null, "", search || window.location.pathname);
+    const url = search || window.location.pathname;
+    if (replace) window.history.replaceState(null, "", url);
+    else window.history.pushState(null, "", url);
     setWhere(here());
   };
   const go = (worldId: number | null) =>
@@ -93,6 +105,13 @@ export function App() {
         key={where.room}
         code={where.room}
         slot={where.slot}
+        session={where.session}
+        onSession={(battle) =>
+          navigate(locationForSession(where.room!, where.slot, battle))
+        }
+        onRoom={(replace) =>
+          navigate(locationForRoom(where.room!, where.slot), replace)
+        }
         onLeave={() => go(null)}
       />
     );

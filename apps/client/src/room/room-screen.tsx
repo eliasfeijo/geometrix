@@ -121,7 +121,7 @@ export function RoomBar() {
 
 /** "Jogar" and "Assistir", and where one stands (notes 4 and 6). */
 export function PlayActions() {
-  const { control } = useRoom();
+  const { control, openSession } = useRoom();
   const room = useRoomView();
   const [dialog, setDialog] = useState<"train" | "questions" | null>(null);
   if (room === null) return null;
@@ -152,6 +152,7 @@ export function PlayActions() {
           Treinar
         </button>
         <button onClick={() => setDialog("questions")}>Questionário</button>
+        <button onClick={() => openSession(null)}>Sessão</button>
       </div>
       <p class="muted">{standingText(view, me)}</p>
       {dialog === "train" && <TrainingDialog onClose={close} />}

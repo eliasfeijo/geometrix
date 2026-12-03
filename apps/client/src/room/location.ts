@@ -24,6 +24,27 @@ export function locationForRoom(code: string, slot: string): string {
   return `?${params.toString()}`;
 }
 
+/** The session screen the URL asks for, with the battle its player opens. */
+export type SessionPlace = { battle: number | null };
+
+/** ?room=<code>&session[&battle=<n>] (plan 7.6, 7.7); null without. */
+export function sessionOf(search: string): SessionPlace | null {
+  const params = new URLSearchParams(search);
+  if (!params.has("session")) return null;
+  const n = Number(params.get("battle"));
+  return { battle: Number.isSafeInteger(n) && n > 0 ? n : null };
+}
+
+/** The URL search of a room's session, or of one of its battles' replay. */
+export function locationForSession(
+  code: string,
+  slot: string,
+  battle: number | null = null,
+): string {
+  const replay = battle === null ? "" : `&battle=${battle}`;
+  return `${locationForRoom(code, slot)}&session${replay}`;
+}
+
 /** The link to share: the room only, no slot. */
 export function roomLink(
   location: Pick<Location, "origin" | "pathname">,

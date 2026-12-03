@@ -82,6 +82,15 @@ export function screenAfter(
   return there ? screen : null;
 }
 
+/**
+ * Whether the screen is a battle the player takes part in, or their training
+ * (D44): it takes them from the session screen.
+ */
+export function playsIn(screen: RoomScreen | null, player: number): boolean {
+  if (screen === null) return false;
+  return screen.training || screen.seats.some((s) => s.player === player);
+}
+
 /** The participant a player plays on the screen, while it is in the arena. */
 export function playedSeat(screen: RoomScreen, player: number): number | null {
   if (screen.current.ended !== null) return null;
