@@ -53,10 +53,10 @@ describe("the session screen", () => {
     expect(cardLine(battle, 20)).toBe("#7 · 1 × 1 · 1:42 · venceu A");
     expect(cardLine(battle, null)).toBe("#7 · 1 × 1 · venceu A");
     expect(cardSides(battle.summary)).toEqual([
-      { side: 0, letter: "A", names: "Elias" },
+      { side: 0, letter: "A", names: "■ Elias" },
       { side: 1, letter: "B", names: "● bot" },
     ]);
-    expect(cardBadge(triple, battle.summary)).toBe("triple kill · Elias");
+    expect(cardBadge(triple, battle.summary)).toBe("triple kill · ■ Elias");
     expect(cardBadge(flawless, battle.summary)).toBe("sem baixas");
     expect(cardBadge({ ...combo, participant: 2 }, battle.summary)).toBe(
       "combo do duelista · ● bot",

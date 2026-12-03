@@ -94,11 +94,11 @@ export function cardLine(
   ].join(" · ");
 }
 
-/** A participant as a card names it: its player, or "● bot". */
+/** A participant as a card names it: its shape, then its player or "bot". */
 const cardName = (p: ParticipantSummary) =>
-  p.player === null ? `${DNA_GLYPHS[p.dna]} bot` : p.name;
+  `${DNA_GLYPHS[p.dna]} ${p.player === null ? "bot" : p.name}`;
 
-/** Per side, its letter and players: "Elias · Lia · ● bot". */
+/** Per side, its letter and players: "■ Elias · ▲ Lia · ● bot". */
 export function cardSides(
   summary: BattleSummary,
 ): { side: number; letter: string; names: string }[] {
@@ -122,7 +122,7 @@ export function coverError(error: unknown): string {
     : "sem replay: o registro não abre";
 }
 
-/** "triple kill · Elias"; "sem baixas" names nobody (plan 7.6, note 2). */
+/** "triple kill · ■ Elias"; "sem baixas" names nobody (plan 7.6, note 2). */
 export function cardBadge(badge: Badge, summary: BattleSummary): string {
   if (badge.kind === "flawless") return badgeName(badge);
   const who = summary.participants.find(

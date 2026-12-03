@@ -68,10 +68,10 @@ export function ScoreTable() {
           <thead>
             <tr>
               <th>jogador</th>
-              <th>batalhas</th>
-              <th>vitórias</th>
-              <th>kills</th>
-              <th>mortes</th>
+              <th class="battle-num">batalhas</th>
+              <th class="battle-num">vitórias</th>
+              <th class="battle-num">kills</th>
+              <th class="battle-num">mortes</th>
             </tr>
           </thead>
           <tbody>
