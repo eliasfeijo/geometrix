@@ -9,13 +9,17 @@ import type {
   RoomBattleRecord,
   RoomBattlesResponse,
 } from "@geometrix/protocol";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { sideColor } from "../../battle/arena-view.tsx";
 import { DNA_GLYPHS, sideLetter } from "../../battle/labels.ts";
 import { isFormField } from "../../battle/use-battle-keys.ts";
 import { REACTION_LABELS } from "../../lab/labels.ts";
 import { ANNOUNCE_MS, resultTitle } from "../battle-texts.ts";
+import { Parts } from "../creep-name.tsx";
+import { HoverCard } from "../hover-card.tsx";
 import { ResultRows } from "../result-rows.tsx";
+import { MarkCard } from "./mark-card.tsx";
+import { replayTally } from "./replay.ts";
 import { ReplayArena } from "./replay-arena.tsx";
 import type { SessionPagesProps } from "./live.ts";
 import {
@@ -107,7 +111,10 @@ function Player(props: PlayerProps) {
   const { n, record, playback, data, live } = props;
   const { summary } = record;
   const tps = playback.params.tick.ticksPerSecond;
-  const marks = timelineMarks(summary.moments, playback.ticks);
+  const marks = timelineMarks(summary, playback.ticks);
+  const tally = useMemo(() => replayTally(record.log), [record]);
+  // D48: the moment asked for, kept apart from the ones the replay is on.
+  const [picked, setPicked] = useState<number | null>(null);
   const rows = 1 + Math.max(0, ...marks.map((m) => m.row));
   const redraw = usePlaybackFrames(playback);
   const act = (change: () => void) => {
@@ -143,11 +150,13 @@ function Player(props: PlayerProps) {
     return () => window.clearTimeout(timer);
   }, [ended]);
 
-  const jump = (tick: number) =>
+  const jump = (tick: number) => {
+    setPicked(tick);
     act(() => {
       playback.seek(jumpTick({ tick }, data.session.momentLeadInMs, tps));
       playback.play();
     });
+  };
 
   return (
     <>
@@ -168,7 +177,11 @@ function Player(props: PlayerProps) {
             {table ? (
               <section class="battle-panel battle-result session-result">
                 <h2>{resultTitle(summary)}</h2>
-                <ResultRows summary={summary} />
+                <ResultRows
+                  summary={summary}
+                  tally={tally}
+                  ticksPerSecond={tps}
+                />
               </section>
             ) : (
               <Stage playback={playback} />
@@ -197,19 +210,46 @@ function Player(props: PlayerProps) {
           <div class="session-timeline">
             <div class="session-marks" style={{ height: `${rows * ROW_PX}px` }}>
               {marks.map((mark) => (
-                <button
+                <HoverCard
                   key={mark.tick}
-                  class="session-mark"
+                  class="session-mark-slot"
                   style={{
                     left: `${(100 * mark.tick) / playback.ticks}%`,
                     bottom: `${mark.row * ROW_PX}px`,
                   }}
-                  title={timeText(mark.tick, tps)}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => jump(mark.tick)}
+                  card={() => (
+                    <MarkCard
+                      mark={mark}
+                      summary={summary}
+                      tally={tally}
+                      ticksPerSecond={tps}
+                    />
+                  )}
                 >
-                  {mark.letters}
-                </button>
+                  <button
+                    class={
+                      picked === mark.tick
+                        ? "session-mark session-picked"
+                        : "session-mark"
+                    }
+                    aria-label={`Momento em ${timeText(mark.tick, tps)}`}
+                    style={{
+                      borderColor:
+                        mark.letters[0]!.side === null
+                          ? undefined
+                          : sideColor(mark.letters[0]!.side),
+                    }}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => jump(mark.tick)}
+                  >
+                    <Parts
+                      parts={mark.letters.map((l) => ({
+                        text: l.letter,
+                        side: l.side,
+                      }))}
+                    />
+                  </button>
+                </HoverCard>
               ))}
             </div>
             <input
@@ -220,6 +260,7 @@ function Player(props: PlayerProps) {
               value={playback.tick}
               onInput={(e) => {
                 const tick = Number(e.currentTarget.value);
+                setPicked(null);
                 act(() => playback.seek(tick));
               }}
             />
@@ -230,6 +271,7 @@ function Player(props: PlayerProps) {
           <Moments
             summary={summary}
             tick={playback.tick}
+            picked={picked}
             ticksPerSecond={tps}
             onJump={jump}
           />
@@ -241,29 +283,35 @@ function Player(props: PlayerProps) {
 }
 
 /**
- * "Momentos": each jumps the replay to it; the ones its time is on stand out,
- * and the list scrolls along with them, back to the top before the first.
+ * "Momentos": each jumps the replay to it. The one asked for is outlined; the
+ * ones the replay's time is on are filled, and the list scrolls along with
+ * them, back to the top before the first. Until the replay reaches the one
+ * asked for, the list stays on that one (D48).
  */
 function Moments(props: {
   summary: BattleSummary;
   tick: number;
+  picked: number | null;
   ticksPerSecond: number;
   onJump(tick: number): void;
 }) {
-  const { summary } = props;
+  const { summary, picked } = props;
   const current = currentMoments(summary.moments, props.tick);
-  const last = current?.[1] ?? -1;
+  const ahead = picked !== null && props.tick < picked;
+  const shown = ahead
+    ? summary.moments.findIndex((m) => m.tick === picked)
+    : (current?.[1] ?? -1);
   const list = useRef<HTMLOListElement>(null);
-  // Only when the current one changes: in between, the list is the reader's.
+  // Only when the one to show changes: in between, the list is the reader's.
   useEffect(() => {
     const box = list.current;
     if (box === null) return;
-    const item = box.children[last] as HTMLElement | undefined;
+    const item = box.children[shown] as HTMLElement | undefined;
     box.scrollTop =
       item === undefined
         ? 0
         : item.offsetTop - (box.clientHeight - item.offsetHeight) / 2;
-  }, [last]);
+  }, [shown]);
   return (
     <section class="battle-panel">
       <h2>Momentos</h2>
@@ -273,11 +321,18 @@ function Moments(props: {
         <ol class="session-moments" ref={list}>
           {summary.moments.map((moment, i) => {
             const on = current !== null && i >= current[0] && i <= current[1];
+            const asked = moment.tick === picked;
+            const classes = [
+              "ghost",
+              on && "session-current",
+              asked && "session-picked",
+            ];
             return (
               <li key={i}>
                 <button
-                  class={on ? "ghost session-current" : "ghost"}
+                  class={classes.filter(Boolean).join(" ")}
                   aria-current={on ? "true" : undefined}
+                  aria-pressed={asked}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => props.onJump(moment.tick)}
                 >
@@ -285,18 +340,7 @@ function Moments(props: {
                     {timeText(moment.tick, props.ticksPerSecond)}
                   </span>
                   <span>
-                    {momentParts(summary, moment).map((part, k) => (
-                      <span
-                        key={k}
-                        style={
-                          part.side === null
-                            ? undefined
-                            : { color: sideColor(part.side) }
-                        }
-                      >
-                        {part.text}
-                      </span>
-                    ))}
+                    <Parts parts={momentParts(summary, moment)} />
                   </span>
                 </button>
               </li>

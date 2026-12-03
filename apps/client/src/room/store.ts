@@ -20,6 +20,7 @@ import type { ConnectionStatus } from "../connection.ts";
 import { NOTICE_MS, type Notice } from "../store.ts";
 import type { RoomAck, RoomConnection, RoomMessage } from "./connection.ts";
 import { EMPTY_QUESTIONNAIRE, type Questionnaire } from "./answers.ts";
+import { EMPTY_TALLY, tallied, type Tally } from "./breakdown.ts";
 import { roomRejectText } from "./texts.ts";
 
 /** What the welcome says once. */
@@ -38,6 +39,8 @@ export type RoomScreen = FramedScreen & {
   training: boolean;
   arenaName: string;
   seats: RoomSeat[];
+  /** Who hit whom since the start; null on a screen opened after it (D49). */
+  tally: Tally | null;
 };
 
 /** The pause of the battle on screen; `endsAt` null while paused. */
@@ -63,6 +66,7 @@ export function openedRoomScreen(
     training: message.training,
     arenaName: message.arenaName,
     seats: message.seats,
+    tally: message.view.tick === 0 ? EMPTY_TALLY : null,
   };
 }
 
@@ -164,7 +168,13 @@ export class RoomStore {
       case "battleFrame": {
         const screen = this.screen.value;
         if (screen === null || screen.battle !== message.battleId) return;
-        this.screen.value = framed(screen, message, now);
+        this.screen.value = {
+          ...framed(screen, message, now),
+          tally:
+            screen.tally === null
+              ? null
+              : tallied(screen.tally, message.events),
+        };
         return;
       }
       case "roomHold":

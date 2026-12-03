@@ -10,6 +10,7 @@ import type {
 } from "@geometrix/protocol";
 import { DNA_GLYPHS } from "../../battle/labels.ts";
 import { duration } from "../../format.ts";
+import type { Blow, Share } from "../breakdown.ts";
 import { badgeName, formatText, summarySizes, winnerText } from "../format.ts";
 
 export const MOMENT_LETTERS: Record<MomentKind, string> = {
@@ -30,7 +31,10 @@ export type MomentPart = { text: string; side: number | null };
 const plain = (text: string): MomentPart => ({ text, side: null });
 
 /** A creep as a moment names it, in its side's color: "Elias ■", "bot ●". */
-function creep(summary: BattleSummary, id: number | undefined): MomentPart {
+export function creepPart(
+  summary: BattleSummary,
+  id: number | undefined,
+): MomentPart {
   const p = summary.participants.find((q) => q.participant === id);
   if (p === undefined) return plain("?");
   const name = p.player === null ? "bot" : p.name;
@@ -52,14 +56,14 @@ export function momentParts(
 ): MomentPart[] {
   const { kind, participant, target } = moment;
   if (participant === null) {
-    return [plain("kill · "), creep(summary, target), plain(" caiu")];
+    return [plain("kill · "), creepPart(summary, target), plain(" caiu")];
   }
-  const actor = creep(summary, participant);
+  const actor = creepPart(summary, participant);
   const fells = (what: string) => [
     plain(`${what} · `),
     actor,
     plain(" derruba "),
-    creep(summary, target),
+    creepPart(summary, target),
   ];
   const did = (what: string) => [plain(`${what} · `), actor];
   switch (kind) {
@@ -109,7 +113,16 @@ export function jumpTick(
   );
 }
 
-export type Mark = { tick: number; letters: string; row: number };
+/** A mark's letter, in the color of the side that made the moment. */
+export type MarkLetter = { letter: string; side: number | null };
+
+export type Mark = {
+  tick: number;
+  letters: MarkLetter[];
+  /** The tick's moments, for its card. */
+  moments: Moment[];
+  row: number;
+};
 
 /** Marks closer than this share of the timeline go on different rows (‰). */
 const MARK_GAP_PERMILLE = 25;
@@ -119,18 +132,20 @@ const MARK_ROWS = 3;
  * The timeline's marks: the moments of one tick share one, in their order,
  * and marks too close to read side by side stack in rows.
  */
-export function timelineMarks(
-  moments: readonly Moment[],
-  ticks: number,
-): Mark[] {
+export function timelineMarks(summary: BattleSummary, ticks: number): Mark[] {
   const marks: Mark[] = [];
-  for (const moment of moments) {
+  for (const moment of summary.moments) {
     const letter = MOMENT_LETTERS[moment.kind];
-    const last = marks.at(-1);
-    if (last?.tick !== moment.tick) {
-      marks.push({ tick: moment.tick, letters: letter, row: 0 });
-    } else if (!last.letters.includes(letter)) {
-      last.letters += letter;
+    // Who made it; a fall with no one behind it goes by who fell.
+    const { side } = creepPart(summary, moment.participant ?? moment.target);
+    let mark = marks.at(-1);
+    if (mark?.tick !== moment.tick) {
+      mark = { tick: moment.tick, letters: [], moments: [], row: 0 };
+      marks.push(mark);
+    }
+    mark.moments.push(moment);
+    if (!mark.letters.some((l) => l.letter === letter && l.side === side)) {
+      mark.letters.push({ letter, side });
     }
   }
   const gap = (ticks * MARK_GAP_PERMILLE) / 1000;
@@ -143,6 +158,19 @@ export function timelineMarks(
     taken[row] = mark.tick;
   }
   return marks;
+}
+
+/** "24 de dano, pelas costas". */
+export function blowText(blow: Pick<Blow, "damage" | "backstab">): string {
+  return `${blow.damage} de dano${blow.backstab ? ", pelas costas" : ""}`;
+}
+
+/** "96 em 4 golpes (1 pelas costas)". */
+export function shareText(share: Share): string {
+  const hits = share.hits === 1 ? "1 golpe" : `${share.hits} golpes`;
+  const back =
+    share.backstabs === 0 ? "" : ` (${share.backstabs} pelas costas)`;
+  return `${share.damage} em ${hits}${back}`;
 }
 
 /** "Batalha #7 · 3 × 3 · arena 3x3 · 1:42 · venceu o lado A". */

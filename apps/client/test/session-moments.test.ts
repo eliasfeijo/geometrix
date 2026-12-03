@@ -65,28 +65,30 @@ describe("a replay's moments", () => {
     expect(jumpTick({ tick: 30 }, 3000, 20)).toBe(0);
   });
 
-  it("shares one mark among the moments of a tick", () => {
-    const marks = timelineMarks(
-      [
-        moment("perfectParry", 100),
-        moment("kill", 900),
-        moment("kill", 900),
-        moment("multiKill", 900),
-      ],
-      1000,
-    );
-    expect(marks).toEqual([
-      { tick: 100, letters: "p", row: 0 },
-      { tick: 900, letters: "kK", row: 0 },
+  const marksOf = (moments: Moment[]) =>
+    timelineMarks({ ...summary, moments }, 1000);
+
+  it("shares one mark among the moments of a tick, each side's letter", () => {
+    const marks = marksOf([
+      moment("perfectParry", 100),
+      moment("kill", 900),
+      moment("kill", 900, 2),
+      moment("multiKill", 900),
+    ]);
+    expect(marks.map((m) => [m.tick, m.row, m.moments.length])).toEqual([
+      [100, 0, 1],
+      [900, 0, 3],
+    ]);
+    expect(marks[1]!.letters).toEqual([
+      { letter: "k", side: 0 },
+      { letter: "k", side: 1 },
+      { letter: "K", side: 0 },
     ]);
   });
 
   it("stacks marks too close to read", () => {
     const ticks = [100, 110, 120, 130, 160];
-    const marks = timelineMarks(
-      ticks.map((t) => moment("kill", t)),
-      1000,
-    );
+    const marks = marksOf(ticks.map((t) => moment("kill", t)));
     expect(marks.map((m) => m.row)).toEqual([0, 1, 2, 0, 0]);
   });
 

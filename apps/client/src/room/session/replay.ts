@@ -14,6 +14,7 @@ import {
   type BattleView,
 } from "@geometrix/battle";
 import { sha256Hex } from "../../hash.ts";
+import { EMPTY_TALLY, tallied, type Tally } from "../breakdown.ts";
 
 export class BattleReplay {
   readonly log: BattleLog;
@@ -75,4 +76,12 @@ export class BattleReplay {
     const text = serializeBattle(this.state);
     return (await sha256Hex(text)) === this.log.finalHash;
   }
+}
+
+/** A stored battle's tally, from a replay of its whole log. */
+export function replayTally(log: BattleLog): Tally {
+  const replay = new BattleReplay(log);
+  let tally = EMPTY_TALLY;
+  while (!replay.done) tally = tallied(tally, replay.step());
+  return tally;
 }
