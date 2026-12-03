@@ -320,6 +320,8 @@
     lines), and a "train" button that opens a 1×1 against an easy bot for that player alone;
   - **what P collects:** each battle recorded automatically (who, DNA, result, parries, ripostes, shadow steps,
     backstabs, each player's measured RTT), exportable, and a short questionnaire at the end of the session;
+  - **the inactivity clock in the room** (owner, 2026-12-03, reviewing slice V's spec): configurable by the admin,
+    **30 s** with no damage in the battle by default (provisional; the world keeps its 15 s);
   - **the session's history** (owner, 2026-12-03, reviewing slice V's spec): every battle of a session is persisted
     in SQLite, so the whole session can be reviewed later;
   - **the session's screens** (owner, the same review; slice V's last phase, cut if it delays P): the list of the

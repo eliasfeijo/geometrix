@@ -47,12 +47,13 @@ A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
 | Newcomers | A controls card in the room and on the battle screen, and a "train" button: a 1×1 against an easy bot for that player alone |
 | What P collects | Each battle recorded automatically (who, DNA, result, the duelist's moves, each player's RTT), exportable, and a short questionnaire at the end of the session |
 | Readability | Nothing new before P; the questionnaire asks what was confusing |
+| The inactivity clock | Configurable by the admin; **30 s** with no damage in the battle by default, high on purpose (owner, reviewing this spec, 2026-12-03; provisional). The world keeps its 15 s |
 | The session's history | Every battle of a session persisted in SQLite, so the whole session can be reviewed (owner, reviewing this spec, 2026-12-03) |
 | The session's screens | The session's battles as **cards with a cover and the replay's preview on hover**, a replay player, the **battles that stood out** in the session ("triple kill de um jogador, 1 creep sozinho vencedor com pouco hp, e coisas do tipo") and each battle's best moments. **In V, as its last phase, cut if it delays P** (owner, the same review) |
 
 ## 3. Scope decisions this spec assumes
 
-D1–D10 and D29–D30 are the owner's (the round of 2026-12-03 and the spec's review, §2). The others are the **agent's proposals**, to be accepted with the
+D1–D10, D29–D30 and D35 are the owner's (the round of 2026-12-03 and the spec's review, §2). The others are the **agent's proposals**, to be accepted with the
 spec; those marked **(gameplay)** complete the GDD and go into GDD 06 on acceptance. The numbers are in §6 and are
 guesses.
 
@@ -87,6 +88,7 @@ guesses.
 | D27 | Latency **(agent)** | The server measures each connection's RTT with a ping (§6) and shows it next to each name in the room; the battle screen shows one's own. No client prediction (ADR-0009 stays `Proposed`; P's numbers decide) | Question 3; the lab measured simulated delay, P measures the real one |
 | D28 | The questionnaire **(agent)** | An "end of session" form each player can open in the room: its questions come from a text file on the server (P writes them, not this slice), and the answers are saved in SQLite with the session, by player name | §2; the owner gets the answers next to the battles they talk about |
 | D29 | The session's history **(owner)** | §2; how: D26, D31 | §2 |
+| D35 | The inactivity clock **(owner)** | The room's params start with `inactivity.timeoutMs` at **30,000 ms** instead of the world's 15,000; the admin changes it in the rules panel (D20), per battle | §2 |
 | D30 | The session's screens **(owner)** | §2; the last phase of V, cut if it delays P (the persistence stays) | §2 |
 | D31 | A session outlives its room **(agent)** | The room's form, params, score, players and their tokens are stored with the session. After a server restart the room **reopens from its link** with them; a battle that was running is lost and not stored. When the room closes, its session stays readable by the same link: the screens of D34, with no room | A restart during P should cost one battle, not the evening's score; the friends can see the session afterwards |
 | D32 | Battles that stood out **(owner's examples; agent's list; gameplay)** | Each stored battle gets **badges**, and the session's screen shows the battles with badges first, the rarest first. The owner's: a **multi-kill** (one player kills 3 or more in a battle: triple, quadra…) and a **lone winner** (the winning side ends with a single creep, at 25% of its HP or less). The agent's: **flawless** (the winning side of a battle of at least 2 per side loses nobody), **the duelist's combo** (a parry, a riposte, a shadow step and a backstab by one triangle ending in a kill) and **one against many** (a creep that kills 2 or more enemies while it is the last of its side). Thresholds in §6 | The owner's examples, plus the moments the kits and the duelist were built for |
@@ -190,10 +192,12 @@ Requirements in EARS form. **V-** for the room, **B-** for its battles, **T-** f
 
 ## 6. Initial parameters (guesses, made to be broken)
 
-The battle's own numbers are the world's (`params/battle.json`, AD3). The room's are new, in a room params file:
+The battle's own numbers are the world's (`params/battle.json`, AD3), except the inactivity clock (D35). The room's
+are new, in a room params file:
 
 | Parameter | Guess | Note |
 |---|---|---|
+| Inactivity timeout (the room's default) | 30,000 ms | the owner's; the world's stays 15,000 ms |
 | Duel arena (1×1) | 25 × 17 cells | a quarter of the lab's 45 × 29 in area, so a circle cannot kite forever |
 | 3×3 arena | 37 × 23 | |
 | 5×5 arena | 45 × 29 | the lab's size |
