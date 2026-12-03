@@ -18,7 +18,7 @@
       spawns its format in a battle test (P5)
 - [x] `closeRing` and the catalog (`room/arenas.ts`): the lab's three closed, name, size, zones, smallest zone; the
       fit rule (sides ≤ zones, places ≤ the zone's cells) (P5)
-- [ ] A battle test: in a closed arena a low-HP bot's `flee` passes over and the next rule acts; nobody ever escapes
+- [x] A battle test: in a closed arena a low-HP bot's `flee` passes over and the next rule acts; nobody ever escapes
 - [ ] `geo battle sweep --room`: each preset at its format, hard bots, default presets, the room's params, seeds
       1–100: median duration, draw share, wins per side, cost; first report recorded here (P18)
 
