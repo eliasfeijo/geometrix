@@ -93,8 +93,9 @@ export type RoomModel = {
 
 /**
  * Why the room refuses something (plan section 6). F3 adds them to the
- * protocol's RejectReason; `notSeated`, `unknownPlayer`, `noPlace` and
- * `invalidForm` are this phase's additions to the plan's list.
+ * protocol's RejectReason; `notSeated`, `unknownPlayer`, `noPlace`,
+ * `invalidForm`, `invalidName` and `roomClosed` are this phase's additions
+ * to the plan's list.
  */
 export type RoomRefusal =
   | "notAdmin"
@@ -114,7 +115,8 @@ export type RoomRefusal =
   | "unknownPlayer"
   | "noPlace"
   | "invalidForm"
-  | "invalidName";
+  | "invalidName"
+  | "roomClosed";
 
 export type ModelResult = RoomModel | RoomRefusal;
 
