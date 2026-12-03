@@ -378,7 +378,9 @@
   - **the controls card** (owner, 2026-12-03, V2) no longer opens at a room battle's countdown, and resuming a
     training's opening pause has only one countdown;
   - **leaving the result** (owner, 2026-12-03, V2): it stays 45 s, each player may go back to the room before that,
-    and the admin may start the next battle meanwhile.
+    and the admin may start the next battle meanwhile;
+  - **the lobby lists the rooms** (owner, 2026-12-03, V2): the open ones to enter and the closed ones with battles to
+    review, visible to whoever opens the site; the server's address is what is shared only with friends.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is
