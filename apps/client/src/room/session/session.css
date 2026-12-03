@@ -196,6 +196,14 @@
   width: 0;
 }
 
+.session-mark-slot.session-first {
+  justify-content: flex-start;
+}
+
+.session-mark-slot.session-last {
+  justify-content: flex-end;
+}
+
 .session-mark {
   flex: none;
   padding: 0 3px;
@@ -221,7 +229,8 @@
 .session-moments {
   /* The items' offsetTop is measured from the list, to scroll to them. */
   position: relative;
-  max-height: 40vh;
+  flex: 0 1 auto;
+  min-height: 0;
   overflow-y: auto;
   margin: 0;
   padding: 0;
@@ -251,6 +260,70 @@
   outline-offset: -2px;
 }
 
+/* The moments take what "Na arena" leaves of the column, and scroll within;
+   the column itself does not. */
+.session-side > .session-moments-panel {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 160px;
+}
+
+.session-side > .session-here {
+  flex: none;
+}
+
+/* A crowd: the sides two to a row, a participant's shape, name and HP. */
+.session-here.session-crowded .session-here-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+}
+
+.session-here.session-crowded h3 {
+  margin: 0 0 2px;
+}
+
+.session-here.session-crowded .battle-roster {
+  gap: 1px;
+  font-size: 12.5px;
+}
+
+.session-here.session-crowded .battle-roster li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+
+.session-here.session-crowded .battle-roster li > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  /* Room for the light behind a human's shape. */
+  padding-left: 3px;
+}
+
+.session-here.session-crowded .battle-hint {
+  display: none;
+}
+
+/* Twenty rows in the arena's place; a window too short for them scrolls the
+   table alone, the controls staying in sight. */
+.session-stage:has(.session-result) {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.session-result.session-crowded h2 {
+  margin-bottom: 2px;
+}
+
+.battle-result.session-crowded th,
+.battle-result.session-crowded td {
+  padding: 1px 8px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
 .session-match {
   color: var(--ok);
 }
@@ -262,5 +335,9 @@
 
   .session-player {
     grid-template-columns: 1fr;
+  }
+
+  .session-moments {
+    max-height: 40vh;
   }
 }

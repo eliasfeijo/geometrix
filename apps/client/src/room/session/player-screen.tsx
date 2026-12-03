@@ -43,6 +43,21 @@ export const SPEEDS = [1, 2, 4, 8] as const;
 /** A row of the timeline's marks, px. */
 const ROW_PX = 18;
 
+/** Past this many participants the replay's lists are drawn tight. */
+const CROWD = 10;
+
+/** A mark this close to an end grows inwards, so as not to widen the page. */
+const MARK_EDGE_PERMILLE = 30;
+
+function markSlot(at: number, ticks: number): string {
+  const permille = (1000 * at) / ticks;
+  if (permille < MARK_EDGE_PERMILLE) return "session-mark-slot session-first";
+  if (permille > 1000 - MARK_EDGE_PERMILLE) {
+    return "session-mark-slot session-last";
+  }
+  return "session-mark-slot";
+}
+
 type Loaded = { record: RoomBattleRecord; playback: Playback };
 
 export function PlayerScreen(props: SessionPagesProps & { n: number }) {
@@ -175,7 +190,13 @@ function Player(props: PlayerProps) {
         <div class="session-player-main">
           <div class="session-stage">
             {table ? (
-              <section class="battle-panel battle-result session-result">
+              <section
+                class={
+                  summary.participants.length > CROWD
+                    ? "battle-panel battle-result session-result session-crowded"
+                    : "battle-panel battle-result session-result"
+                }
+              >
                 <h2>{resultTitle(summary)}</h2>
                 <ResultRows
                   summary={summary}
@@ -212,7 +233,7 @@ function Player(props: PlayerProps) {
               {marks.map((mark) => (
                 <HoverCard
                   key={mark.tick}
-                  class="session-mark-slot"
+                  class={markSlot(mark.tick, playback.ticks)}
                   style={{
                     left: `${(100 * mark.tick) / playback.ticks}%`,
                     bottom: `${mark.row * ROW_PX}px`,
@@ -313,7 +334,7 @@ function Moments(props: {
         : item.offsetTop - (box.clientHeight - item.offsetHeight) / 2;
   }, [shown]);
   return (
-    <section class="battle-panel">
+    <section class="battle-panel session-moments-panel">
       <h2>Momentos</h2>
       {summary.moments.length === 0 ? (
         <p class="battle-hint">Nenhum momento nesta batalha.</p>
@@ -411,43 +432,51 @@ function InArena({ record, playback }: Loaded) {
   const here = playback.screen.current.participants;
   const sides = [...new Set(summary.participants.map((p) => p.side))];
   return (
-    <section class="battle-panel">
+    <section
+      class={
+        summary.participants.length > CROWD
+          ? "battle-panel session-here session-crowded"
+          : "battle-panel session-here"
+      }
+    >
       <h2>Na arena</h2>
-      {sides.map((side) => (
-        <div key={side}>
-          <h3 style={{ color: sideColor(side) }}>Lado {sideLetter(side)}</h3>
-          <ul class="battle-roster">
-            {summary.participants
-              .filter((p) => p.side === side)
-              .map((who, place) => {
-                const p = here.find((q) => q.id === who.participant);
-                if (p === undefined) return null;
-                const setup = log.setup.sides[side]?.[place];
-                return (
-                  <li key={p.id}>
-                    <span style={{ color: sideColor(side) }}>
-                      <Glyph
-                        glyph={DNA_GLYPHS[p.dna]}
-                        human={who.player !== null}
-                      />{" "}
-                      {p.name}
-                    </span>
-                    <span class="battle-hint">
-                      {who.player !== null
-                        ? "jogador"
-                        : setup === undefined
-                          ? "IA"
-                          : `IA ${REACTION_LABELS[setup.reaction]}`}
-                    </span>
-                    <span class="battle-num">
-                      {p.hp}/{p.maxHp}
-                    </span>
-                  </li>
-                );
-              })}
-          </ul>
-        </div>
-      ))}
+      <div class="session-here-sides">
+        {sides.map((side) => (
+          <div key={side}>
+            <h3 style={{ color: sideColor(side) }}>Lado {sideLetter(side)}</h3>
+            <ul class="battle-roster">
+              {summary.participants
+                .filter((p) => p.side === side)
+                .map((who, place) => {
+                  const p = here.find((q) => q.id === who.participant);
+                  if (p === undefined) return null;
+                  const setup = log.setup.sides[side]?.[place];
+                  return (
+                    <li key={p.id}>
+                      <span style={{ color: sideColor(side) }}>
+                        <Glyph
+                          glyph={DNA_GLYPHS[p.dna]}
+                          human={who.player !== null}
+                        />{" "}
+                        {p.name}
+                      </span>
+                      <span class="battle-hint">
+                        {who.player !== null
+                          ? "jogador"
+                          : setup === undefined
+                            ? "IA"
+                            : `IA ${REACTION_LABELS[setup.reaction]}`}
+                      </span>
+                      <span class="battle-num">
+                        {p.hp}/{p.maxHp}
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
