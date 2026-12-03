@@ -54,6 +54,7 @@
 }
 
 .session-cover {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -90,4 +91,13 @@
 .session-cover .muted {
   font-size: 12px;
   text-align: center;
+}
+
+.session-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
 }

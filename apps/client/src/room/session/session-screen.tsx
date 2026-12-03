@@ -14,6 +14,7 @@ import { roomHttpText } from "../texts.ts";
 import { sessionFile } from "./api.ts";
 import { Cover, useCover } from "./cover.tsx";
 import type { SessionPagesProps } from "./live.ts";
+import { Preview } from "./preview.tsx";
 import { RunningNotice } from "./session-pages.tsx";
 import {
   badgeCounts,
@@ -143,12 +144,27 @@ function Card(
   const { battle, counts, live, code, token } = props;
   const { summary } = battle;
   const cover = useCover(code, battle.n, token);
+  const [over, setOver] = useState(false);
   const tps =
     cover.cover?.params.tick.ticksPerSecond ?? live?.ticksPerSecond ?? null;
   return (
     <li>
-      <button class="session-card" onClick={() => props.onSession(battle.n)}>
-        <Cover {...cover} />
+      <button
+        class="session-card"
+        onClick={() => props.onSession(battle.n)}
+        onMouseEnter={() => setOver(true)}
+        onMouseLeave={() => setOver(false)}
+      >
+        <Cover {...cover}>
+          {over && (
+            <Preview
+              code={code}
+              n={battle.n}
+              token={token}
+              speed={props.data.session.previewSpeed}
+            />
+          )}
+        </Cover>
         <strong>{cardLine(battle, tps)}</strong>
         {cardSides(summary).map((s) => (
           <span key={s.side} class="session-side">

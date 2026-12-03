@@ -1,6 +1,7 @@
 // A card's cover (M2 combat mode spec D34; plan section 7.6): the arena at
 // the battle's decisive moment, replayed lazily; empty until it is ready.
 
+import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { BareArena } from "./bare-arena.tsx";
 import { sessionRecords, type Cover as CoverData } from "./records.ts";
@@ -31,7 +32,14 @@ export function useCover(
   return state;
 }
 
-export function Cover({ cover, error }: CoverState) {
+export function Cover({
+  cover,
+  error,
+  children,
+}: CoverState & {
+  /** Drawn over the still cover: the preview. */
+  children?: ComponentChildren;
+}) {
   return (
     <span class="session-cover">
       {cover !== null ? (
@@ -49,6 +57,7 @@ export function Cover({ cover, error }: CoverState) {
       ) : (
         <span class="muted">{error}</span>
       )}
+      {children}
     </span>
   );
 }
