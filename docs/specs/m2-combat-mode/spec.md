@@ -53,7 +53,7 @@ A summary; the source is GDD 06 ("The combat mode", design round 2026-12-03).
 
 ## 3. Scope decisions this spec assumes
 
-D1–D10, D29–D30, D35 and D44–D55 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
+D1–D10, D29–D30, D35 and D44–D56 are the owner's (the round of 2026-12-03 and the spec's review, §2), and so is D36 (decided
 after V F3, 2026-12-03). The others were the
 **agent's proposals**, **accepted by the owner with the spec** (2026-12-03); those marked **(gameplay)** complete the
 GDD and are in GDD 06. The numbers are in §6 and are guesses.
@@ -115,6 +115,7 @@ GDD and are in GDD 06. The numbers are in §6 and are guesses.
 | D53 | The lobby lists the rooms **(owner, 2026-12-03, V2)** | Under the combat mode's entry: the open rooms, to enter, and the closed ones with battles, to see their session and replays. Whoever opens the site sees them all, so a room's code no longer keeps anyone out (changes D12): the server's address, the tunnel's, is what is shared only with friends | To find a room again, and an old room's session, as the worlds are listed |
 | D54 | A room's name and address **(owner, 2026-12-03, V2)** | Whoever creates a room may name it; its address follows the name as it is typed, as GitLab's slugs do, and may be edited. The address is the room's code, in its link and its session. One that any room had, open or closed, is refused, so nothing stored is overwritten. With no name, a random code as before | With sessions and replays kept, a room tells a story and must be easy to find |
 | D55 | Bots' names, and who is human **(owner, 2026-12-03, V2)** | Each bot has a name of its own, from the world's creep names: one per place of the room, so no two bots of a battle share it, the same in every battle there and shown in the form before the start. It shows as a player's name does, a small "bot" beside it where a list would not tell it from a human's (the form, the cards, the replay; not over the arena). A human is told by a faint light behind their shape, in the arena and the lists; their name is plain (a glowing name was tried first and cluttered) | Bots named only by their DNA could not be told apart; with names, the humans must stand out |
+| D56 | The standouts' scores **(owner, 2026-12-03, V2; the values and the podium the agent's, provisional; gameplay)** | Each badge is worth points (§6), and the session orders by them: a card's badges the worthiest on top, the cards with a badge by their best one, then by all of theirs, then the newest. This replaces D32's "rarest first". Above the cards, a podium shows the session's three worthiest badges. A badge shows its earner's shape and name in their side's color, and a hover card says what earns it and, of the kills it counts, who fell and when. "One against many" is called **"sozinho: N kills"** and asks a side that started with at least 2. The points order the standouts only: they are no part of the room's score | "Um contra todos" read as a winner's feat and a card explained nothing; the owner wants seeing one's name on top of the standouts to be a reward |
 
 ## 4. Scope
 
@@ -239,7 +240,8 @@ are new, in a room params file:
 | Multi-kill | 3 kills by one player in a battle | the owner's "triple kill" |
 | Lone winner | the last creep of the winning side at 25% HP or less | the owner's "pouco hp" |
 | Flawless | at least 2 per side, no death on the winning side | |
-| One against many | 2 kills while last of its side | |
+| One against many | 2 kills while last of its side, a side that started with at least 2 | D56 |
+| A badge's points | multi-kill 500, one against many 400 (each + 250 per kill past its threshold), lone winner 350, the duelist's combo 300, flawless 200 | D56; the agent's, provisional. A quadra kill is 750 |
 | A moment's lead-in | 3 s before it | where the player jumps to |
 | Hover preview speed | ×8 | a 2-minute battle in 15 s |
 

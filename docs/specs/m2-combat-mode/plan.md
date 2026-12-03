@@ -200,8 +200,9 @@ minutes is a few thousand events). It is pure and tested against hand-built even
 - **RTT per player** during the battle: median and 95th percentile of the pings received while it ran (P10).
 - **Badges (D32)**, thresholds from `room.json`: `multiKill` (with the count: triple, quadra, penta…), `loneWinner`,
   `flawless`, `duelistCombo` (one triangle's parry, riposte, shadow step and backstab, in that order, the backstab
-  killing), `oneAgainstMany`. Each names its participant and the tick. The session screen orders by the rarest
-  badge first: rarity is the share of the session's battles with that badge, computed when the session is listed.
+  killing), `oneAgainstMany` (a side that started with `oneAgainstManyMinPerSide`). Each names its participant and
+  the tick. The session screen orders by the badges' points (spec D56), computed in the client from
+  `room.json`'s `badges.scores`, sent with the session's list.
 - **Moments (D33):** each kill, a multi-kill's last kill, the duelist's combo, a perfect parry, a guard broken, a
   backstab that kills; each `{ kind, tick, participant }`. The **cover tick** is the last kill's (D34), or the last
   tick for a battle with no kill.
@@ -625,7 +626,7 @@ The large card (D41), over the room on a browser's first visit and over the aren
 +------------------------------------------------------------------------------------------------------------------+
 | <- Sala   Sessão da sala K7Q2 M9XA 4T3B · 12 batalhas · 6 jogadores           [ Baixar sessão ] (só o admin) (1) |
 +------------------------------------------------------------------------------------------------------------------+
-| Com destaque (o mais raro primeiro)                                                      (2)                     |
+| Com destaque (maior pontuação 1º)                                                        (2)                     |
 |  +------------------------------+   +------------------------------+   +------------------------------+          |
 |  | capa: a arena no último kill |   | capa                         |   | capa                         |          |
 |  |   ■      ▲        ●  ■       |   |      ▲  ■                    |   |  ●     ■   ▲                 |          |
@@ -645,10 +646,10 @@ The large card (D41), over the room on a browser's first visit and over the aren
 
 1. "<- Sala" goes back to the room (hidden after it closed: the link opens this screen read-only, S-5). "Baixar
    sessão" (admin) downloads the session file (K-3).
-2. Two groups: the battles with a badge, the rarest badge first, then the others, newest first. A card: the cover,
+2. Two groups: the battles with a badge, the worthiest badge first (D56), then the others, newest first. A card: the cover,
    the number, format, duration and winner ("empate"), the players by side (bots as "<glyph> bot"), and its badges:
    "triple kill · <name>" (quadra, penta…), "último de pé · <name>", "sem baixas", "combo do duelista · <name>",
-   "um contra todos · <name>".
+   "sozinho: N kills · <name>".
 3. On hover the cover plays the battle from the start at `previewSpeed`, with no HUD, and goes back to the still cover
    when the mouse leaves. Covers load lazily (P16); one not ready yet shows the arena empty.
 
@@ -657,7 +658,8 @@ back in the room after it. Anyone else stays on this screen or on the player (7.
 "Batalha em andamento" **[ assistir ]**, which goes to the battle.
 
 As built after V2, a card lists its sides in columns, two to a row, a participant to a line (the wireframe's one
-line per side did not read with fifteen to twenty names).
+line per side did not read with fifteen to twenty names). Each badge is a line (name, earner in their side's color,
+points), and above the cards "Melhores momentos da sessão" puts the three worthiest badges on a podium (D56).
 
 ### 7.7 The replay player (S-3, S-4)
 

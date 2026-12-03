@@ -344,9 +344,9 @@
       scored, not recorded, ended when the admin starts a battle with that player seated;
     - **a session outlives its room:** after a server restart the room reopens from its link with its score (the
       running battle is lost); a closed room's session stays readable by the same link;
-    - **the standouts:** badges per battle, the rarest first: the owner's multi-kill (3+ kills by one player) and
-      lone winner (the winning side's single creep at 25% HP or less), and the agent's flawless, the duelist's combo
-      ending in a kill, and one against many;
+    - **the standouts:** badges per battle: the owner's multi-kill (3+ kills by one player) and lone winner (the
+      winning side's single creep at 25% HP or less), and the agent's flawless, the duelist's combo ending in a kill,
+      and one against many;
     - **each battle's moments** on the replay's timeline (kills, multi-kill, the combo, a perfect parry, a guard
       broken, a killing backstab), with a list that jumps to each, 3 s before;
   - **a silent connection in the room** (owner, 2026-12-03, after slice V's F3): a player's connection that answers no
@@ -384,7 +384,11 @@
   - **a room may be named** (owner, 2026-12-03, V2): its address follows the name (editable, never one a room
     already had);
   - **bots have names** (owner, 2026-12-03, V2), the world's creep names, one per place of a room, shown as players'
-    names are, saying "bot" in the lists; a faint light behind the shape tells the humans.
+    names are, saying "bot" in the lists; a faint light behind the shape tells the humans;
+  - **the standouts have points** (owner, 2026-12-03, V2; the values provisional,
+    [spec §6](../specs/m2-combat-mode/spec.md)): the session orders by them, shows the three worthiest on a podium and
+    each earner in their side's color; one against many reads "sozinho: N kills", asks a side that started with at
+    least 2 and explains itself under the pointer.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is
