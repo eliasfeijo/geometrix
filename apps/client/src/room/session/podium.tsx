@@ -1,11 +1,12 @@
-// The session's three players with the most badge points, on a podium above
-// the cards (D56). A click opens the replay of their worthiest badge.
+// The session's three players or bots with the most badge points, on a podium
+// above the cards (D56). A click opens the replay of their worthiest badge.
 
 import type {
   BadgeParams,
   RoomBattleListing,
   RoomSessionRoom,
 } from "@geometrix/protocol";
+import { BotTag } from "../creep-name.tsx";
 import { badgeName } from "../format.ts";
 import { HoverCard } from "../hover-card.tsx";
 import { Earner } from "./badge-line.tsx";
@@ -31,7 +32,12 @@ export function Podium(
       <h2>Ranking de destaques da sessão</h2>
       <ol class="session-podium">
         {top.map((ranked, i) => (
-          <Step key={ranked.player} {...props} ranked={ranked} place={i} />
+          <Step
+            key={ranked.player ?? ranked.name}
+            {...props}
+            ranked={ranked}
+            place={i}
+          />
         ))}
       </ol>
     </section>
@@ -45,8 +51,9 @@ function Step(props: Props & { ranked: Ranked; place: number }) {
   const { ranked, place, you } = props;
   const { player, total, earned } = ranked;
   const best = earned[0]!;
-  const name = props.players.find((p) => p.id === player)?.name ?? "?";
-  const yours = player === you;
+  const name = props.players.find((p) => p.id === player)?.name ?? ranked.name;
+  const bot = player === null;
+  const yours = !bot && player === you;
   const battles = new Set(earned.map((s) => s.battle.n)).size;
   return (
     <li class={`session-step session-step-${place + 1}`}>
@@ -64,6 +71,7 @@ function Step(props: Props & { ranked: Ranked; place: number }) {
           <span class="session-step-what">
             <strong class="session-step-who">
               {name}
+              {bot && <BotTag />}
               {yours && <small class="session-you">você</small>}
             </strong>
             <span>
@@ -89,7 +97,8 @@ function Earned({ name, ranked }: { name: string; ranked: Ranked }) {
   return (
     <>
       <h3>
-        {name} · {ranked.total} pontos
+        {name}
+        {ranked.player === null && <BotTag />} · {ranked.total} pontos
       </h3>
       {ranked.earned.slice(0, LISTED).map((s, i) => (
         <p key={i} class="session-earned">

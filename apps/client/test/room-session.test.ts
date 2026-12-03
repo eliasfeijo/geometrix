@@ -68,12 +68,14 @@ describe("the session screen", () => {
     expect(ranked.map((b) => b.kind)).toEqual(["duelistCombo", "flawless"]);
   });
 
-  it("ranks the players by the sum of their badges' points, bots left out (D56)", () => {
+  it("ranks players and bots by the sum of their badges' points (D56)", () => {
     const bots: Badge = { ...combo, participant: 2 };
     const ranked = ranking([...battles, listing(7, [bots])], BADGES);
-    // Elias: a triple, a combo and three flawless sides.
-    expect(ranked).toHaveLength(1);
-    expect(ranked[0]).toMatchObject({ total: 1400 });
+    // Elias: a triple, a combo and three flawless sides; the bot: one combo.
+    expect(ranked.map((r) => [r.name, r.player === null, r.total])).toEqual([
+      ["Elias", false, 1400],
+      ["Taro", true, 300],
+    ]);
     expect(ranked[0]!.earned.map((s) => [s.battle.n, s.score])).toEqual([
       [5, 500],
       [3, 300],

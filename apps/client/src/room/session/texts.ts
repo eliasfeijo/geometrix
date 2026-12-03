@@ -86,59 +86,69 @@ export type Standout = {
 };
 
 export type Ranked = {
-  player: number;
+  /** Null for a bot. */
+  player: number | null;
+  /** As their last battle with a badge had it. */
+  name: string;
   total: number;
   /** Their badges, the worthiest first, the newest first among equals. */
   earned: Standout[];
 };
 
-/** Who earned a badge among the players: a side's goes to each of its (D56). */
-function earners(badge: Badge, summary: BattleSummary): number[] {
-  return summary.participants
-    .filter((p) =>
-      badge.kind === "flawless"
-        ? p.side === badge.side
-        : p.participant === badge.participant,
-    )
-    .flatMap((p) => (p.player === null ? [] : [p.player]));
+/** Who earned a badge: a side's goes to each of its (D56). */
+function earners(badge: Badge, summary: BattleSummary): ParticipantSummary[] {
+  return summary.participants.filter((p) =>
+    badge.kind === "flawless"
+      ? p.side === badge.side
+      : p.participant === badge.participant,
+  );
 }
 
 /**
- * The session's players by the sum of their badges' points, then by their best
- * one (D56). Bots and players with no badge are left out.
+ * The session's players and bots by the sum of their badges' points, then by
+ * their best one, a player before a bot among equals; whoever has no badge is
+ * left out (D56). A bot is known by its name, which its place of the room
+ * keeps (D55).
  */
 export function ranking(
   battles: readonly RoomBattleListing[],
   params: BadgeParams,
 ): Ranked[] {
-  const earned = new Map<number, Standout[]>();
-  for (const battle of battles) {
+  const ranked = new Map<number | string, Ranked>();
+  for (const battle of [...battles].sort((a, b) => a.n - b.n)) {
     for (const badge of battle.summary.badges) {
       const score = badgeScore(badge, params);
-      for (const player of earners(badge, battle.summary)) {
-        const list = earned.get(player) ?? [];
-        list.push({ battle, badge, score });
-        earned.set(player, list);
+      for (const who of earners(badge, battle.summary)) {
+        const key = who.player ?? who.name;
+        const row = ranked.get(key) ?? {
+          player: who.player,
+          name: who.name,
+          total: 0,
+          earned: [],
+        };
+        row.name = who.name;
+        row.total += score;
+        row.earned.push({ battle, badge, score });
+        ranked.set(key, row);
       }
     }
   }
-  return [...earned]
-    .map(([player, list]) => ({
-      player,
-      total: list.reduce((sum, s) => sum + s.score, 0),
-      earned: list.sort(
-        (a, b) =>
-          b.score - a.score ||
-          b.battle.n - a.battle.n ||
-          a.badge.tick - b.badge.tick,
-      ),
-    }))
-    .sort(
+  const rows = [...ranked.values()];
+  for (const row of rows) {
+    row.earned.sort(
       (a, b) =>
-        b.total - a.total ||
-        b.earned[0]!.score - a.earned[0]!.score ||
-        a.player - b.player,
+        b.score - a.score ||
+        b.battle.n - a.battle.n ||
+        a.badge.tick - b.badge.tick,
     );
+  }
+  return rows.sort(
+    (a, b) =>
+      b.total - a.total ||
+      b.earned[0]!.score - a.earned[0]!.score ||
+      Number(a.player === null) - Number(b.player === null) ||
+      a.name.localeCompare(b.name),
+  );
 }
 
 export type Fall = { tick: number; victim: ParticipantSummary };
