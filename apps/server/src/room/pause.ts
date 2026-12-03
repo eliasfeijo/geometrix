@@ -9,9 +9,10 @@
 // `hold` stops and restarts its clock, so time held is not owed. Who may
 // press P is the battle's to check (battle.ts).
 
+import type { RoomPauseState } from "@geometrix/protocol";
 import type { Timers } from "../loop.ts";
 
-export type PauseState = "pausing" | "paused" | "resuming";
+export type PauseState = RoomPauseState;
 
 export type PauseHooks = {
   /** The battle stops (true) or goes on (false). */

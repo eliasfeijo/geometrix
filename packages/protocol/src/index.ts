@@ -14,6 +14,7 @@ import type {
   BattleView,
 } from "@geometrix/battle";
 import type { BattleViewDelta } from "./battle-delta.ts";
+import { battleInputCommand, type BattleInputCommand } from "./battle-input.ts";
 import { parseParams, ParamsError, SIM_VERSION } from "@geometrix/sim";
 import type {
   BattleSide,
@@ -27,6 +28,7 @@ import type {
 } from "@geometrix/sim";
 import { z } from "zod";
 import type { Delta } from "./delta.ts";
+import type { RoomRefusal } from "./room.ts";
 
 const id = z.number().int().nonnegative();
 const coord = z.number().int();
@@ -150,32 +152,6 @@ export const clientCommand = z.discriminatedUnion("type", [
 ]);
 
 export type ClientCommand = z.infer<typeof clientCommand>;
-
-const dir = z.enum(["up", "right", "down", "left"]);
-
-/**
- * The battle commands a client may send (junction spec C-2): only those a
- * participant takes from whoever controls it, for the participant the player
- * dominates (the server checks the id). The host's own (control, join) and
- * the lab's (setGambits) never come from a client.
- */
-export const battleInputCommand = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("intent"),
-    id,
-    move: dir.nullable(),
-    attack: z.boolean(),
-    bag: z.enum(["drop", "pickup"]).nullable().optional(),
-  }),
-  z.object({ type: z.literal("attackOnce"), id }),
-  z.object({ type: z.literal("face"), id, dir }),
-  z.object({ type: z.literal("drop"), id }),
-  z.object({ type: z.literal("pickup"), id }),
-  /** The double tap's dash (kits plan section 6); the battle refuses it when its kit is off or cooling down. */
-  z.object({ type: z.literal("dodge"), id, dir }),
-]);
-
-export type BattleInputCommand = z.infer<typeof battleInputCommand>;
 
 /**
  * Client -> server: a command, whose `ref` comes back in the ack or reject,
@@ -458,7 +434,9 @@ export type RejectReason =
   | "notYourBattle"
   | "notYourParticipant"
   | "notControlling"
-  | "countingDown";
+  | "countingDown"
+  /** The combat mode's room (/ws/room). */
+  | RoomRefusal;
 
 // Compile-time check that the client vocabulary matches the sim's commands,
 // less the system ones: the server's join and the junction host's battle
@@ -610,4 +588,6 @@ export function parseReplay(input: unknown): Replay {
   return { ...data, params };
 }
 
+export * from "./battle-input.ts";
+export * from "./room-messages.ts";
 export * from "./stream.ts";

@@ -5,19 +5,9 @@
 
 import { readFileSync } from "node:fs";
 import { parseArena } from "@geometrix/battle";
+import type { RoomArena } from "@geometrix/protocol";
 
-export type RoomArena = {
-  name: string;
-  /** As the room's screens show it. */
-  label: string;
-  width: number;
-  height: number;
-  /** Spawn zones: the most sides it takes. */
-  zones: number;
-  /** Cells of its smallest zone: the most places a side may have. */
-  smallestZone: number;
-  rows: string[];
-};
+export type { RoomArena } from "@geometrix/protocol";
 
 const ARENAS_DIR = new URL("../../../../params/arenas/", import.meta.url);
 

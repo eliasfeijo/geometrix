@@ -14,7 +14,13 @@ import {
   type BattleLog,
   type Dna,
 } from "@geometrix/battle";
-import type { BattleInputCommand } from "@geometrix/protocol";
+import type {
+  BattleInputCommand,
+  RoomCommand as ProtocolCommand,
+  RoomPhase,
+  RoomResultMessage,
+  RoomView,
+} from "@geometrix/protocol";
 import { battleHash } from "../hash.ts";
 import type { Timers } from "../loop.ts";
 import type { RoomArena } from "./arenas.ts";
@@ -41,36 +47,23 @@ import {
   setupOf,
   startIssue,
   type ModelResult,
-  type RoomForm,
   type RoomKits,
-  type RoomMode,
   type RoomModel,
   type RoomRefusal,
-  type ScoreRow,
 } from "./model.ts";
 import type { RoomParams } from "./params.ts";
 import { scoreInput, summarize, type BattleSummary } from "./summary.ts";
 
-export type RoomPhase = "waiting" | "running" | "result";
+export type { RoomPhase, RoomView } from "@geometrix/protocol";
 
 /**
- * A player's command to the room (plan section 6's roomCommand): F3 parses
- * them with zod into this shape.
+ * A command as the room takes it: the protocol's, with the form and the
+ * params file unchecked, since the model validates both.
  */
 export type RoomCommand =
-  | { type: "setMode"; mode: RoomMode }
-  | { type: "pickDna"; dna: Dna }
-  | { type: "train"; dna: Dna; botDna: Dna }
-  | { type: "stopTraining" }
+  | Exclude<ProtocolCommand, { type: "setForm" | "setParams" }>
   | { type: "setForm"; form: unknown }
-  | { type: "seat"; player: number; side: number; place: number }
-  | { type: "free"; side: number; place: number }
-  | { type: "lock"; side: number; place: number; dna: Dna | null }
-  | { type: "setParams"; params: unknown }
-  | { type: "start" }
-  | { type: "stop" }
-  | { type: "clearScore" }
-  | { type: "passAdmin"; to: number };
+  | { type: "setParams"; params: unknown };
 
 /** A scored battle at its end, for the record (F4, K-1). */
 export type FinishedBattle = {
@@ -82,27 +75,11 @@ export type FinishedBattle = {
   summary: BattleSummary;
 };
 
-/** The room as everyone in it sees it (the roomState of F3), no tokens. */
-export type RoomView = {
-  code: string;
-  admin: number;
-  players: {
-    id: number;
-    name: string;
-    mode: RoomMode;
-    connected: boolean;
-    /** The last RTT measured, whole ms; null before the first. */
-    rttMs: number | null;
-  }[];
-  form: RoomForm;
-  params: RoomModel["params"];
-  score: ScoreRow[];
-  phase: RoomPhase;
-  /** The running (or just ended) battle's number. */
-  battle: number | null;
-  /** The players training, in id order. */
-  training: number[];
-};
+/** A battle's end as the screens get it (the roomResult message's body). */
+export type RoomResult = Omit<RoomResultMessage, "type">;
+
+/** Why a room closed: nobody for too long (V-8), or the server stopping. */
+export type RoomCloseReason = "empty" | "shutdown";
 
 export type RoomHostOptions = {
   model: RoomModel;
@@ -140,7 +117,13 @@ export class RoomHost {
     trainee: number | null,
   ) => void)[] = [];
   private readonly finishListeners: ((battle: FinishedBattle) => void)[] = [];
-  private readonly closeListeners: (() => void)[] = [];
+  private readonly resultListeners: ((
+    result: RoomResult,
+    trainee: number | null,
+  ) => void)[] = [];
+  private readonly closeListeners: ((reason: RoomCloseReason) => void)[] = [];
+  private lastScored: RoomResult | null = null;
+  private readonly trainingResults = new Map<number, RoomResult>();
 
   /** A room from its model; every player starts disconnected (K-5). */
   constructor(options: RoomHostOptions) {
@@ -180,6 +163,16 @@ export class RoomHost {
     return this.trainings.get(player) ?? null;
   }
 
+  /** The last scored battle's result, or null before the first. */
+  get lastResult(): RoomResult | null {
+    return this.lastScored;
+  }
+
+  /** The result of a player's ended training, or null. */
+  trainingResult(player: number): RoomResult | null {
+    return this.trainingResults.get(player) ?? null;
+  }
+
   /** The model or the phase changed (roomState; F4 writes the model). */
   onChange(listener: () => void): void {
     this.changeListeners.push(listener);
@@ -200,8 +193,18 @@ export class RoomHost {
     this.finishListeners.push(listener);
   }
 
-  /** The room closed (V-8). */
-  onClose(listener: () => void): void {
+  /**
+   * A battle ended with its summary: the room's (`trainee` null) or a
+   * training's.
+   */
+  onResult(
+    listener: (result: RoomResult, trainee: number | null) => void,
+  ): void {
+    this.resultListeners.push(listener);
+  }
+
+  /** The room closed. */
+  onClose(listener: (reason: RoomCloseReason) => void): void {
     this.closeListeners.push(listener);
   }
 
@@ -224,6 +227,11 @@ export class RoomHost {
       phase: this.currentPhase,
       battle: this.running?.id ?? null,
       training: [...this.trainings.keys()].sort((a, b) => a - b),
+      startIssue: startIssue(
+        m,
+        this.currentPhase !== "waiting",
+        this.options.catalog,
+      ),
     };
   }
 
@@ -246,6 +254,7 @@ export class RoomHost {
 
   /** A player's first socket opened (V-3). */
   connect(player: number): RoomRefusal | null {
+    if (this.isClosed) return "roomClosed";
     const result = connect(
       this.current,
       player,
@@ -263,6 +272,7 @@ export class RoomHost {
 
   /** A player's last socket closed (D22); the admin's handover starts (V-4). */
   disconnect(player: number): RoomRefusal | null {
+    if (this.isClosed) return "roomClosed";
     const result = disconnect(this.current, player, this.now);
     if (isRefusal(result)) return result;
     this.current = result;
@@ -276,6 +286,7 @@ export class RoomHost {
 
   /** A player's ping came back (P10): the last RTT, and a sample in a battle. */
   rtt(player: number, ms: number): void {
+    if (this.isClosed) return;
     this.lastRtt.set(player, Math.round(ms));
     if (this.currentPhase === "running") this.running?.sample(player, ms);
   }
@@ -337,7 +348,7 @@ export class RoomHost {
   }
 
   /** Stops everything and forgets the timers (server shutdown or V-8). */
-  close(): void {
+  close(reason: RoomCloseReason = "shutdown"): void {
     if (this.isClosed) return;
     this.isClosed = true;
     this.running?.stop();
@@ -347,7 +358,7 @@ export class RoomHost {
     for (const timer of [this.resultTimer, this.handoverTimer, this.emptyTimer])
       if (timer !== null) this.options.timers.clearTimeout(timer);
     this.resultTimer = this.handoverTimer = this.emptyTimer = null;
-    for (const listener of this.closeListeners) listener();
+    for (const listener of this.closeListeners) listener(reason);
   }
 
   // Internals ------------------------------------------------------------------
@@ -385,11 +396,15 @@ export class RoomHost {
 
   private newBattle(
     id: number,
+    arena: string,
+    training: boolean,
     setup: ConstructorParameters<typeof RoomBattle>[0]["setup"],
     seats: ConstructorParameters<typeof RoomBattle>[0]["seats"],
   ): RoomBattle {
     return new RoomBattle({
       id,
+      arena,
+      training,
       setup,
       params: this.current.params,
       seats,
@@ -418,11 +433,16 @@ export class RoomHost {
       this.options.kits,
       this.options.catalog,
     );
-    const battle = this.newBattle(this.current.battles + 1, setup, seats);
+    const battle = this.newBattle(
+      this.current.battles + 1,
+      this.current.form.arena,
+      false,
+      setup,
+      seats,
+    );
     for (const s of seats) {
       if (s.player === null) continue;
-      this.trainings.get(s.player)?.stop();
-      this.trainings.delete(s.player);
+      this.endTraining(s.player);
     }
     this.running = battle;
     this.startedAt = this.options.isoNow();
@@ -452,12 +472,7 @@ export class RoomHost {
    */
   private ended(battle: RoomBattle): void {
     if (this.running !== battle) return;
-    const summary = summarize({
-      seats: battle.seats,
-      events: battle.events,
-      rtt: battle.rtt,
-      badges: this.options.roomParams.badges,
-    });
+    const summary = this.summaryOf(battle);
     this.current = scoreAfter(this.current, battle.seats, scoreInput(summary));
     battle.log.finalHash = battleHash(battle.state);
     const finished: FinishedBattle = {
@@ -468,6 +483,8 @@ export class RoomHost {
     };
     this.currentPhase = "result";
     for (const listener of this.finishListeners) listener(finished);
+    this.lastScored = { battle: battle.id, training: false, summary };
+    this.told(this.lastScored, null);
     this.changed();
     this.resultTimer = this.options.timers.setTimeout(() => {
       this.resultTimer = null;
@@ -476,6 +493,27 @@ export class RoomHost {
       this.currentPhase = "waiting";
       this.changed();
     }, this.times.resultMs);
+  }
+
+  private summaryOf(battle: RoomBattle): BattleSummary {
+    return summarize({
+      arena: battle.arena,
+      seats: battle.seats,
+      events: battle.events,
+      rtt: battle.rtt,
+      badges: this.options.roomParams.badges,
+    });
+  }
+
+  private told(result: RoomResult, trainee: number | null): void {
+    for (const listener of this.resultListeners) listener(result, trainee);
+  }
+
+  /** Drops a player's training and its result. */
+  private endTraining(player: number): void {
+    this.trainings.get(player)?.stop();
+    this.trainings.delete(player);
+    this.trainingResults.delete(player);
   }
 
   /**
@@ -522,12 +560,28 @@ export class RoomHost {
         ],
       ],
     };
-    this.trainings.get(player)?.stop();
-    const training = this.newBattle(this.nextTraining++, setup, [
-      { side: 0, place: 0, player },
-      { side: 1, place: 0, player: null },
-    ]);
+    this.endTraining(player);
+    const training = this.newBattle(
+      this.nextTraining++,
+      TRAINING_ARENA,
+      true,
+      setup,
+      [
+        { side: 0, place: 0, player },
+        { side: 1, place: 0, player: null },
+      ],
+    );
     this.trainings.set(player, training);
+    training.onEnd(() => {
+      if (this.trainings.get(player) !== training) return;
+      const result = {
+        battle: training.id,
+        training: true,
+        summary: this.summaryOf(training),
+      };
+      this.trainingResults.set(player, result);
+      this.told(result, player);
+    });
     for (const listener of this.openListeners) listener(training, player);
     training.start();
     this.changed();
@@ -536,10 +590,8 @@ export class RoomHost {
 
   /** Leaving one's training, at any time (T-1). */
   private stopTraining(player: number): RoomRefusal | null {
-    const training = this.trainings.get(player);
-    if (training === undefined) return "noBattle";
-    training.stop();
-    this.trainings.delete(player);
+    if (!this.trainings.has(player)) return "noBattle";
+    this.endTraining(player);
     this.changed();
     return null;
   }
@@ -566,7 +618,7 @@ export class RoomHost {
     } else if (this.emptyTimer === null) {
       this.emptyTimer = timers.setTimeout(() => {
         this.emptyTimer = null;
-        this.close();
+        this.close("empty");
       }, this.times.emptyRoomMs);
     }
   }

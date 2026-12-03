@@ -4,104 +4,35 @@
 // the same events, the RTT per player, the badges and the moments, and the
 // cover's tick. Pure; tested against hand-built events.
 //
-// F3 moves BattleSummary and what it holds into the protocol (the session
-// screens read them); F4 stores it with the battle.
+// Its types are the protocol's (the session screens read them); F4 stores it
+// with the battle.
 
-import type { BattleEvent, Dna, Result } from "@geometrix/battle";
+import type { BattleEvent } from "@geometrix/battle";
+import type {
+  Badge,
+  BattleSummary,
+  Counters,
+  Moment,
+  ParticipantSummary,
+  RttSummary,
+} from "@geometrix/protocol";
 import type { BattleSeat } from "./battle.ts";
 import type { ScoreInput } from "./model.ts";
 import type { RoomParams } from "./params.ts";
 
-/** What a participant did in the battle (D26). */
-export type Counters = {
-  hits: number;
-  /** HP it took off others. */
-  dealt: number;
-  /** HP others took off it. */
-  taken: number;
-  kills: number;
-  deaths: number;
-  dodges: number;
-  strikes: number;
-  charges: number;
-  guards: number;
-  fans: number;
-  /** Parries, the Perfect ones included. */
-  parries: number;
-  perfectParries: number;
-  ripostes: number;
-  shadowSteps: number;
-  backstabs: number;
-};
-
-export type ParticipantSummary = Counters & {
-  participant: number;
-  side: number;
-  name: string;
-  dna: Dna;
-  /** Who played it; null for a bot. */
-  player: number | null;
-  outcome: Result["outcome"];
-  hp: number;
-  maxHp: number;
-};
-
-/** A player's RTT while the battle ran (D26, P10), whole ms. */
-export type RttSummary = {
-  player: number;
-  samples: number;
-  medianMs: number;
-  p95Ms: number;
-};
-
-/** A battle that stood out (D32); `tick` is when it was earned. */
-export type Badge =
-  | { kind: "multiKill"; participant: number; tick: number; count: number }
-  | { kind: "loneWinner"; participant: number; tick: number }
-  | { kind: "flawless"; side: number; tick: number }
-  | { kind: "duelistCombo"; participant: number; tick: number }
-  | {
-      kind: "oneAgainstMany";
-      participant: number;
-      tick: number;
-      count: number;
-    };
-
-export type MomentKind =
-  | "kill"
-  | "multiKill"
-  | "duelistCombo"
-  | "perfectParry"
-  | "guardBroken"
-  | "backstabKill";
-
-/**
- * A moment of the replay's timeline (D33): `participant` did it (null: a
- * death with no killer), to `target` when there is one.
- */
-export type Moment = {
-  kind: MomentKind;
-  tick: number;
-  participant: number | null;
-  target?: number;
-};
-
-export type BattleSummary = {
-  winnerSide: number | null;
-  /** Ticks stepped: the battle's length. */
-  ticks: number;
-  /** In the seats' order. */
-  participants: ParticipantSummary[];
-  /** In player order. */
-  rtt: RttSummary[];
-  badges: Badge[];
-  /** In tick order. */
-  moments: Moment[];
-  /** The cover's moment (D34): the last kill, or the last tick. */
-  coverTick: number;
-};
+export type {
+  Badge,
+  BattleSummary,
+  Counters,
+  Moment,
+  MomentKind,
+  ParticipantSummary,
+  RttSummary,
+} from "@geometrix/protocol";
 
 export type SummaryInput = {
+  /** The arena's name in the catalog. */
+  arena: string;
   seats: readonly BattleSeat[];
   events: readonly BattleEvent[];
   rtt: ReadonlyMap<number, readonly number[]>;
@@ -381,6 +312,7 @@ export function summarize(input: SummaryInput): BattleSummary {
   });
 
   return {
+    arena: input.arena,
     winnerSide,
     ticks: ended.tick + 1,
     participants,

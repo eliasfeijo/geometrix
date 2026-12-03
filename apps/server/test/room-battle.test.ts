@@ -47,6 +47,8 @@ function battleOf(
 } {
   const battle = new RoomBattle({
     id: 3,
+    arena: "duelo-1x1",
+    training: false,
     setup: duelSetup(),
     params,
     seats,
