@@ -1,6 +1,6 @@
 # M2 tasks — The combat mode
 
-**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1 next. Branches `m2/combat-f<n>-<slug>` (skill `commit`).
+**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1 ✅ (2026-12-03); F2 next. Branches `m2/combat-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -12,15 +12,60 @@
 
 ## F1 — Arenas and params
 
-- [ ] `params/room.json` and `room/params.ts`: the schema (integers, unknown keys refused), `GEO_ROOM_PARAMS`,
+- [x] `params/room.json` and `room/params.ts`: the schema (integers, unknown keys refused), `GEO_ROOM_PARAMS`,
       `roomBattleParams` (the partial override over the server's battle params, validated whole) (P6)
-- [ ] The six closed arenas in `params/arenas/room/` (spec §6 sizes, zones a quarter in, a few rocks); each parses and
+- [x] The six closed arenas in `params/arenas/room/` (spec §6 sizes, zones a quarter in, a few rocks); each parses and
       spawns its format in a battle test (P5)
-- [ ] `closeRing` and the catalog (`room/arenas.ts`): the lab's three closed, name, size, zones, smallest zone; the
+- [x] `closeRing` and the catalog (`room/arenas.ts`): the lab's three closed, name, size, zones, smallest zone; the
       fit rule (sides ≤ zones, places ≤ the zone's cells) (P5)
-- [ ] A battle test: in a closed arena a low-HP bot's `flee` passes over and the next rule acts; nobody ever escapes
-- [ ] `geo battle sweep --room`: each preset at its format, hard bots, default presets, the room's params, seeds
+- [x] A battle test: in a closed arena a low-HP bot's `flee` passes over and the next rule acts; nobody ever escapes
+- [x] `geo battle sweep --room`: each preset at its format, hard bots, default presets, the room's params, seeds
       1–100: median duration, draw share, wins per side, cost; first report recorded here (P18)
+
+### F1 record (2026-12-03)
+
+**Delivered:** `params/room.json` with `room/params.ts` (`parseRoomParams`, `loadRoomParams`, `roomBattleParams`) and
+`ServerConfig.roomParamsFile` (`GEO_ROOM_PARAMS`); the six arenas of `params/arenas/room/`; `room/arenas.ts`
+(`arenaCatalog`, `closeRing`, `arenaFits`); the closed-arena tests; `geo battle sweep --room` (`apps/cli/src/room-sweep.ts`).
+The server does not load the room params yet (F2/F3 do). The CLI imports the params and the catalog from the server
+through its new `@geometrix/server/room` export. `battle/src`, `BATTLE_VERSION`, `SIM_VERSION` and
+`PROTOCOL_VERSION` untouched. `flee` in a closed arena passes over and nobody escapes by the edge (20 seeds): no battle
+bug.
+
+**Interpretations (to validate at V1):**
+
+1. Each arena's spawn zones have exactly its format's places (1, 3 or 5 cells), so it takes the formats of the plan §3
+   table and no larger one: a 3 × 3 does not fit the duel arena. With 1 per side the spawn cell is therefore fixed.
+2. The zones are a row or a column of cells. The rocks mirror both ways in the two-side arenas and left to right in the
+   three-side ones. The fourth zone of `tres-5x5x5` is at the bottom center.
+3. The catalog's labels: "duelo 1x1", "3x3", "5x5", "1x1x1", "3x3x3", "5x5x5", "aberta", "pedras", "corredor".
+4. The sweep's compositions: with teams every side is the same (3: ■▲●; 5: ■▲●■▲); with 1 per side every assignment of
+   DNAs to sides runs on seeds 1–100 (9 for the duel, 27 for 1×1×1), so wins per side measure the arena. The four-side
+   5×5×5×5 is an extra row, outside the six presets.
+
+**First sweep** (`npm run geo -- battle sweep --room`, quiet machine, 4,100 battles, 82.7 s and 86.7 s in two runs with
+the same outcomes). A draw is a battle with no winner.
+
+| Format (arena) | Battles | Duration median (p10–p90) | Draws | Wins A / B / C / D | Per battle, median (run 1, run 2) | Per 2,400 ticks |
+|---|---|---|---|---|---|---|
+| 1×1 (`duelo-1x1`) | 900 | 17.8 s (8.3–55.6) | 1.3% | 52.4 / 46.2% | 3.0, 3.1 ms | 21 ms |
+| 3×3 (`3x3`) | 100 | 37.9 s (22.4–60.1) | 0% | 54 / 46% | 24, 25 ms | 80–82 ms |
+| 5×5 (`5x5`) | 100 | 44.2 s (29.1–62.0) | 0% | 54 / 46% | 49, 52 ms | 135–143 ms |
+| 1×1×1 (`tres-1x1x1`) | 2,700 | 24.9 s (12.8–61.3) | 0.3% | 40.6 / 31.6 / 27.5% | 9, 9 ms | 38–41 ms |
+| 3×3×3 (`tres-3x3x3`) | 100 | 41.0 s (30.3–56.4) | 1% | 38 / 34 / 27% | 55, 60 ms | 160–171 ms |
+| 5×5×5 (`tres-5x5x5`) | 100 | 50.0 s (36.1–67.5) | 0% | 36 / 34 / 30% | 143, 152 ms | 337–361 ms |
+| 5×5×5×5, extra (`tres-5x5x5`) | 100 | 57.6 s (41.8–74.8) | 2% | 42 / 24 / 19 / 13% | 209, 218 ms | 435–460 ms |
+
+- **Draws:** every preset is far under the 25% limit, and the 30 s inactivity clock never ran out: every draw is the
+  last creeps dying together (■ × ■ duels: 11%).
+- **Cost:** the heaviest row is under 0.2 ms of battle step per tick, against a tick of 50 ms.
+- **The top zone is favored in the three-side arenas** (plan §10). Rotating which side spawns in which zone (1×1×1 ×
+  2,700; 3×3×3 and 5×5×5 × 600 seeds), the advantage follows the top zone, not the side's order: 37–43% for the top
+  against 27–31% for each of the other two; with four sides, 36% for the top and 18–20% for the bottom center. A variant
+  with an equal rock at the middle of each pair of zones moved the top to 37.1% (1×1×1), 36.8% (3×3×3) and 41.2%
+  (5×5×5): not a fix, so the arenas stay as first drawn. V1 judges.
+- **DNA in the duel arena** (informative, hard bots, default presets): ▲ beats ■ in 100% of the duels, ● beats ■ in
+  90–92%, ▲ × ● is the closest (● wins 57–64%) and the longest (median 55 s).
 
 ## F2 — The room in memory
 

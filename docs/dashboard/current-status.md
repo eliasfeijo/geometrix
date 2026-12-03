@@ -6,14 +6,14 @@
 
 ## Now
 
-**Updated:** 2026-12-03 (V's plan approved: P1–P19, F1–F7, checkpoints V1 and V2)
+**Updated:** 2026-12-03 (V F1 merged: arenas and params; wave V running, orchestrated)
 
 | | |
 |---|---|
 | **Milestone** | **M2 — The ambush** ([ROADMAP](../ROADMAP.md)). M0, M1 and M1.5 ✅ |
 | **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · K ✅ 2026-11-28 (K1, K2) · K+ ✅ 2026-12-01 (the arcane duelist; [spec](../specs/m2-arcane-duelist/spec.md), [tasks](../specs/m2-arcane-duelist/tasks.md); F1–F6, AD1–AD4) · **R ✅ 2026-12-03** (rebalance and pace; F1–F8b, C1–C4) |
-| **In progress** | Nothing. **Last closed: R F8b** ([records](../specs/m2-rebalance/tasks.md#f8b-after-c4-the-escape-fix-and-the-weights-2026-12-03-sonnet)): the border escape starts over on any move or act (`BATTLE_VERSION` 15) and the hard bot's strength weights come from today's junction matrix (■ 500 · ▲ 730 · ● 260). With the fix a loaded, fleeing victim escapes 57% of the time (90% before). With the weights the hard bot fights more and flees less; after the shock 18 of 40 matches end early (4 with the fix alone) |
-| **Next front** | **V — The combat mode** ([GDD 06](../gdd/06-battles.md), design round done 2026-12-03): a room by link with an admin, battles with no RTS world; [spec](../specs/m2-combat-mode/spec.md) and [ADR-0011](../adr/0011-combat-rooms.md) **approved** (2026-12-03). [plan](../specs/m2-combat-mode/plan.md) and [tasks](../specs/m2-combat-mode/tasks.md) **approved** (2026-12-03, with the screens' wireframes in §7) (P1–P19; F1 arenas and params, F2 the room in memory, F3 network, F4 records ∥ F5 client, F6 harness and `dev:combat` → **V1**, F7 the session's screens → V2, cut if it delays P). **Next step: F1, arenas and params** (`implement-phase` skill), in a fresh session |
+| **In progress** | **V — The combat mode**, as a wave of background lanes run by an orchestrator session (`run-wave` skill). **Last closed: V F1** ([record](../specs/m2-combat-mode/tasks.md)): `params/room.json` and `room/params.ts` (the 30 s inactivity override), six closed arenas and the catalog (`apps/server/src/room/`), `geo battle sweep --room`. First sweep: medians 18–58 s, draws at most 2%, under 0.2 ms of battle step per tick; the top zone is favored in the three-side arenas (41% in 1x1x1; V1 judges) |
+| **Next front** | **V F2 — The room in memory** (Opus lane), then F3 network, F4 records ∥ F5 client, F6 harness and `dev:combat` → **V1**, F7 → V2 ([plan](../specs/m2-combat-mode/plan.md) §12, [tasks](../specs/m2-combat-mode/tasks.md)). R closed 2026-12-03 (F1–F8b, C1–C4) |
 | **Then** | **P — The friends' playtest**, only in the combat mode (owner, 2026-12-03). **G is paused**: whether the RTS world goes on (G, then E or T) is decided at P's checkpoint |
 | **Waiting on the owner** | (1) G's [plan](../specs/m2-groups/plan.md) and (2) the bot's behavior in the world (C3; GDD 07 says why): both paused with G until P's checkpoint. (3) The failing §7 targets, to be revised (C4-3): crossing, first extra creep, a wanderer alive, creep gap and population at the end, recovery, tick cost, battle frames. (4) [ADR-0009](../adr/0009-prediction-in-the-lab.md) (`Proposed`): prediction as a lab experiment option. (5) `gambits.meleeBerthSteps` 3 (provisional, lab F7). (6) Whenever the owner wants: PLAYTEST lab group 7 (the movement options). (7) A design round on battles without a human at ×N and the opening hold's purpose (GDD 06's open question) |
 | **Blockers** | None |
@@ -54,6 +54,8 @@
    01's proposal with the agent's analysis).
 
 ### What the next front needs to know about the code
+
+- **V F1** (`apps/server/src/room/`): `params/room.json` (`GEO_ROOM_PARAMS` in `ServerConfig`, **not loaded by the server yet**: F2/F3), `roomBattleParams` (a partial override validated whole), `arenaCatalog`, `closeRing`, `arenaFits`. The server package now has an `exports` entry `./room` and the CLI depends on `@geometrix/server` for `geo battle sweep --room`. Zones hold exactly the format's places (1/3/5 cells, a row or a column), so a 3x3 does not fit the duel arena. Flee passes over in a closed arena (`packages/battle/test/closed-arena.test.ts`, no battle change). Finding for V1: the top zone wins more in three-side arenas (position, not side order; a midpoint rock did not fix it); an untested proposal is to shuffle which side gets which zone each battle by relabeling the setup. In the duel arena the triangle beats the square 100% and the circle beats the square 90–92% (hard bots). The F1 record has the interpretations to validate at V1.
 
 - **The border escape after R F8b** (`packages/battle`): `restartEscape` (`state.ts`) is called wherever a creep
   moves, turns, acts, is hit, or drops or picks up; a new action has to call it. The AI's `drop` returns null on an

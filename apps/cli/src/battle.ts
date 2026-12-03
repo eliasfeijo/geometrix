@@ -287,7 +287,8 @@ export function scenarios(): Scenario[] {
 
 export type BattleRecord = {
   scenario: string;
-  arena: ArenaName;
+  /** The arena's name. */
+  arena: string;
   seed: number;
   winnerSide: number | null;
   ticks: number;
@@ -307,7 +308,7 @@ export type BattleRecord = {
 /** Resolves one battle with the gambits only, to its end (spec D16). */
 export function resolve(
   scenario: Scenario,
-  arena: ArenaName,
+  arena: string,
   rows: string[],
   seed: number,
   params: BattleParams,

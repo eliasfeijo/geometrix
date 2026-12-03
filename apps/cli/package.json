@@ -13,6 +13,7 @@
     "@geometrix/battle": "*",
     "@geometrix/junction": "*",
     "@geometrix/protocol": "*",
+    "@geometrix/server": "*",
     "@geometrix/sim": "*"
   }
 }
