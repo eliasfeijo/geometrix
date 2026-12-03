@@ -240,17 +240,72 @@ together took under 1 ms of wall time per tick.
 
 ## F4 — Records and the session
 
-- [ ] The room tables (`rooms`, `room_battles`, `room_battle_ticks`, `room_answers`); the model written on each change
+- [x] The room tables (`rooms`, `room_battles`, `room_battle_ticks`, `room_answers`); the model written on each change
       (P11)
-- [ ] A scored battle written in one transaction at its end, with its summary and hash; each stored log replays to its
+- [x] A scored battle written in one transaction at its end, with its summary and hash; each stored log replays to its
       hash (K-1)
-- [ ] Reopening after a restart: the rooms not closed, with their score and players, nothing running (K-5, D31)
-- [ ] `GET /battles` and `GET /battles/<n>` (refused to a player seated in a running battle, D34); open after the room
+- [x] Reopening after a restart: the rooms not closed, with their score and players, nothing running (K-5, D31)
+- [x] `GET /battles` and `GET /battles/<n>` (refused to a player seated in a running battle, D34); open after the room
       closes (S-5)
-- [ ] The session file and its route, admin only (K-3; P13); `geo battle verify --log` replays a session battle by
+- [x] The session file and its route, admin only (K-3; P13); `geo battle verify --log` replays a session battle by
       battle
-- [ ] The questionnaire: `params/questions.txt` (a placeholder), `GET /questions`, `POST /answers` (K-4, D28)
-- [ ] The storage size per battle-minute of a 5 × 5 of two minutes, recorded here
+- [x] The questionnaire: `params/questions.txt` (a placeholder), `GET /questions`, `POST /answers` (K-4, D28)
+- [x] The storage size per battle-minute of a 5 × 5 of two minutes, recorded here
+
+### F4 record (2026-12-03)
+
+**Delivered:** the four room tables in `persistence.ts`; `room/records.ts` (`keepRoom`: the model rewritten on each
+change, a scored battle and the model it left in one transaction at its end, `closed_at` only on the empty-room
+close; `reopenRooms` at start, with the last result); `room/session.ts` and the new routes in `room/http.ts`
+(`GET /battles`, `/battles/<n>`, `/session`, `/questions`, `POST /answers`); `params/questions.txt` (one placeholder
+line, `GEO_QUESTIONS`); `geo battle verify --log` on a session file. A closed room now reads `roomClosed` (404 on
+join, the reason of close code 4404 on the socket). `protocol/room.ts`, `battle`, `sim`, `junction`,
+`BATTLE_VERSION`, `SIM_VERSION` and `PROTOCOL_VERSION` (12) untouched.
+
+**Owner's decision (2026-12-03, in the orchestrator session; spec D36, K-6, GDD 06):** a room socket that answers no
+ping for 6 s is treated as disconnected. `times.pingTimeoutMs` 6000 in `params/room.json` (refused unless above
+`pingMs`); `room/ws.ts` restarts a timer per socket on each pong and, when it runs out, handles the socket as closed
+and terminates it, so a player with no other socket has their creep under the gambits (B-3). Tested on the fake
+clock (connected at 5,999 ms, disconnected at 6,000 ms) and on a real server process (6,006 ms). The other socket
+tests run with a huge timeout: they move the clock in synchronous loops, where no pong can come back.
+
+**Verification:** `npm run check` green (3,633 tests, 136 s). Two earlier runs, with lane B loading the machine (load
+7–10), each hit one 5 s timeout in a different untouched test (`cli/test/main.test.ts`, `server/test/recovery.test.ts`);
+both pass alone. `geo verify --seed 42`, `geo battle verify` and `npm run soak` (port 8123) green.
+
+**End to end** (a scratch script against a real `npm run server`): a room, a bot battle, 8 s of pongs, a restart, the
+session downloaded and verified by `geo battle verify --log`, a silent socket dropped.
+
+**Storage** (spec section 7; `room-records.test.ts`, a 5 × 5 of 149 s with ten humans each pressing keys about three
+times a second for two minutes, a command on nearly every tick): 190,065 bytes of JSON (**75 KB per
+battle-minute**); the database grew 308 KB (**124 KB per battle-minute**, rows and indexes, in whole pages). Three
+hours of back-to-back battles at that rate are about 22 MB.
+
+**Cost** (a scratch script on synthetic battles of 2,400 ticks with two commands each, quiet machine not
+guaranteed): the write at a battle's end 6–10 ms (one of 60 took 20 ms), against the 50 ms tick; reading one battle
+3 ms; reading and serializing a session of 60 such battles (20 MB) **233 ms**, which stalls the server's loop while
+the admin downloads (the battle clock catches up).
+
+**Interpretations (to validate at V1):**
+
+1. `GET /battles/<n>` takes an optional `?token=`: it is refused (`409 inBattle`) when that player is seated in the
+   running battle; with no token, or a spectator's, it answers (D34 is a courtesy among friends, not a lock). The
+   battle list and the admin's session file are not refused.
+2. The battle list, a battle's log and the questions need only the room's code; the session file needs the admin's
+   token (also after the close); answers need a player's token and an open room (`404 roomClosed` after).
+3. An answers send must have one answer per question of the file as it is then (`400 invalidRequest` otherwise);
+   empty answers are fine; a new send replaces the player's. The questions file is read on each request, blank lines
+   skipped, none when it is missing. The answers are stored without the questions' texts.
+4. After a restart the admin's handover time counts from the restart, as does the empty-room time: a room nobody
+   returns to within 10 minutes closes for good.
+5. Stored rules that the running version refuses are replaced by a new room's (logged at start), so the room and its
+   score survive; a battle stored under another `BATTLE_VERSION` stays listed and will not replay.
+6. A reopened room sends its last stored battle as "Última batalha"; trainings number from 1 again.
+7. Any pong to a ping still pending restarts the 6 s; other messages (inputs) do not. The wait starts when the
+   socket connects.
+
+**For F6 and F7:** `Store.roomBattles`/`roomBattle`/`roomAnswers` and `room/session.ts` read open and closed rooms
+alike; `App.roomProblems` lists what reopening changed or skipped; the soak's clients must answer every ping.
 
 ## F5 — Client: the room and its battle
 

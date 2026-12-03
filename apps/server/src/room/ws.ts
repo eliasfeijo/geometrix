@@ -15,7 +15,9 @@
 // and times the pong through the same path the game takes (a control-frame
 // ping may be answered by a proxy). Each sample goes to the room, which keeps
 // a battle's; the room's state goes out again, at most once per `pingMs`,
-// when the RTTs it shows moved.
+// when the RTTs it shows moved. A socket that answers no ping for
+// `pingTimeoutMs` is dropped as a closed one (D36): a dead tunnel closes
+// nothing by itself.
 
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
@@ -43,12 +45,16 @@ const MAX_PINGS = 30;
 
 export type RoomSocketContext = {
   rooms: Rooms;
+  /** Whether a code is a stored room that closed for good. */
+  closedRoom: (code: string) => boolean;
   arenas: readonly RoomArena[];
   /** A new room's battle params. */
   defaultParams: BattleParams;
   resultMs: number;
   timers: Timers;
   pingMs: number;
+  /** A socket with no pong for this long is dropped (D36). */
+  pingTimeoutMs: number;
 };
 
 export function attachRoomSockets(context: RoomSocketContext) {
@@ -73,9 +79,11 @@ export function attachRoomSockets(context: RoomSocketContext) {
     // the error would take the server down.
     socket.on("error", () => {});
     const query = new URL(req.url ?? "", "http://localhost").searchParams;
-    const host = context.rooms.find(query.get("code") ?? "");
+    const code = query.get("code") ?? "";
+    const host = context.rooms.find(code);
     if (host === undefined) {
-      socket.close(ROOM_CLOSE.noRoom, "unknownRoom");
+      const reason = context.closedRoom(code) ? "roomClosed" : "unknownRoom";
+      socket.close(ROOM_CLOSE.noRoom, reason);
       return;
     }
     const token = query.get("token");
@@ -107,6 +115,8 @@ type Connection = {
   shown: RoomBattle | null;
   /** When each unanswered ping was sent, by its number, oldest first. */
   pings: Map<number, number>;
+  /** The timer that drops the socket, restarted by each pong. */
+  deadline: unknown;
 };
 
 /** One room's sockets. */
@@ -143,8 +153,14 @@ class RoomChannel {
   /** A socket of a player of the room (V-3). */
   add(socket: WebSocket, player: number): void {
     if (!this.has(player)) this.host.connect(player);
-    const connection: Connection = { player, shown: null, pings: new Map() };
+    const connection: Connection = {
+      player,
+      shown: null,
+      pings: new Map(),
+      deadline: null,
+    };
     this.sockets.set(socket, connection);
+    this.expect(socket, connection);
     const { arenas, defaultParams, resultMs } = this.context;
     send(socket, {
       type: "roomWelcome",
@@ -171,6 +187,7 @@ class RoomChannel {
 
   /** Stops the pings: the room closed or the server is stopping. */
   stop(): void {
+    for (const connection of this.sockets.values()) this.forget(connection);
     if (this.pingTimer !== null) {
       this.context.timers.clearTimeout(this.pingTimer);
     }
@@ -180,6 +197,7 @@ class RoomChannel {
   private remove(socket: WebSocket): void {
     const connection = this.sockets.get(socket);
     if (connection === undefined) return;
+    this.forget(connection);
     this.sockets.delete(socket);
     if (this.sockets.size === 0) this.stop();
     if (!this.has(connection.player)) this.host.disconnect(connection.player);
@@ -267,8 +285,27 @@ class RoomChannel {
     const sentAt = connection?.pings.get(n);
     if (connection === undefined || sentAt === undefined) return;
     connection.pings.delete(n);
+    this.expect(socket, connection);
     this.host.rtt(connection.player, this.context.timers.now() - sentAt);
     this.rttMoved = true;
+  }
+
+  /** D36: (re)starts the wait for the socket's next pong. */
+  private expect(socket: WebSocket, connection: Connection): void {
+    this.forget(connection);
+    connection.deadline = this.context.timers.setTimeout(() => {
+      connection.deadline = null;
+      // The peer is gone: no closing handshake to wait for.
+      this.remove(socket);
+      socket.terminate();
+    }, this.context.pingTimeoutMs);
+  }
+
+  private forget(connection: Connection): void {
+    if (connection.deadline !== null) {
+      this.context.timers.clearTimeout(connection.deadline);
+    }
+    connection.deadline = null;
   }
 
   private sendState(): void {

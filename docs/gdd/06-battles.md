@@ -349,6 +349,9 @@
       ending in a kill, and one against many;
     - **each battle's moments** on the replay's timeline (kills, multi-kill, the combo, a perfect parry, a guard
       broken, a killing backstab), with a list that jumps to each, 3 s before;
+  - **a silent connection in the room** (owner, 2026-12-03, after slice V's F3): a player's connection that answers no
+    ping for **6 s** (provisional) counts as disconnected, so their creep goes to its DNA's preset gambits as with a
+    closed tab;
   - **readability waits for P:** nothing new on the battle's visual clarity before P; the questionnaire asks what was
     confusing, and the visual and sound feedback round (parked below) uses the answers.
 

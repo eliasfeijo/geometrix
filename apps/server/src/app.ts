@@ -14,6 +14,7 @@ import { PresenceTracker } from "./presence.ts";
 import { arenaCatalog } from "./room/arenas.ts";
 import { roomKits } from "./room/model.ts";
 import { roomBattleParams, type RoomParams } from "./room/params.ts";
+import { keepRoom, reopenRooms } from "./room/records.ts";
 import { Rooms } from "./room/rooms.ts";
 import { attachRoomSockets } from "./room/ws.ts";
 import { Worlds } from "./worlds.ts";
@@ -38,6 +39,8 @@ export type AppOptions = {
 export type App = {
   worlds: Worlds;
   rooms: Rooms;
+  /** Stored rooms that reopened changed, or not at all, and why. */
+  roomProblems: string[];
   /** Stored worlds that could not be hosted again, and why. */
   recoveryFailures: { worldId: number; error: string }[];
   server: Server;
@@ -72,12 +75,20 @@ export async function startApp(options: AppOptions): Promise<App> {
     isoNow: clock,
     battleParams: roomDefaults,
     randomBytes,
+    onAdd: (host) => keepRoom(store, host, clock),
   });
+  const roomProblems = reopenRooms(rooms, store, roomDefaults);
   const server = createServer(
     createHttpHandler({
       store,
       worlds,
-      rooms,
+      rooms: {
+        rooms,
+        store,
+        session: roomParams.session,
+        questionsFile: config.questionsFile,
+        clock,
+      },
       staticDir: config.staticDir,
       clock,
     }),
@@ -98,8 +109,11 @@ export async function startApp(options: AppOptions): Promise<App> {
     arenas: catalog,
     defaultParams: roomDefaults,
     resultMs: roomParams.times.resultMs,
+    closedRoom: (code) =>
+      (store.room(code.toUpperCase())?.closedAt ?? null) !== null,
     timers,
     pingMs: roomParams.times.pingMs,
+    pingTimeoutMs: roomParams.times.pingTimeoutMs,
   });
   // One upgrade handler for both sockets, routed by path (P8).
   server.on("upgrade", (req, socket, head) => {
@@ -112,6 +126,7 @@ export async function startApp(options: AppOptions): Promise<App> {
   return {
     worlds,
     rooms,
+    roomProblems,
     recoveryFailures,
     server,
     port: (server.address() as AddressInfo).port,

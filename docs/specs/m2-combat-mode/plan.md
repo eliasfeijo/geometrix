@@ -78,7 +78,7 @@ keys refused), loaded from `GEO_ROOM_PARAMS` (default `params/room.json`):
 {
   "battle": { "inactivity": { "timeoutMs": 30000 } },
   "pause": { "countdownMs": 3000 },
-  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 5000, "pingMs": 2000 },
+  "times": { "adminHandoverMs": 60000, "emptyRoomMs": 600000, "resultMs": 5000, "pingMs": 2000, "pingTimeoutMs": 6000 },
   "badges": { "multiKill": 3, "loneWinnerHpPermille": 250, "flawlessMinPerSide": 2, "oneAgainstManyKills": 2 },
   "session": { "momentLeadInMs": 3000, "previewSpeed": 8 }
 }
@@ -246,6 +246,9 @@ Tokens are 32 random bytes in base64url, stored hashed like the world players' (
 Everyone in the room who is not training gets the battle's frames (B-2, D21); a socket that connects mid-battle gets
 `roomBattleOpen` with the view now (the base is brought up to now as `WorldHost.opening` does). The frames are built
 once per tick and serialized once for all the room's sockets.
+
+**A silent socket (spec D36, owner 2026-12-03).** A socket that answers no ping for `pingTimeoutMs` (6 s, more than
+`pingMs`) is terminated and handled as a closed one.
 
 **RTT (P10).** The server stamps each `ping` with `timers.now()` and measures the `pong`'s return: end to end through
 the tunnel, which a WebSocket control-frame ping might not be (a proxy may answer it). The last RTT goes in

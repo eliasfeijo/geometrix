@@ -11,6 +11,8 @@ export type ServerConfig = {
   battleParamsFile: string;
   /** The rooms' params (M2 combat mode, P6). */
   roomParamsFile: string;
+  /** The room questionnaire's questions, one per line (D28). */
+  questionsFile: string;
   /** Built client served over HTTP (apps/client/dist); skipped if missing. */
   staticDir: string;
   /** World ticks between snapshots (plan: 300, 5 world minutes). */
@@ -44,6 +46,7 @@ export const DEFAULT_CONFIG: ServerConfig = {
   paramsFile: "params/default.json",
   battleParamsFile: "params/battle.json",
   roomParamsFile: "params/room.json",
+  questionsFile: "params/questions.txt",
   staticDir: "apps/client/dist",
   snapshotEveryTicks: 300,
   metricsEveryTicks: 60,
@@ -74,6 +77,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     paramsFile: env.GEO_PARAMS ?? DEFAULT_CONFIG.paramsFile,
     battleParamsFile: env.GEO_BATTLE_PARAMS ?? DEFAULT_CONFIG.battleParamsFile,
     roomParamsFile: env.GEO_ROOM_PARAMS ?? DEFAULT_CONFIG.roomParamsFile,
+    questionsFile: env.GEO_QUESTIONS ?? DEFAULT_CONFIG.questionsFile,
     staticDir: env.GEO_STATIC ?? DEFAULT_CONFIG.staticDir,
     snapshotEveryTicks: DEFAULT_CONFIG.snapshotEveryTicks,
     metricsEveryTicks: DEFAULT_CONFIG.metricsEveryTicks,

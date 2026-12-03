@@ -17,8 +17,9 @@ import {
 import { afterEach, describe, expect, test } from "vitest";
 import { WebSocket } from "ws";
 import { battleHash } from "../src/hash.ts";
+import { seatOf } from "../src/room/model.ts";
 import type { FinishedBattle } from "../src/room/room.ts";
-import { testApp } from "./helpers.ts";
+import { testApp, testRoomParams } from "./helpers.ts";
 
 let close: (() => Promise<void>) | null = null;
 afterEach(async () => {
@@ -112,8 +113,18 @@ async function connect(base: string, code: string, token: string) {
 
 type Client = Awaited<ReturnType<typeof connect>>;
 
-async function room() {
-  const t = await testApp();
+/**
+ * The tests move the clock in synchronous loops, where no pong can come back:
+ * only the ping timeout's own test runs with the shipped one (D36).
+ */
+function patient() {
+  const params = testRoomParams();
+  params.times.pingTimeoutMs = 1_000_000_000;
+  return params;
+}
+
+async function room(roomParams = patient()) {
+  const t = await testApp({}, undefined, undefined, roomParams);
   close = t.app.close;
   const created = await t.post("/api/rooms", { name: "Ana" });
   const { code, token } = created.body as { code: string; token: string };
@@ -157,8 +168,8 @@ const FORM: RoomForm = {
   ],
 };
 
-async function seated() {
-  const r = await room();
+async function seated(roomParams = patient()) {
+  const r = await room(roomParams);
   expect(await r.ana.command({ type: "setForm", form: FORM })).toBe("ok");
   expect(await r.ana.command({ type: "setMode", mode: "play" })).toBe("ok");
   expect(await r.bia.command({ type: "setMode", mode: "play" })).toBe("ok");
@@ -442,6 +453,48 @@ describe("/ws/room", () => {
       { player: 1, samples: 3, medianMs: 40, p95Ms: 40 },
       { player: 2, samples: 3, medianMs: 120, p95Ms: 120 },
     ]);
+  }, 30_000);
+
+  test("drops a socket that answers no ping for 6 s, as a closed one (D36)", async () => {
+    const r = await seated(testRoomParams());
+    const { host, timers, ana, bia, caio } = r;
+    expect(await ana.command({ type: "start" })).toBe("ok");
+    const creep = () =>
+      host.battle!.state.participants.find((p) => p.id === 3)!;
+    /** Ana and Caio answer the latest ping; Bia only one never sent. */
+    const answer = async () => {
+      for (const client of [ana, caio]) {
+        await client.flush();
+        client.send({ type: "pong", n: client.last("ping").n });
+        await client.flush();
+      }
+      await bia.flush();
+      bia.send({ type: "pong", n: 999 });
+      await bia.flush();
+    };
+    await answer();
+    for (const step of [2000, 2000]) {
+      timers.advance(step);
+      await answer();
+    }
+    timers.advance(1999);
+    expect(host.model.players[1]!.connected).toBe(true);
+    expect(creep().controller).toBe("human");
+    timers.advance(1);
+    expect(host.model.players.map((p) => p.connected)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    expect((await bia.closed).code).toBe(1006);
+    // B-3: the creep goes to its gambits, and the player takes it back.
+    timers.advance(100);
+    expect(creep().controller).toBe("gambits");
+    expect(seatOf(host.model, 2)).toBeDefined();
+    const back = await r.join(1);
+    timers.advance(100);
+    expect(creep().controller).toBe("human");
+    back.socket.close();
   }, 30_000);
 
   test("refuses a bad token or code, and closes an empty room", async () => {

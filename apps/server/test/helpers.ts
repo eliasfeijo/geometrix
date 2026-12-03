@@ -152,6 +152,7 @@ export async function testApp(
   config: Partial<ServerConfig> = {},
   store = new Store(":memory:"),
   params = testParams(),
+  roomParams = testRoomParams(),
 ) {
   const timers = new FakeTimers();
   const logs: string[] = [];
@@ -161,7 +162,7 @@ export async function testApp(
     timers,
     params,
     battleParams: testBattleParams(),
-    roomParams: testRoomParams(),
+    roomParams,
     clock: () => "2026-11-14T00:00:00.000Z",
     log: (line) => logs.push(line),
   });
