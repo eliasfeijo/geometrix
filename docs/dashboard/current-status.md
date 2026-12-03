@@ -6,14 +6,14 @@
 
 ## Now
 
-**Updated:** 2026-12-03 (V F2 merged: the room in memory; wave V running, orchestrated)
+**Updated:** 2026-12-03 (V F3 merged: network, `PROTOCOL_VERSION` 12; wave V running, orchestrated)
 
 | | |
 |---|---|
 | **Milestone** | **M2 — The ambush** ([ROADMAP](../ROADMAP.md)). M0, M1 and M1.5 ✅ |
 | **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · K ✅ 2026-11-28 (K1, K2) · K+ ✅ 2026-12-01 (the arcane duelist; [spec](../specs/m2-arcane-duelist/spec.md), [tasks](../specs/m2-arcane-duelist/tasks.md); F1–F6, AD1–AD4) · **R ✅ 2026-12-03** (rebalance and pace; F1–F8b, C1–C4) |
-| **In progress** | **V — The combat mode**, as a wave of background lanes run by an orchestrator session (`run-wave` skill). **Last closed: V F2** ([record](../specs/m2-combat-mode/tasks.md)): the room in memory in `apps/server/src/room/` (model, battle, pause, summary, room, rooms), socket-free on a fake clock; every room battle's log replays to its hash; a 5×5 room tick costs about 0.1 ms. V F1 before it: room params, six closed arenas, `geo battle sweep --room` |
-| **Next front** | **V F3 — Network** (`protocol/room.ts`, `PROTOCOL_VERSION`, HTTP create and join, `/ws/room`, the ping), then F4 records ∥ F5 client, F6 harness and `dev:combat` → **V1**, F7 → V2 ([plan](../specs/m2-combat-mode/plan.md) §12, [tasks](../specs/m2-combat-mode/tasks.md)). R closed 2026-12-03 (F1–F8b, C1–C4) |
+| **In progress** | **V — The combat mode**, as a wave of background lanes run by an orchestrator session (`run-wave` skill). **Last closed: V F3** ([record](../specs/m2-combat-mode/tasks.md)): `protocol/room.ts` and `room-messages.ts` (`PROTOCOL_VERSION` 12), `POST /api/rooms` and `/players`, `/ws/room` (frames, pause, training, the RTT ping), `GEO_ROOM_PARAMS` loaded; the world's `/ws` no longer crashes the server on a broken frame. Before it: F1 (room params, closed arenas, `geo battle sweep --room`) and F2 (the room in memory) |
+| **Next front** | **V F4 — Records ∥ F5 — Client** (two lanes from F3's merge), then F6 harness and `dev:combat` → **V1**, F7 → V2 ([plan](../specs/m2-combat-mode/plan.md) §12, [tasks](../specs/m2-combat-mode/tasks.md)). R closed 2026-12-03 (F1–F8b, C1–C4) |
 | **Then** | **P — The friends' playtest**, only in the combat mode (owner, 2026-12-03). **G is paused**: whether the RTS world goes on (G, then E or T) is decided at P's checkpoint |
 | **Waiting on the owner** | (1) G's [plan](../specs/m2-groups/plan.md) and (2) the bot's behavior in the world (C3; GDD 07 says why): both paused with G until P's checkpoint. (3) The failing §7 targets, to be revised (C4-3): crossing, first extra creep, a wanderer alive, creep gap and population at the end, recovery, tick cost, battle frames. (4) [ADR-0009](../adr/0009-prediction-in-the-lab.md) (`Proposed`): prediction as a lab experiment option. (5) `gambits.meleeBerthSteps` 3 (provisional, lab F7). (6) Whenever the owner wants: PLAYTEST lab group 7 (the movement options). (7) A design round on battles without a human at ×N and the opening hold's purpose (GDD 06's open question) |
 | **Blockers** | None |
@@ -54,6 +54,8 @@
    01's proposal with the agent's analysis).
 
 ### What the next front needs to know about the code
+
+- **V F3** (`packages/protocol/src/room.ts`, `room-messages.ts`, `battle-input.ts`; `apps/server/src/room/ws.ts`, `room/http.ts`, `http-util.ts`): `PROTOCOL_VERSION` 12; one upgrade handler routed by path (the world's `/ws` is `noServer` now); extra messages `roomResult`, `defaultParams`/`resultMs` in the welcome, `startIssue` in `roomState`; a closed room reads `unknownRoom`/4404 until F4's store. `protocol/room.ts` already has F4's HTTP and session-file shapes: **neither F4 nor F5 should need to edit it**; the F3 record's "For F4 and F5" has the wiring (F4: only `onClose("empty")` closes for good; F5: answer the ping at once, its own texts for `inBattle`/`unknownPlayer`). **Frames:** an all-bot 5×5 with 12 sockets reads 21.8–26.0 KB/s of frames plus 2.1–2.5 KB/s of `roomState` per socket, over the 16 KB/s budget (F6's soak). A silently dropped socket stays "connected" until TCP gives up (see Waiting on the owner).
 
 - **V F2** (`apps/server/src/room/`): `model.ts`, `battle.ts` (`RoomBattle` on `BattleClock`; control commands on tick 0, at a disconnect and a reconnect; frames through `diffBattleView`; events and RTT samples kept), `pause.ts`, `summary.ts`, `room.ts` (`RoomHost`), `rooms.ts` (12-char Crockford codes from `crypto.randomBytes`). Six refusals beyond the plan: `notSeated`, `unknownPlayer`, `noPlace`, `invalidForm`, `invalidName`, `roomClosed`. **For F3** (the F2 record lists them): the types to move into `protocol/room.ts`; count sockets per player and call connect/disconnect on the first open and last close; `onBattleOpen(battle, trainee)`; `battle.opening()` for a socket joining mid-battle; `RoomHost.rtt`; `onFinished` for F4; `Rooms.add` for the reopen; `GEO_ROOM_PARAMS` still not loaded. **Frames:** a 5×5's frames measured 16.4–24.7 KB/s per socket (JSON, delta and events), over the 16 KB/s budget in all ten runs; F6's soak measures it for real (plan §10's fallback is a V1 proposal). Inputs while held: the latest intent waits and one-shots are dropped (the plan said "refused"); this and 14 more interpretations are in the F2 record for V1.
 
