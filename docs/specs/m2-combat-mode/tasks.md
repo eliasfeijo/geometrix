@@ -1,6 +1,6 @@
 # M2 tasks — The combat mode
 
-**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1 ✅ (2026-12-03); F2 next. Branches `m2/combat-f<n>-<slug>` (skill `commit`).
+**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1 ✅ (2026-12-03); F2 ✅ (2026-12-03); F3 next. Branches `m2/combat-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -87,6 +87,81 @@ the same outcomes). A draw is a battle with no winner.
 - [x] Training: a private 1×1 against an easy bot, restart and leave, refused while seated in a running battle, ended
       by a start with the player seated, never scored (T-1..T-3; P16)
 - [x] `room/rooms.ts`: codes (12 base32 chars), find, the empty-room close (V-8)
+
+### F2 record (2026-12-03)
+
+**Delivered** (`apps/server/src/room/`, socket-free, fake clock): `model.ts` (players, join, connect and disconnect,
+the admin's handover, modes and places, `pickDna`, the admin's `setForm`, `seat`, `free`, `lock`, `setParams`,
+`clearScore`, `passAdmin`, `startIssue`, `setupOf`, `scoreAfter`, `roomKits`); `battle.ts` (`RoomBattle` on
+`BattleClock`: the control commands on tick 0, at a disconnect and a reconnect, the seat's inputs, a frame per tick
+through `diffBattleView`, the events and RTT samples kept, `opening()` for a socket joining mid-battle); `pause.ts`
+(`RoomPause`, the world's holds without the opening hold, the clock stopped while held); `summary.ts` (`summarize`:
+counters, kills, RTT, badges, moments, the cover tick; `scoreInput`); `room.ts` (`RoomHost`: the start, the end with
+the score, the record and `resultMs`, the stop, the handover and empty-room timers, trainings, `view()`); `rooms.ts`
+(`Rooms`, `roomCode`). 54 new server tests in `room-model`, `room-battle`, `room-summary` and `room-host` (19 + 10 + 10
++ 15); each battle's log replays to its hash, a disconnect and a reconnect
+included. `battle/src`, `BATTLE_VERSION`, `SIM_VERSION`, `PROTOCOL_VERSION` and the `kits-off` and `kplus-off`
+fixtures untouched; no battle bug found. Commits: the four model tasks share one commit (one file), and so do the end,
+training and the rooms (the host and its test); the pause machine went in before the battle that uses it.
+
+**Cost** (a scratch script, quiet machine, two runs): ten 5 × 5 battles of hard bots in `5x5` with the room's params,
+8,521 ticks of `RoomBattle.realtimeTick` (the step, the events kept and the frame's diff): mean 0.087–0.111 ms, median
+0.064–0.077 ms, p99 0.48–0.60 ms, max 5.7–6.6 ms, against the 50 ms tick. **Frames:** the same battles' frames
+(`JSON.stringify` of delta and events) are **16.4–24.7 KB/s** per socket, above the 16 KB/s watcher budget in every
+one; F6's soak measures it for real (plan §10's fallback: half rate for spectators, a proposal for V1).
+
+**Interpretations (to validate at V1):**
+
+1. A new room's form is the duel: two human places, ■ and ▲, unlocked, in `duelo-1x1`.
+2. A player in "play" with no place is seated automatically, in player id order, when a human place frees or a form
+   adds one, and only while connected (a disconnected one is seated when back).
+3. The admin's `free` makes the player a spectator, so they do not take the place back at once; `seat` switches the
+   player to "play" and moves them out of any other place.
+4. `setForm` ignores the `player` of the places it receives (seats are the room's); a player kept in their place keeps
+   their DNA pick unless the new place is locked, then the lock's DNA.
+5. A human's participant plays its DNA's default preset at the **normal** reaction while its player is away (the
+   world's reaction for a team with no bot); a bot is named "Quadrado (bot)", "Triângulo (bot)", "Círculo (bot)".
+6. A battle's number is the scored battles + 1 at its start: a stopped battle's number goes to the next one, so the
+   stored numbers have no gaps. Trainings are numbered on their own, from 1 (F3 must tell a training apart in
+   `roomBattleOpen`).
+7. While a battle is held, inputs are not refused (the plan's "accepted only … not held"): as in the world, each
+   participant's latest intent waits for the resume and the one-shot commands are dropped, so a key let go in the
+   pause does not stay down (D16, "as in the world").
+8. P needs the player's participant in the arena (the world's `controls`): a player whose creep died cannot pause.
+9. **Badges.** The multi-kill only for a creep seated by a player (D32 says "one player"); the others for any creep.
+   The duelist's combo is a parry (or a Perfect one), a riposte, a shadow step and a backstab that kills, by one
+   triangle, in that order with anything between and no time limit; it starts over after each, so a battle may have
+   several. One against many is literal: with one creep per side every creep is already the last of its side, so a
+   1×1×1 winner with two kills earns it. The lone winner counts in a duel too. Flawless needs every side at
+   `flawlessMinPerSide` or more.
+10. **Moments.** A kill names the killer (`participant`, null for a death with no killer) and the victim (`target`); a
+    perfect parry the parrier and the attacker; a broken guard the breaker and the guard's owner. In tick order, then
+    as emitted.
+11. **RTT.** Whole ms, nearest-rank median and 95th percentile; the samples of a battle are only those received while
+    it runs (not in its result time, nor in a training).
+12. A training stays, with its result, until its player restarts or leaves it; if the player disconnects it goes on
+    under the gambits (and ends with the room). P works in a training.
+13. The admin may stop only a running battle (in the result time: `noBattle`); a start in the result time is
+    `battleRunning`. A command to a closed room is `roomClosed`.
+14. The admin's handover also happens at a reconnection when it was due and nobody else was connected then.
+15. Room codes are looked up in any case.
+
+**For F3:**
+
+- **Types to move into `packages/protocol/src/room.ts`** (they are local to the server now): `ROOM_PRESETS`/`RoomPreset`,
+  `RoomMode`, `Place` (`HumanPlace`, `BotPlace`), `RoomForm`, `ScoreRow` (`model.ts`); `RoomRefusal` into
+  `RejectReason` (the plan's list plus `notSeated`, `unknownPlayer`, `noPlace`, `invalidForm`, `invalidName`,
+  `roomClosed`); `RoomCommand`, `RoomView` (the `roomState`), `RoomPhase` (`room.ts`); `RoomFrame` (the `battleFrame`
+  body) and `RoomHold` (the `battleHold` body) (`battle.ts`); `BattleSummary`, `Counters`, `ParticipantSummary`,
+  `RttSummary`, `Badge`, `Moment`, `MomentKind` (`summary.ts`, F4's records too); `RoomArena` (`arenas.ts`, the
+  catalog in the welcome). `RoomPlayer` (it has the token's hash), `RoomModel` and `Seat` stay the server's.
+- **Wiring:** `RoomHost.connect`/`disconnect` are per player: F3 counts each player's sockets and calls them on the
+  first open and the last close. `onBattleOpen(battle, trainee)` (null: everyone not training gets it), then the
+  battle's `onFrame`/`onHold`; `battle.opening()` for a socket that joins mid-battle; `RoomHost.rtt(player, ms)` on
+  each pong; `onChange` for `roomState`; `onFinished` (a `FinishedBattle` with the log, its hash and the summary) for
+  F4; `Rooms.add` for F4's reopen. `Rooms` takes the room's battle params (`roomBattleParams` of the server's), the
+  kits (`roomKits` of the sim params), `crypto.randomInt(2 ** 32)` as the seed and `crypto.randomBytes`; the server
+  does not load `GEO_ROOM_PARAMS` yet.
 
 ## F3 — Network
 
