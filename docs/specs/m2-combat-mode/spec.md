@@ -170,6 +170,8 @@ Requirements in EARS form. **V-** for the room, **B-** for its battles, **T-** f
   in the duel arena, against an easy bot of the DNA they chose.
 - **T-2** When the admin starts a battle with that player seated, the server shall end their training.
 - **T-3** Training shall not change the score or write a record.
+- **T-4** A training shall start paused; in it, P shall pause at once, with no countdown to pause, and resume after
+  the pause's countdown (D42).
 
 ### Records and latency (server)
 - **K-1** When a scored battle ends, the server shall store it in SQLite with its summary and badges (D26, D32),

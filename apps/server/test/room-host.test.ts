@@ -97,6 +97,14 @@ function runToEnd(battle: RoomBattle, timers: FakeTimers): void {
   expect(battle.state.ended).not.toBeNull();
 }
 
+/** Resumes a player's paused training, past the countdown (D42). */
+function resume(host: RoomHost, timers: FakeTimers, player: number): void {
+  const battle = host.trainingOf(player)!;
+  expect(host.battlePause(player, battle.id)).toBeNull();
+  timers.advance(roomParams.pause.countdownMs);
+  expect(battle.pause.state).toBeNull();
+}
+
 describe("a room battle (B-1, B-4, B-5, V-7, D23)", () => {
   test("start, end with the score and the record, the result time, then waiting", () => {
     const { host, timers, opened, finished } = room();
@@ -276,6 +284,7 @@ describe("training (T-1..T-3)", () => {
     expect(host.battleInput(2, battle.id, { type: "attackOnce", id: 1 })).toBe(
       "noBattle",
     );
+    resume(host, timers, 3);
     runToEnd(battle, timers);
     timers.advance(resultMs);
     expect(finished).toEqual([]);
@@ -283,6 +292,30 @@ describe("training (T-1..T-3)", () => {
     expect(host.model.battles).toBe(0);
     // It stays until left or restarted.
     expect(host.trainingOf(3)).toBe(battle);
+  });
+
+  test("starts paused; P pauses at once and resumes after the countdown (D42)", () => {
+    const { host, timers } = room();
+    host.command(3, { type: "train", dna: "square", botDna: "square" });
+    const battle = host.trainingOf(3)!;
+    const { countdownMs } = roomParams.pause;
+    expect(battle.pause.state).toBe("paused");
+    timers.advance(60_000);
+    expect(battle.state.tick).toBe(0);
+    expect(host.battlePause(3, battle.id)).toBeNull();
+    expect(battle.pause.state).toBe("resuming");
+    // A P during the resume's countdown stops it again, at once.
+    expect(host.battlePause(3, battle.id)).toBeNull();
+    expect(battle.pause.state).toBe("paused");
+    timers.advance(countdownMs);
+    expect(battle.state.tick).toBe(0);
+    resume(host, timers, 3);
+    timers.advance(10 * TICK);
+    expect(battle.state.tick).toBe(10);
+    expect(host.battlePause(3, battle.id)).toBeNull();
+    expect(battle.pause.state).toBe("paused");
+    timers.advance(60_000);
+    expect(battle.state.tick).toBe(10);
   });
 
   test("restart and leave", () => {

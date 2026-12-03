@@ -121,13 +121,18 @@ export class RoomBattle implements RealtimeTicking {
       1000 / options.params.tick.ticksPerSecond,
       options.maxCatchUp,
     );
-    this.pause = new RoomPause(options.timers, options.pauseCountdownMs, {
-      hold: (held) => {
-        if (held) this.clock.stop();
-        else this.clock.start();
+    this.pause = new RoomPause(
+      options.timers,
+      options.pauseCountdownMs,
+      {
+        hold: (held) => {
+          if (held) this.clock.stop();
+          else this.clock.start();
+        },
+        changed: () => this.pauseChanged(),
       },
-      changed: () => this.pauseChanged(),
-    });
+      options.training,
+    );
     // Tick 0: each seat whose player is here plays it (P4).
     for (const seat of this.seats) {
       if (seat.player === null) continue;
