@@ -7,9 +7,10 @@ MOBA-style battles** as the spice. 100% geometric visuals (SVG, shapes as the la
 `docs/specs/m2-battle-lab/`, `packages/battle`, `apps/client/src/lab/`) and D (the junction, `docs/specs/m2-junction/`,
 `packages/junction`) are done, and so are E-min (the minimal end), K (the DNA kits) and K+ (the arcane duelist,
 `docs/specs/m2-arcane-duelist/`) and R (rebalance and pace, closed at C4 on 2026-12-03).
-**Next: G** (groups and formations), **then slice P, the friends' playtest** (the local server through a free tunnel,
-more than one human, real gameplay to test; a "combat" mode for it is being considered, GDD 06, parked). Siege and
-repair (the rest of E) come after P. See `docs/ROADMAP.md`.
+**Next: V** (the combat mode: a room by link with an admin, battles with no RTS world, GDD 06), **then slice P, the
+friends' playtest**, in the combat mode only (the local server through a free tunnel, more than one human). G (groups
+and formations) is paused: whether the RTS world goes on (G, then siege and repair or more teams) is decided at P's
+checkpoint. See `docs/ROADMAP.md`.
 
 ## Sources of truth
 
@@ -94,7 +95,7 @@ floating-point literals. The battle imports neither the `sim` nor the `protocol`
   `Decided` and out of the other sections.
 - **Do not invent gameplay.** If something is not in the GDD, ask. Numbers (costs, times, stats) are provisional
   until validated in a playtest or simulation.
-- **Stay on the goal.** The current goal is groups and formations and the friends' playtest. A new idea goes into the GDD's
+- **Stay on the goal.** The current goal is the combat mode and the friends' playtest. A new idea goes into the GDD's
   `Parked` (or a question to the owner), not into the plan; brainstorm documents are not written unless the owner asks.
 - **First the concrete, then the generic.** No "engine" abstraction without a game need. Code should be modular so
   parts can become libraries later, but with no speculative generalization.

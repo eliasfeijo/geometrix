@@ -10,7 +10,7 @@ A living document. Each file separates **Decided** (the owner approved), **Propo
 | [03](03-economy-and-logistics.md) | Economy, transport and taxes | M1 (transport) · M2 (extortion, loot, spoils) |
 | [04](04-governance.md) | Governance and voting | — (parked) |
 | [05](05-tribes-and-diplomacy.md) | Neutral tribes, monsters and diplomacy | M2 (the wanderers, at the junction) |
-| [06](06-battles.md) | Real-time battles | M2 (encounter, lab, junction; the pause and the hostile sign in slice R; formations in slice G) |
+| [06](06-battles.md) | Real-time battles | M2 (encounter, lab, junction; the pause and the hostile sign in slice R; formations in slice G; the combat mode in slice V) |
 | [07](07-autopilot.md) | Autopilot and macros | M1 (basic) · M2 (stances, gambits; follow, helping an ally, the strategist and its difficulty in slice R; the bot conceding in slice E-min; formations in slice G) |
 | [08](08-chronicle-chat-and-console.md) | Chronicle, chat and console | M2 (chronicle; the end, first blood and replay markers in slice E-min) |
 

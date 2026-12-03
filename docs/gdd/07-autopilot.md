@@ -177,8 +177,8 @@
   an enemy gathering or its own advantage. The risk's weights (D27) change only the choice between fleeing and
   fighting when a loaded creep is attacked, and weigh a wanderer as a circle. **When** (owner, 2026-12-03): not in
   slice R; a short round of questions on the bot's behavior (when it attacks, what, with how many, how it answers an
-  army gathering) before the G phase that builds the bot's squads (G F2), after the decision on the "combat" mode
-  ([06](06-battles.md), parked). How it is tuned is still open.
+  army gathering) before the G phase that builds the bot's squads (G F2). G is paused until P's checkpoint, since P
+  tests only the combat mode ([06](06-battles.md), 2026-12-03). How it is tuned is still open.
 - **A deposit remembered as empty** (encounter F3 checkpoint, 2026-11-17): the autopilot only picks a deposit with a
   remembered amount above zero, and a depleted deposit out of sight regenerates without the team knowing. On seed 42,
   3 days, the harmed team delivers 20–25% less matéria. The owner left it for a balancing round; not in slice R
