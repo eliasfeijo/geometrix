@@ -388,6 +388,40 @@ describe("after a restart (K-5, D31)", () => {
   }, 30_000);
 });
 
+describe("a room's name and address (D54)", () => {
+  test("an address taken by any room, open or closed, is refused and its session kept", async () => {
+    const store = new Store(":memory:");
+    const first = await server(store);
+    const named = { title: "Final de Sábado", slug: "final-de-sabado" };
+    const create = (s: typeof first, name: string, wanted = named) =>
+      s.post("/api/rooms", { name, room: wanted });
+    expect(await create(first, "Ana")).toMatchObject({
+      status: 201,
+      body: { code: "final-de-sabado" },
+    });
+    expect(await create(first, "Bia")).toMatchObject({
+      status: 409,
+      body: { error: "slugTaken" },
+    });
+    expect(
+      await create(first, "Bia", { title: "x", slug: "Não vale" }),
+    ).toMatchObject({ status: 400, body: { error: "invalidSlug" } });
+    const host = first.app.rooms.find("FINAL-DE-SABADO")!;
+    expect(host.view().title).toBe("Final de Sábado");
+    host.disconnect(1);
+    first.timers.advance(emptyRoomMs);
+    expect(host.closed).toBe(true);
+    await first.close();
+
+    const second = await server(store);
+    expect(await create(second, "Caio")).toMatchObject({ status: 409 });
+    const list = await second.get("/api/rooms/final-de-sabado/battles");
+    expect(await list.res.json()).toMatchObject({
+      room: { title: "Final de Sábado", players: [{ name: "Ana" }] },
+    });
+  });
+});
+
 describe("the session's routes (P9, P13, K-3, K-4, D28, D34)", () => {
   test("the battles, one log, the admin's file and the questionnaire", async () => {
     const s = await server();

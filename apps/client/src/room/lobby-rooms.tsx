@@ -4,7 +4,7 @@
 import type { RoomSummary } from "@geometrix/protocol";
 import { useEffect, useState } from "preact/hooks";
 import { listRooms } from "./api.ts";
-import { codeText } from "./location.ts";
+import { roomLabel } from "./location.ts";
 import { roomCounts, roomState } from "./texts.ts";
 
 export function LobbyRooms(props: {
@@ -40,7 +40,8 @@ export function LobbyRooms(props: {
         {rooms?.map((room) => (
           <article key={room.code} class="panel">
             <div class="world-head">
-              <strong>Sala {codeText(room.code)}</strong>
+              <strong>Sala {roomLabel(room.code, room.title)}</strong>
+              {room.title !== null && <code class="muted">{room.code}</code>}
               <span class="muted">{roomCounts(room)}</span>
               <span
                 class={`status status-${room.closedAt === null ? "running" : "ended"}`}

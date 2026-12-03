@@ -2,7 +2,13 @@
 // joining a team with a guest name (spec section 4: no real login in M1) and
 // watching replays: of a server world, or of a replay.json from geo sim.
 
-import type { CreateWorldRequest, WorldSummary } from "@geometrix/protocol";
+import {
+  isRoomSlug,
+  ROOM_SLUG_MAX,
+  ROOM_TITLE_MAX,
+  type CreateWorldRequest,
+  type WorldSummary,
+} from "@geometrix/protocol";
 import { DIFFICULTIES, type Difficulty } from "@geometrix/sim";
 import { useEffect, useState } from "preact/hooks";
 import {
@@ -15,6 +21,7 @@ import {
 import { REJECT_TEXTS, teamName } from "./format.ts";
 import { lobbyResult } from "./match-end.ts";
 import { createRoom } from "./room/api.ts";
+import { addressed, NEW_ROOM, titled, wantedRoom } from "./room/new-room.ts";
 import { LobbyRooms } from "./room/lobby-rooms.tsx";
 import { guestName, saveRoomToken } from "./room/location.ts";
 import { roomHttpText } from "./room/texts.ts";
@@ -224,11 +231,16 @@ function CombatMode(props: {
   onError(text: string): void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [room, setRoom] = useState(NEW_ROOM);
+  const wanted = wantedRoom(room);
   const create = async () => {
     setBusy(true);
     try {
       const name = guestName(props.name);
-      const { code, token } = await createRoom({ name });
+      const { code, token } = await createRoom({
+        name,
+        ...(wanted === null ? {} : { room: wanted }),
+      });
       saveName(window.localStorage, props.name.trim());
       saveRoomToken(window.localStorage, props.slot, code, token);
       props.onRoom(code);
@@ -245,15 +257,50 @@ function CombatMode(props: {
       <p class="muted">
         Batalhas entre amigos numa sala, sem mundo nem economia.
       </p>
-      <p>
+      <form
+        class="room-create"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void create();
+        }}
+      >
+        <label class="field">
+          <span>Nome da sala (opcional)</span>
+          <input
+            value={room.title}
+            maxLength={ROOM_TITLE_MAX}
+            placeholder="Final de sábado"
+            onInput={(e) => setRoom(titled(room, e.currentTarget.value))}
+          />
+        </label>
+        {room.title.trim() !== "" && (
+          <label class="field">
+            <span>Endereço</span>
+            <span class="room-address">
+              <span class="muted">?room=</span>
+              <input
+                value={room.slug}
+                maxLength={ROOM_SLUG_MAX}
+                spellcheck={false}
+                onInput={(e) => setRoom(addressed(room, e.currentTarget.value))}
+              />
+            </span>
+          </label>
+        )}
+        {wanted !== null && !isRoomSlug(wanted.slug) && (
+          <p class="error">{roomHttpText("invalidSlug")}</p>
+        )}
         <button
           class="primary"
-          disabled={busy || props.disabled}
-          onClick={() => void create()}
+          disabled={
+            busy ||
+            props.disabled ||
+            (wanted !== null && !isRoomSlug(wanted.slug))
+          }
         >
           Criar sala
         </button>
-      </p>
+      </form>
       <p class="muted">
         Recebeu um link de sala? Abra-o: ele leva direto à sala.
       </p>

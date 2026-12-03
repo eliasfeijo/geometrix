@@ -65,6 +65,8 @@ export type RoomPlayer = {
 
 export type RoomModel = {
   code: string;
+  /** The name its creator gave it; absent on a room with none (D54). */
+  title?: string;
   admin: number;
   /** In id order. */
   players: RoomPlayer[];
@@ -184,9 +186,11 @@ export function createRoom(
   code: string,
   creator: { name: string; tokenHash: string },
   params: BattleParams,
+  title?: string,
 ): RoomModel {
   return {
     code,
+    ...(title === undefined ? {} : { title }),
     admin: 1,
     players: [newPlayer(1, creator.name, creator.tokenHash)],
     nextPlayer: 2,

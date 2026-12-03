@@ -5,7 +5,12 @@
 
 import { z } from "zod";
 import { battleInputCommand } from "./battle-input.ts";
-import { ROOM_PRESETS, type RoomCommand } from "./room.ts";
+import {
+  ROOM_PRESETS,
+  ROOM_SLUG_MAX,
+  ROOM_TITLE_MAX,
+  type RoomCommand,
+} from "./room.ts";
 
 const id = z.number().int().nonnegative();
 const ref = z.number().int().nonnegative();
@@ -98,8 +103,19 @@ export function parseRoomClientMessage(raw: string): RoomClientMessage | null {
 /** A guest name, as the world's. */
 const name = z.string().trim().min(1).max(32);
 
-/** POST /api/rooms: the creator's name. */
-export const createRoomRequest = z.object({ name });
+/**
+ * POST /api/rooms: the creator's name and, for a named room, its title and
+ * address (D54); without them the room gets a random code.
+ */
+export const createRoomRequest = z.object({
+  name,
+  room: z
+    .object({
+      title: z.string().trim().min(1).max(ROOM_TITLE_MAX),
+      slug: z.string().max(ROOM_SLUG_MAX),
+    })
+    .optional(),
+});
 export type CreateRoomRequest = z.infer<typeof createRoomRequest>;
 
 /** POST /api/rooms/<code>/players. */

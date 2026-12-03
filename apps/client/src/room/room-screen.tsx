@@ -9,7 +9,7 @@ import { AdminForm } from "./admin-form.tsx";
 import { useRoom, useRoomView } from "./context.ts";
 import { CardOverlay, ControlsCard } from "./controls-card.tsx";
 import { modeText, placeOf, rttText, standingText } from "./format.ts";
-import { codeText, roomLink } from "./location.ts";
+import { roomLabel, roomLink } from "./location.ts";
 import { PlaceList } from "./places.tsx";
 import { LastBattle, PlayerList, ScoreTable } from "./players.tsx";
 import { QuestionnaireDialog } from "./questionnaire.tsx";
@@ -103,7 +103,7 @@ export function RoomBar() {
       <button class="ghost" onClick={leave}>
         ← Início
       </button>
-      <strong>Sala {codeText(code)}</strong>
+      <strong>Sala {roomLabel(code, view.title)}</strong>
       <button onClick={copy}>{copied ? "copiado" : "copiar link"}</button>
       <span class="spacer" />
       <span>

@@ -54,12 +54,12 @@ describe("the session screen", () => {
     expect(cardLine(battle, null)).toBe("#7 · 1 × 1 · venceu A");
     expect(cardSides(battle.summary)).toEqual([
       { side: 0, letter: "A", names: "■ Elias" },
-      { side: 1, letter: "B", names: "● bot" },
+      { side: 1, letter: "B", names: "● Círculo (bot)" },
     ]);
     expect(cardBadge(triple, battle.summary)).toBe("triple kill · ■ Elias");
     expect(cardBadge(flawless, battle.summary)).toBe("sem baixas");
     expect(cardBadge({ ...combo, participant: 2 }, battle.summary)).toBe(
-      "combo do duelista · ● bot",
+      "combo do duelista · ● Círculo (bot)",
     );
     expect(sessionTitle("K7Q2M9XA4T3B", 12, 6)).toBe(
       "Sessão da sala K7Q2 M9XA 4T3B · 12 batalhas · 6 jogadores",

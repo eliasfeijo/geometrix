@@ -9,6 +9,7 @@
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import {
+  canonicalRoomCode,
   createRoomRequest,
   joinRoomRequest,
   roomAnswersRequest,
@@ -60,18 +61,20 @@ export async function roomRoute(
     return { status: 200, body };
   }
   if (url.pathname === "/api/rooms" && req.method === "POST") {
-    const { name } = parse(createRoomRequest, await readJson(req));
+    const { name, room } = parse(createRoomRequest, await readJson(req));
     const token = newToken();
-    const host = rooms.create(name, hashToken(token));
+    const host = rooms.create(name, hashToken(token), room);
+    if (host === "slugTaken") throw refused(409, "slugTaken");
+    if (host === "invalidSlug") throw refused(400, "invalidSlug");
     if (isRefusal(host)) throw refused(400, "invalidRequest");
     const body: CreateRoomResponse = { code: host.code, token };
     return { status: 201, body };
   }
-  const match = /^\/api\/rooms\/([0-9A-Za-z]+)\/([a-z]+)(?:\/(\d+))?$/.exec(
+  const match = /^\/api\/rooms\/([0-9A-Za-z-]+)\/([a-z]+)(?:\/(\d+))?$/.exec(
     url.pathname,
   );
   if (match === null) return null;
-  const code = match[1]!.toUpperCase();
+  const code = canonicalRoomCode(match[1]!);
   const n = match[3];
   const route = `${req.method} ${match[2]!}${n === undefined ? "" : "/n"}`;
   switch (route) {
@@ -151,6 +154,7 @@ function listed(rooms: Rooms, store: Store): RoomSummary[] {
     const model = host?.model ?? row.model;
     return {
       code: row.code,
+      title: model.title ?? null,
       createdAt: row.createdAt,
       closedAt: row.closedAt,
       admin: model.players.find((p) => p.id === model.admin)?.name ?? "?",

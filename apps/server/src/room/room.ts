@@ -226,6 +226,7 @@ export class RoomHost {
     const m = this.current;
     return {
       code: m.code,
+      title: m.title ?? null,
       admin: m.admin,
       players: m.players.map((p) => ({
         id: p.id,

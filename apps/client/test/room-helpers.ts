@@ -59,6 +59,7 @@ export const ARENAS: RoomArena[] = [
 export function roomView(patch: Partial<RoomView> = {}): RoomView {
   return {
     code: "K7Q2M9XA4T3B",
+    title: null,
     admin: 1,
     players: [
       { id: 1, name: "Elias", mode: "play", connected: true, rttMs: 12 },

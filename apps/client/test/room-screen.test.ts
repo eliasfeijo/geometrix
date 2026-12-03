@@ -185,6 +185,7 @@ describe("the controls card (plan 7.5)", () => {
 describe("the lobby's rooms (D53)", () => {
   const room = {
     code: "K7Q2M9XA4T3B",
+    title: null,
     createdAt: "2026-12-03T10:00:00.000Z",
     closedAt: null,
     admin: "Elias",

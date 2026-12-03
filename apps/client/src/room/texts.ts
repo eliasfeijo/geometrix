@@ -26,6 +26,9 @@ export function roomHttpText(code: string): string {
   const texts: Record<RoomHttpError | "network", string> = {
     network: "Servidor indisponível.",
     invalidRequest: "Dados inválidos.",
+    slugTaken: "Já existe uma sala com esse endereço. Escolha outro.",
+    invalidSlug:
+      "Endereço inválido: use letras, números e hifens (e não 12 caracteres como um código).",
     unauthorized: "Sua entrada nesta sala não vale mais.",
     unknownRoom: "Sala não encontrada.",
     roomClosed: "Esta sala fechou.",

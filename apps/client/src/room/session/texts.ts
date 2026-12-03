@@ -12,7 +12,7 @@ import type {
 import { DNA_GLYPHS, sideLetter } from "../../battle/labels.ts";
 import { duration } from "../../format.ts";
 import { ApiError } from "../../api.ts";
-import { codeText } from "../location.ts";
+import { roomLabel } from "../location.ts";
 import { badgeName, formatText, summarySizes } from "../format.ts";
 import { roomHttpText } from "../texts.ts";
 
@@ -21,10 +21,11 @@ export function sessionTitle(
   code: string,
   battles: number,
   players: number,
+  title: string | null = null,
 ): string {
   const count = battles === 1 ? "1 batalha" : `${battles} batalhas`;
   const people = players === 1 ? "1 jogador" : `${players} jogadores`;
-  return `Sessão da sala ${codeText(code)} · ${count} · ${people}`;
+  return `Sessão da sala ${roomLabel(code, title)} · ${count} · ${people}`;
 }
 
 /** How many of the session's battles have each kind of badge (D32). */
@@ -94,11 +95,10 @@ export function cardLine(
   ].join(" · ");
 }
 
-/** A participant as a card names it: its shape, then its player or "bot". */
-const cardName = (p: ParticipantSummary) =>
-  `${DNA_GLYPHS[p.dna]} ${p.player === null ? "bot" : p.name}`;
+/** A participant as a card names it: its shape and name, a bot's saying so. */
+const cardName = (p: ParticipantSummary) => `${DNA_GLYPHS[p.dna]} ${p.name}`;
 
-/** Per side, its letter and players: "■ Elias · ▲ Lia · ● bot". */
+/** Per side, its letter and players: "■ Elias · ● Círculo (bot)". */
 export function cardSides(
   summary: BattleSummary,
 ): { side: number; letter: string; names: string }[] {

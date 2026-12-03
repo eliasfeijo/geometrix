@@ -42,7 +42,12 @@ export function SessionScreen(props: SessionPagesProps) {
         <strong>
           {data === null
             ? "Sessão"
-            : sessionTitle(code, data.battles.length, data.room.players.length)}
+            : sessionTitle(
+                code,
+                data.battles.length,
+                data.room.players.length,
+                data.room.title,
+              )}
         </strong>
         <span class="spacer" />
         <Download {...props} closed={closed} />

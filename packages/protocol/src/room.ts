@@ -85,6 +85,8 @@ export type RoomPlayerView = {
 /** The room as everyone in it sees it (roomState), no tokens. */
 export type RoomView = {
   code: string;
+  /** The room's name, or null for one known by its code alone (D54). */
+  title: string | null;
   admin: number;
   players: RoomPlayerView[];
   form: RoomForm;
@@ -368,6 +370,9 @@ export type RoomHttpError =
   | "unknownRoom"
   | "roomClosed"
   | "unknownBattle"
+  /** Another room, open or closed, has the address asked for (D54). */
+  | "slugTaken"
+  | "invalidSlug"
   /** The asker is seated in the running battle (D34). */
   | "inBattle"
   | "notAdmin";
@@ -375,6 +380,7 @@ export type RoomHttpError =
 /** A room as its session names it. */
 export type RoomSessionRoom = {
   code: string;
+  title: string | null;
   /** ISO times; `closedAt` null while the room is open. */
   createdAt: string;
   closedAt: string | null;
@@ -411,6 +417,7 @@ export type RoomQuestionsResponse = { questions: string[] };
 /** A room as the lobby lists it (D53). */
 export type RoomSummary = {
   code: string;
+  title: string | null;
   createdAt: string;
   /** Null while the room is open. */
   closedAt: string | null;
@@ -446,3 +453,39 @@ export type RoomSessionFile = {
   battles: RoomBattleRecord[];
   answers: RoomAnswers[];
 };
+
+// A room's code (D54): the address its creator chose, a slug in lower case, or
+// else a random one of 12 characters of Crockford's base32 in upper case.
+
+export const ROOM_TITLE_MAX = 48;
+export const ROOM_SLUG_MAX = 48;
+
+const RANDOM_CODE = /^[0-9A-HJKMNP-TV-Z]{12}$/i;
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+export const isRandomCode = (code: string): boolean => RANDOM_CODE.test(code);
+
+/** A code as stored, from any case. */
+export function canonicalRoomCode(raw: string): string {
+  return isRandomCode(raw) ? raw.toUpperCase() : raw.toLowerCase();
+}
+
+/**
+ * Whether a room may take `slug` as its address. One that reads as a random
+ * code is refused, so a code's shape says which it is.
+ */
+export function isRoomSlug(slug: string): boolean {
+  return slug.length <= ROOM_SLUG_MAX && SLUG.test(slug) && !isRandomCode(slug);
+}
+
+/** A name as an address: "Final de Sábado!" → "final-de-sabado". */
+export function roomSlug(title: string): string {
+  return title
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-/, "")
+    .slice(0, ROOM_SLUG_MAX)
+    .replace(/-$/, "");
+}
