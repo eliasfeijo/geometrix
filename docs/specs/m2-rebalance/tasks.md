@@ -726,6 +726,9 @@ only: the same commands give the same results with the switch at 0).
   rules). Presets: `frontline` gained a dash-only dodge out of a shot or a wind-up (after its charge) and `dodge toward
   the nearest` (before its attack); `skirmisher` gained `dodge away from a square within 1` (after its shadow step).
   The lab's labels name the new dodges; its editor cannot set them (a checkbox edit of a dodge rule drops them).
+  **Fixed after F8a** (2026-12-02, `fix(client)`, branch `m2/rebalance-f8a-lab-dodge`): the editor has a direction
+  select (out of danger, toward, away) with its target, and every dodge edit keeps the other fields; `moves` is kept,
+  not shown.
 - **Dodge in battles of over 10 s** (sweep, 10,400 battles, every kit forced on): ■ **92%** (was 10%), ▲ **66%** (was
   15%), ● **68%** (was 69%): the target (half of the battles for every DNA) is met; per creep per battle ■ 4.2, ▲ 0.8,
   ● 1.6.
@@ -764,3 +767,24 @@ Interpretations in the code, to validate:
 
 - [ ] The §7 sweeps again with the kits; the numbers that move
 - [ ] **Checkpoint C4:** the targets with the kits; R closes
+
+**Notes for the session** (the agent, 2026-12-02; pointers, no decision): branch `m2/rebalance-f8b-world-sweeps`;
+Sonnet (wave 5, lane B); CPU-bound, so alone on the machine (a sweep takes ~11 cores).
+
+- **What changed since the baseline:** the §7 table to compare with is F4's (above, ×8 column), measured with every
+  kit off in `params/battle.json`; since then K, K+ and F8a turned the kits, the arcane duelist and
+  `gambits.dashMoves` on, and E-min added the end. The world harness reads `params/battle.json` as it is
+  (`apps/cli/src/harness.ts`); `geo sim` and `geo sweep` have no `--battle-params` or `--kits` flag, so a world
+  comparison with the kits off needs a way to pass the battle params (not decided).
+- **Commands** (F4's): `geo sweep --set world.multiplier=8 --seeds 1-20 --keep-runs` for the full match at hard;
+  the recovery with `--shock 0:4@30`; hard against easy and normal with `--strategist balanced:hard,balanced:easy`
+  (and `:normal`); the tick cost with `geo sim --seed 42` and `--seed 1`, twice, on a quiet machine (F4: 86–100 µs
+  per world tick at ×8, accepted at C2; F7: ~71 µs); `geo junction matrix --kits on,off` for the bot's posture
+  rows.
+- **Expect the pace to move:** with `dashMoves` 1, world battles end differently (F8a: 19 battles against 5 on one
+  scratch seed of the easy 6 h bot world), so fights, deaths, population and recovery may shift.
+- **Not F8b unless the owner says so:** tuning the hard and normal bots (C3's finding, the dashboard's "Waiting on
+  the owner"); the crossing ceiling (17/20) and the failed recovery were accepted at C2, and F8b only measures them
+  again.
+- **C4** is the owner's checkpoint: the numbers in an F8b record here, the questions in the dashboard's "Waiting on
+  the owner", and stop before the merge (`implement-phase` §4).
