@@ -311,7 +311,8 @@ export function summarize(input: SummaryInput): BattleSummary {
 
   const seatOf = new Map(seats.map((s) => [s.participant, s]));
   for (const [participant, k] of kills) {
-    if (seatOf.get(participant)?.player == null) continue;
+    const player = seatOf.get(participant)?.player ?? null;
+    if (player === null) continue;
     if (k.count < thresholds.multiKill) continue;
     badges.push({
       kind: "multiKill",
