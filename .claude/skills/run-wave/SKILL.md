@@ -120,3 +120,19 @@ not to touch, the measurements to report, the branch's commit scopes.
   Now, and the prompt is one line pointing at it.
 - **During a checkpoint** the lane flips between `working` and `blocked` on every answer: watch for `done` or a stop
   only, and rely on the lane's messages.
+- **The orchestrator's name can change mid-wave** (wave V: "geometrix-57" became the session's title after a
+  restart), and late in a wave `ListAgents` may show no orchestrator at all. Lane prompts say "if the name does not
+  resolve, ListAgents shows the current one"; a lane that still finds none writes its report to its job's
+  `tmp/report.md` and the owner pastes it into the orchestrator.
+- **Dispatch the next lane as soon as the merge commit lands**, while `merge-phase.sh` still runs `npm run check`
+  (wave V: ~3.5 min saved per phase); a red check is fixed on `main`'s next branch before any other merge.
+- **Two parallel lanes on one shared file** (wave V, F4 ∥ F5 on the room protocol): the earlier phase puts every
+  shared type in place; a late additive change goes to one lane with the exact files named to the other; the lane
+  that finishes second rebases itself (it knows its code), told the expected conflicts and test pitfalls.
+- **Real-time harness runs** (soaks) cannot be accelerated: ask for the wall time before a long one and keep a
+  default near 10 minutes, with the long load opt-in (wave V: a 40-minute `soak:room` cut to ~7 at the owner's
+  request).
+- **A usage-limit stop**: when the limit resets, `SendMessage` the lane to resume at once; no timer.
+- **A checkpoint that grows into fixes** (wave V, V2): when the owner asks the lane for fixes at the checkpoint, the
+  lane makes them (the owner's call), but a version bump or a shape change still needs a line to the orchestrator;
+  the review then reads those commits like a phase.
