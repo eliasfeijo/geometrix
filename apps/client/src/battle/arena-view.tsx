@@ -112,7 +112,7 @@ type Props = {
   /** The signals of the attack of the last frames (effects.ts). */
   effects: readonly Effect[];
   dominated: number | null;
-  /** The participants a player has, whose names glow (a room's, D55). */
+  /** The participants a player has, their shapes lit from behind (a room's, D55). */
   humans?: ReadonlySet<number>;
   selected: number | null;
   onSelect(id: number): void;
@@ -850,15 +850,18 @@ export function ArenaView(props: Props) {
                 transform={`rotate(-90 ${cx} ${cy})`}
               />
             )}
-            <DnaShape
-              dna={p.dna}
-              cx={cx}
-              cy={cy}
-              r={0.47}
-              fill={sideColor(p.side)}
-              stroke={mine ? COLORS.dominated : COLORS.background}
-              strokeWidth={mine ? 0.12 : 0.06}
-            />
+            {/* A light behind a human's shape (combat mode D55). */}
+            <g class={props.humans?.has(p.id) ? "battle-human" : undefined}>
+              <DnaShape
+                dna={p.dna}
+                cx={cx}
+                cy={cy}
+                r={0.47}
+                fill={sideColor(p.side)}
+                stroke={mine ? COLORS.dominated : COLORS.background}
+                strokeWidth={mine ? 0.12 : 0.06}
+              />
+            </g>
             <polygon
               points={`${tipX},${tipY} ${baseX - dy * 0.2},${baseY - dx * 0.2} ${baseX + dy * 0.2},${baseY + dx * 0.2}`}
               fill={COLORS.outline}
@@ -917,11 +920,7 @@ export function ArenaView(props: Props) {
             )}
             {hud && (
               <text
-                class={
-                  props.humans?.has(p.id)
-                    ? "battle-name battle-name-human"
-                    : "battle-name"
-                }
+                class="battle-name"
                 x={cx}
                 y={cy + 1.2}
                 text-anchor="middle"

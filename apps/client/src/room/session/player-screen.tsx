@@ -15,7 +15,7 @@ import { DNA_GLYPHS, sideLetter } from "../../battle/labels.ts";
 import { isFormField } from "../../battle/use-battle-keys.ts";
 import { REACTION_LABELS } from "../../lab/labels.ts";
 import { ANNOUNCE_MS, resultTitle } from "../battle-texts.ts";
-import { Parts } from "../creep-name.tsx";
+import { Glyph, Parts } from "../creep-name.tsx";
 import { HoverCard } from "../hover-card.tsx";
 import { ResultRows } from "../result-rows.tsx";
 import { MarkCard } from "./mark-card.tsx";
@@ -426,12 +426,11 @@ function InArena({ record, playback }: Loaded) {
                 return (
                   <li key={p.id}>
                     <span style={{ color: sideColor(side) }}>
-                      {DNA_GLYPHS[p.dna]}{" "}
-                      <span
-                        class={who.player === null ? undefined : "human-name"}
-                      >
-                        {p.name}
-                      </span>
+                      <Glyph
+                        glyph={DNA_GLYPHS[p.dna]}
+                        human={who.player !== null}
+                      />{" "}
+                      {p.name}
                     </span>
                     <span class="battle-hint">
                       {who.player !== null

@@ -6,7 +6,6 @@ import { BattleVersionError } from "@geometrix/battle";
 import type {
   Badge,
   BattleSummary,
-  ParticipantSummary,
   RoomBattleListing,
 } from "@geometrix/protocol";
 import { DNA_GLYPHS, sideLetter } from "../../battle/labels.ts";
@@ -95,21 +94,22 @@ export function cardLine(
   ].join(" · ");
 }
 
-/** A participant as a card names it: its shape and name. */
-const cardName = (p: ParticipantSummary) => `${DNA_GLYPHS[p.dna]} ${p.name}`;
+export type CardName = { glyph: string; name: string; human: boolean };
 
-/** Per side, its letter and participants: "■ Elias", "● Taro". */
-export function cardSides(summary: BattleSummary): {
-  side: number;
-  letter: string;
-  names: { text: string; human: boolean }[];
-}[] {
+/** Per side, its letter and participants, as a card names them. */
+export function cardSides(
+  summary: BattleSummary,
+): { side: number; letter: string; names: CardName[] }[] {
   return summarySizes(summary).map((_, side) => ({
     side,
     letter: sideLetter(side),
     names: summary.participants
       .filter((p) => p.side === side)
-      .map((p) => ({ text: cardName(p), human: p.player !== null })),
+      .map((p) => ({
+        glyph: DNA_GLYPHS[p.dna],
+        name: p.name,
+        human: p.player !== null,
+      })),
   }));
 }
 
@@ -123,12 +123,14 @@ export function coverError(error: unknown): string {
     : "sem replay: o registro não abre";
 }
 
-/** "triple kill · ■ Elias"; "sem baixas" names nobody (plan 7.6, note 2). */
+/** "triple kill · ■ Elias"; "sem baixas" names nobody (plan 7.6, note 2). A bot
+ * says so: "último de pé · ● Taro (bot)". */
 export function cardBadge(badge: Badge, summary: BattleSummary): string {
   if (badge.kind === "flawless") return badgeName(badge);
   const who = summary.participants.find(
     (p) => p.participant === badge.participant,
   );
   if (who === undefined) return badgeName(badge);
-  return `${badgeName(badge)} · ${cardName(who)}`;
+  const bot = who.player === null ? " (bot)" : "";
+  return `${badgeName(badge)} · ${DNA_GLYPHS[who.dna]} ${who.name}${bot}`;
 }

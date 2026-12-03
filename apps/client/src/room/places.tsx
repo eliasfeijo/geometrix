@@ -2,6 +2,7 @@
 // section 7.2, notes 2 to 4): the format and arena, each side's places and
 // one's own DNA picker.
 
+import { Glyph } from "./creep-name.tsx";
 import { botName } from "@geometrix/protocol";
 import { DNAS, type Dna } from "@geometrix/battle";
 import type { Place } from "@geometrix/protocol";
@@ -86,8 +87,8 @@ function PlaceLine({
   return (
     <li class={own ? "room-own-place" : undefined}>
       <span>
-        {DNA_GLYPHS[place.dna]}{" "}
-        <span class="human-name">{playerName(view, place.player)}</span>
+        <Glyph glyph={DNA_GLYPHS[place.dna]} human />{" "}
+        {playerName(view, place.player)}
         {own && " (você)"}
       </span>
       {own && !place.locked ? (

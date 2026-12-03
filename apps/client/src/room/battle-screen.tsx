@@ -5,6 +5,7 @@
 // banner and, over the arena's last state, the verdict and then the result
 // table before everyone is back in the room (D40).
 
+import { Glyph } from "./creep-name.tsx";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   ArenaView,
@@ -300,12 +301,11 @@ function InArena({
                     class={p.id === played ? "battle-played" : undefined}
                   >
                     <span style={{ color: sideColor(side) }}>
-                      {DNA_GLYPHS[p.dna]}{" "}
-                      <span
-                        class={seat.player === null ? undefined : "human-name"}
-                      >
-                        {p.name}
-                      </span>
+                      <Glyph
+                        glyph={DNA_GLYPHS[p.dna]}
+                        human={seat.player !== null}
+                      />{" "}
+                      {p.name}
                     </span>
                     <span class="battle-hint">
                       {whoText(seat, view, me.id, screen.training)}

@@ -19,7 +19,7 @@ import {
   type Share,
   type Tally,
 } from "./breakdown.ts";
-import { Parts } from "./creep-name.tsx";
+import { Glyph, Parts } from "./creep-name.tsx";
 import { HoverCard } from "./hover-card.tsx";
 import { blowText, creepPart, shareText, timeText } from "./session/moments.ts";
 
@@ -69,11 +69,8 @@ export function ResultRows({ summary, tally, ticksPerSecond }: RowProps) {
             return (
               <tr key={p.participant}>
                 <td style={{ color: sideColor(p.side) }}>
-                  {DNA_GLYPHS[p.dna]}{" "}
-                  <span class={p.player === null ? undefined : "human-name"}>
-                    {p.name}
-                  </span>{" "}
-                  ({sideLetter(p.side)})
+                  <Glyph glyph={DNA_GLYPHS[p.dna]} human={p.player !== null} />{" "}
+                  {p.name} ({sideLetter(p.side)})
                 </td>
                 <td>{p.player === null ? "IA" : p.name}</td>
                 <td>{outcomeText(p.outcome)}</td>

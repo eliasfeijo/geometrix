@@ -29,15 +29,17 @@ describe("a replay's moments", () => {
       .join("");
 
   it("writes each as plan 7.7 draws it", () => {
-    expect(line(moment("kill", 1))).toBe("kill · Elias ■ derruba Taro ●");
-    expect(line(moment("kill", 1, 2))).toBe("kill · Taro ● derruba Taro ●");
-    expect(line(moment("kill", 1, null))).toBe("kill · Taro ● caiu");
+    expect(line(moment("kill", 1))).toBe("kill · Elias ■ derruba Taro ● bot");
+    expect(line(moment("kill", 1, 2))).toBe(
+      "kill · Taro ● bot derruba Taro ● bot",
+    );
+    expect(line(moment("kill", 1, null))).toBe("kill · Taro ● bot caiu");
     expect(line(moment("perfectParry", 1))).toBe("apara perfeita · Elias ■");
     expect(line(moment("guardBroken", 1))).toBe("guarda quebrada · Elias ■");
     expect(line(moment("duelistCombo", 1))).toBe("combo do duelista · Elias ■");
     expect(line(moment("multiKill", 1))).toBe("triple kill · Elias ■");
     expect(line(moment("backstabKill", 1))).toBe(
-      "kill pelas costas · Elias ■ derruba Taro ●",
+      "kill pelas costas · Elias ■ derruba Taro ● bot",
     );
   });
 

@@ -46,12 +46,12 @@ export function nextState(view: RoomView): string {
   return empty === 1 ? "falta 1 jogador" : `faltam ${empty} jogadores`;
 }
 
-/** "● Taro · atirador · difícil". */
+/** "● Taro · bot · atirador · difícil". */
 export function botText(
   place: Extract<Place, { kind: "bot" }>,
   name: string,
 ): string {
-  return `${DNA_GLYPHS[place.dna]} ${name} · ${PRESET_LABELS[place.preset]} · ${REACTION_LABELS[place.reaction]}`;
+  return `${DNA_GLYPHS[place.dna]} ${name} · bot · ${PRESET_LABELS[place.preset]} · ${REACTION_LABELS[place.reaction]}`;
 }
 
 export const dnaText = (dna: keyof typeof DNA_LABELS) =>

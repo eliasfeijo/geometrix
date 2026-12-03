@@ -26,21 +26,29 @@ export const MOMENT_LEGEND =
   "marcas: k kill · p apara perfeita · c combo · g guarda · K triple · b costas";
 
 /** A stretch of a moment's line; `side` colors a creep's name and shape. */
-export type MomentPart = { text: string; side: number | null; human?: true };
+export type MomentPart = {
+  text: string;
+  side: number | null;
+  /** Set on a creep's part, which the pages draw from it. */
+  creep?: { name: string; glyph: string; human: boolean };
+};
 
 const plain = (text: string): MomentPart => ({ text, side: null });
 
-/** A creep as a moment names it, in its side's color: "Elias ■", "Taro ●". */
+/** A creep as a moment names it, in its side's color: "Elias ■", "Taro ● bot". */
 export function creepPart(
   summary: BattleSummary,
   id: number | undefined,
 ): MomentPart {
   const p = summary.participants.find((q) => q.participant === id);
   if (p === undefined) return plain("?");
-  const text = `${p.name} ${DNA_GLYPHS[p.dna]}`;
-  return p.player === null
-    ? { text, side: p.side }
-    : { text, side: p.side, human: true };
+  const glyph = DNA_GLYPHS[p.dna];
+  const human = p.player !== null;
+  return {
+    text: `${p.name} ${glyph}${human ? "" : " bot"}`,
+    side: p.side,
+    creep: { name: p.name, glyph, human },
+  };
 }
 
 /** The kills' name of the multi-kill a moment closes: "triple kill". */
@@ -51,7 +59,7 @@ function multiKillName(summary: BattleSummary, moment: Moment): string {
   return badge === undefined ? "multi kill" : badgeName(badge);
 }
 
-/** "kill · Elias ■ derruba Taro ●" (plan 7.7), in parts. */
+/** "kill · Elias ■ derruba Taro ● bot" (plan 7.7), in parts. */
 export function momentParts(
   summary: BattleSummary,
   moment: Moment,

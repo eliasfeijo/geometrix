@@ -2,6 +2,7 @@
 // 7.6): the session's battles as cards, those with a badge first, the rarest
 // badge first, then the others, newest first; the admin's download (K-3).
 
+import { BotTag, Glyph } from "../creep-name.tsx";
 import type {
   Badge,
   RoomBattleListing,
@@ -177,7 +178,8 @@ function Card(
             {s.names.map((n, i) => (
               <span key={i}>
                 {i > 0 && " · "}
-                <span class={n.human ? "human-name" : undefined}>{n.text}</span>
+                <Glyph glyph={n.glyph} human={n.human} /> {n.name}
+                {!n.human && <BotTag />}
               </span>
             ))}
           </span>
