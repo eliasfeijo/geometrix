@@ -749,21 +749,75 @@ Decisions from the earlier answers and the measurements (asked in the session, w
 three-side arenas, the frames' bandwidth, the questionnaire's questions, the readings of F1–F5 that changed behavior,
 and **what is missing before the friends**.
 
-## The V1 fixes (checked inside V2)
+## The session's screens and the V1 fixes (checkpoint V2)
 
-What V F6b changed after V1 ([record](specs/m2-combat-mode/tasks.md), F6b), to try in the same session as V2
-(after F7). Setup as V1's; for a clean first visit use a private window, or delete the `geometrix:controls-seen`
-key of the browser's storage.
+Slice V's session screens ([spec](specs/m2-combat-mode/spec.md) S-1..S-6, [plan](specs/m2-combat-mode/plan.md) §7.6,
+§7.7) and what V F6b changed after V1 ([record](specs/m2-combat-mode/tasks.md), F6b and F7). Scenarios with a stop
+condition, one group per message.
+
+### Setup (V2)
+
+A server on a scratch copy of V1's database, on a port the browser has not seen (so the first visit is a first
+visit), with a known token for V1's room admin:
+
+```sh
+npm run build
+GEO_PORT=8141 GEO_DB=<scratch copy>.db npm run server
+```
+
+V1's room closes after 10 minutes with nobody in it; its session link keeps working, read-only (S-5).
+
+### Group V2-A: the first visit and a training (~5 min)
+
+At `http://localhost:8141`: "Modo combate" → "Criar sala". Deal with whatever comes up, then "Treinar" and fight.
+Pause once with **H** and once with **P**. **Stop** when one training has ended with its result and you are back in
+the room.
 
 ```
-GROUP V2-FIXES
-Q1 First visit: did the card come up over the room, and could you read it before playing? Is anything in it wrong?
-Q2 Training: it starts paused with the card; H (and P) pause at once, closing resumes after 3 s. Anything in the way?
-Q3 The end of a battle: the verdict over the arena, then the table, 8 s in all. Too short, too long, covering
-   something you wanted to see?
-Q4 "Todos humanos", "Todos bots" and "tornar admin": found without being told?
-Q5 Three sides, a few battles: does the spawn zone change, and does it still decide the battle?
-Q6 With the frames compressed: anything slower or choppier than at V1? (Through the tunnel, at P.)
+GROUP V2-A
+Q1 The card on the first visit: could you read it before playing? Anything in it wrong?
+Q2 The training starting paused, H and P pausing at once (P brings the card too), 3 s to resume: anything in the way?
+```
+
+### Group V2-B: battles with someone reviewing (~8 min)
+
+Open the room's link in a private window as a second player, leave it **watching** and put it on "Sessão". In the
+first window: three sides of 3, every place but yours a bot, you playing. Play **3 battles**. Between two of them,
+hand the admin role to the other window and take it back. After one of them, from the room, open its replay from
+"Última batalha". **Stop** after the third.
+
+```
+GROUP V2-B
+Q1 Making the places bots and handing the admin over: found without being told?
+Q2 The countdown with the large card over the arena's middle: did it get in the way?
+Q3 The end (verdict, then the table, 8 s): too short, too long, covering something you wanted to see?
+Q4 Three sides: did your spawn zone change, and does it still decide the battle? (Only the zones in use are drawn.)
+Q5 The other window: did it stay on the session with the notice, and was that what you wanted?
+Q6 Anything slower or choppier than at V1 (the frames are compressed now)?
+```
+
+### Group V2-C: V1's session as cards (~5 min)
+
+The admin link of V1's room. Look for a battle you remember, hover a few cards. **Stop** when you have opened one.
+
+```
+GROUP V2-C
+Q1 Finding a battle: do the covers, the lines and the badges' order tell them apart?
+Q2 The preview on hover: useful at this speed and size?
+Q3 Anything on a card missing or wrong?
+```
+
+### Group V2-D: the replay player (~5 min)
+
+On a 5 × 5 × 5 of V1 (e.g. #7): jump to two or three moments, drag the timeline back and forth, change the speed,
+let one reach its end. **Stop** at the result table.
+
+```
+GROUP V2-D
+Q1 The moments: do the jumps land where you want (3 s before)? Can you tell who did what, with so many bots?
+Q2 The timeline's marks: readable?
+Q3 The end (the table in the arena's place) and "replay confere": anything missing?
+Q4 Is anything in these screens needed before the friends (P)?
 ```
 
 ## Validating the replay (owner)

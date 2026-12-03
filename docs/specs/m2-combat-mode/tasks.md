@@ -559,5 +559,56 @@ Vitest's 5 s limit, green alone and on the second full run); `geo verify --seed 
 - [x] The replay player: play, pause, speeds, the timeline with the moments, the list jumping with the lead-in, the
       result table, the hash checked (S-3, S-4, D33; plan §7.7)
 - [x] The read-only session after the room closes (S-5)
-- [ ] The PLAYTEST V2 group
+- [x] The PLAYTEST V2 group
 - [ ] **Checkpoint V2:** the owner goes through a V1 session's screens (P17)
+
+### F7 record (2026-12-03)
+
+**Delivered:** the session's screens in `apps/client/src/room/session/`: the card list (the standouts first, the
+rarest badge first, then the others, newest first), reached from the room ("Sessão", "ver na sessão" with the last
+battle's rarest badge), from `?room=<code>&session[&battle=<n>]` and from a closed room ("Ver a sessão"); covers
+replayed in the browser to the cover tick, a battle at a time in idle time; the hover preview; the replay player
+(play and Space, ×1 ×2 ×4 ×8, the timeline with the moments' marks, the list jumping 3 s before each, "Na arena",
+the result table, "replay confere ✓"); the read-only session; the admin's download. `packages/` and the server
+untouched: `BATTLE_VERSION`, `SIM_VERSION` and `PROTOCOL_VERSION` (12) as before.
+
+**Owner's decision (2026-12-03, before coding; spec D44, S-6, GDD 06):** when a battle starts, only who plays in it
+is taken from the session screen to it (and is in the room after it); anyone else stays, with "Batalha em andamento"
+**[ assistir ]**.
+
+**Verification:** `npm run check` green (3,734 tests, 115 s); `geo battle verify` green. A scratch Playwright script
+on a real server (port 8141) over a copy of V1's database: all 7 battles reach their stored hash in the browser; the
+admin's download of the closed room's session passes `geo battle verify --log` (7 of 7); D44 with three tabs (the
+seated player taken, the spectator kept and then watching); a closed room read with and without a token (the only
+console error: the refused join's 404). No component is rendered in the client's tests (pure logic only).
+
+**Timings** (this machine, quiet):
+
+| Reading | Result |
+|---|---|
+| Hover → first preview frame, browser, the log already fetched for its cover | 4–6 ms |
+| A hover right after a reload, wall time from the script (hover included) | 160–183 ms (target 300) |
+| The client test on a 5 × 5 (parse, create, tick 0) | under 1 ms |
+| V1's 7 covers on screen, from opening the page | 0.5 s |
+| Replay to the cover tick in Node, per V1 battle (1×1 to 5×5×5) | 5–99 ms |
+| Dragging to the end of the longest V1 battle (1,168 ticks), hash included | 131 ms |
+
+Covers are not too slow here: plan §10's fallback (the view at the cover tick in the summary) is not proposed.
+
+**Interpretations (to validate at V2):**
+
+1. A badge's rarity is the share of the session's battles with a badge of its kind; ties go to the newest. A card's
+   badges are rarest first; a bot is "▲ bot" there too.
+2. The cover is the view before the last kill's tick is stepped (the victim still up), with no HUD; on arenas wider
+   than 24 cells it draws the creeps larger. Without a kill, the last tick.
+3. The preview starts at tick 0 (countdown included), shows the attack's marks without their texts, and stays on the
+   last state while the mouse stays.
+4. The player starts playing at ×1; a jump (list or mark) plays from there. At the end the arena stays 2 s (as the
+   live verdict's) before the table takes its place.
+5. Moments' texts beyond the wireframe's: "kill pelas costas · … derruba …", mark "b costas", "kill · ● caiu" for a
+   death with no killer; a bot is "bot" with its glyph. Marks of one tick share one; close ones stack in up to three
+   rows.
+6. A closed room has no arena catalog: the player shows the arena's name ("tres-3x3x3"). It says nobody's admin, so
+   whoever kept a token there gets "Baixar sessão" and the server refuses all but the admin's. An open room's session
+   link without a token is read-only too, with "← Sala" leading to the name's form.
+7. A card shows its duration once its cover (the log with the tick rate) is in, or right away while in the room.
