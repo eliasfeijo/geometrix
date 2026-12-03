@@ -121,5 +121,13 @@ export function actionText(action: Action): string {
   if (action.type === "dodge" && action.dashOnly === true) {
     return `${label} só com o dash`;
   }
+  if (action.type === "dodge") {
+    const way = action.toward ?? action.away;
+    if (way !== undefined) {
+      const verb =
+        action.toward === undefined ? "afastando de" : "em direção a";
+      return `${label} ${verb} ${targetLabel(way)}`;
+    }
+  }
   return "target" in action ? `${label} ${targetLabel(action.target)}` : label;
 }

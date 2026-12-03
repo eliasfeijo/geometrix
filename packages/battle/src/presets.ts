@@ -42,6 +42,15 @@ const PRESETS: Record<PresetId, readonly Gambit[]> = {
       then: { type: "protect" },
     },
     { when: { type: "always" }, then: { type: "charge", target: nearest } },
+    // The dash only: a square with no dash walks on, as it always did.
+    {
+      when: { type: "projectileIncoming" },
+      then: { type: "dodge", dashOnly: true, moves: true },
+    },
+    {
+      when: { type: "always" },
+      then: { type: "dodge", toward: nearest },
+    },
     {
       when: { type: "always" },
       then: { type: "attack", target: { by: "nearest" } },
@@ -79,6 +88,10 @@ const PRESETS: Record<PresetId, readonly Gambit[]> = {
     { when: { type: "projectileIncoming" }, then: { type: "guard" } },
     dodge,
     { when: { type: "always" }, then: { type: "shadowStep" } },
+    {
+      when: { type: "enemyWithin", cells: 1, dna: "square" },
+      then: { type: "dodge", away: { by: "dna", dna: "square" } },
+    },
     {
       when: { type: "enemyWithin", cells: 3, dna: "square" },
       then: { type: "keepDistance", target: { by: "dna", dna: "square" } },

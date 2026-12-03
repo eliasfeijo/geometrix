@@ -271,6 +271,7 @@ describe("arcane duelist params (K+ spec section 6)", () => {
       (p: Mutable<BattleParams>) => (p.kits.shadowStep.enabled = 2),
       (p: Mutable<BattleParams>) => (p.backstab.enabled = 2),
       (p: Mutable<BattleParams>) => (p.kits.guard.blocksMelee = 2),
+      (p: Mutable<BattleParams>) => (p.gambits.dashMoves = 2),
     ]) {
       expect(refusals(edit)).toThrow("must be 0 or 1");
     }

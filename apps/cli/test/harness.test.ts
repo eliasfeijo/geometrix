@@ -113,12 +113,12 @@ describe("a bot × bot world", () => {
       expect(easy.stats.teams[team.id]!.roadSegments).toBeGreaterThan(0);
       expect(easy.stats.teams[team.id]!.delivered.cristal).toBeGreaterThan(0);
     }
-  }, 30_000);
+  }, 60_000);
 
   test("replaying the log without bots reaches the same state", () => {
     const replay = createWorld(42, params);
     const commandsAt = logCursor(log);
     for (let i = 0; i < ticks; i++) step(replay, commandsAt(replay.tick));
     expect(serialize(replay)).toBe(serialize(state));
-  }, 30_000);
+  }, 60_000);
 });

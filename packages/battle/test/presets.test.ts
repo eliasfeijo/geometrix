@@ -20,6 +20,7 @@ import {
   member,
   put,
   readArenaRows,
+  readDefaultParamsJson,
   run,
   setupOf,
   xyOf,
@@ -30,7 +31,10 @@ const byId = (state: BattleState, id: number) =>
 
 describe("presets (spec D15, G-3)", () => {
   test("every preset is a valid list within maxRules", () => {
-    const { maxRules } = loadTestParams().gambits;
+    // The shipped limit: the skirmisher has more rules than the test params'.
+    const { maxRules } = (
+      readDefaultParamsJson() as { gambits: { maxRules: number } }
+    ).gambits;
     for (const id of PRESET_IDS) {
       const list = presetGambits(id);
       expect(copyGambits(list, maxRules), id).toEqual(list);
@@ -50,7 +54,7 @@ describe("presets (spec D15, G-3)", () => {
     const actions = (id: (typeof PRESET_IDS)[number]) =>
       presetGambits(id).map(({ then }) => then.type);
     expect(PRESET_IDS.map(actions)).toEqual([
-      ["protect", "charge", "attack"],
+      ["protect", "charge", "dodge", "dodge", "attack"],
       ["flee", "dodge", "fan", "keepDistance", "attack"],
       [
         "flee",
@@ -59,6 +63,7 @@ describe("presets (spec D15, G-3)", () => {
         "guard",
         "dodge",
         "shadowStep",
+        "dodge",
         "keepDistance",
         "attack",
       ],

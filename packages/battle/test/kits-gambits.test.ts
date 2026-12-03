@@ -58,6 +58,11 @@ const dashOn: Edit = (p) => {
   p.kits.dodge.enabled = 1;
 };
 
+const movesOn: Edit = (p) => {
+  p.kits.dodge.enabled = 1;
+  p.gambits.dashMoves = 1;
+};
+
 describe("dodge with the dash (G-2)", () => {
   test("dashes out of the line when ready, else steps", () => {
     const state = duel("circle", "circle", dashOn);
@@ -82,6 +87,66 @@ describe("dodge with the dash (G-2)", () => {
     const off = duel("circle", "circle", () => {});
     incoming(off);
     expect(commands(off, only)).toBeNull();
+  });
+
+  test("toward: the dash closes on a far target, never overshooting", () => {
+    const toward: Action = { type: "dodge", toward: { by: "nearest" } };
+    const state = duel("square", "square", movesOn);
+    put(state, 2, 8, 3, "left");
+    expect(commands(state, toward)![0]).toMatchObject({
+      type: "dodge",
+      id: 1,
+      dir: "right",
+    });
+    put(state, 2, 5, 3, "left");
+    expect(commands(state, toward)).toBeNull();
+    put(state, 2, 8, 3, "left");
+    one(state).kit.dodgeCooldownTicks = 5;
+    expect(commands(state, toward)).toBeNull();
+  });
+
+  test("away: the dash opens space, only with the dash ready", () => {
+    const away: Action = { type: "dodge", away: { by: "nearest" } };
+    const state = duel("circle", "square", movesOn);
+    put(state, 2, 3, 3, "left");
+    expect(commands(state, away)![0]).toMatchObject({
+      type: "dodge",
+      dir: expect.stringMatching(/^(left|up|down)$/),
+    });
+    one(state).kit.dodgeCooldownTicks = 5;
+    expect(commands(state, away)).toBeNull();
+    const off = duel("circle", "square", () => {});
+    put(off, 2, 3, 3, "left");
+    expect(commands(off, away)).toBeNull();
+    // The dash is there, the switch is not: the rule passes.
+    const noMoves = duel("circle", "square", dashOn);
+    put(noMoves, 2, 3, 3, "left");
+    expect(commands(noMoves, away)).toBeNull();
+    const moves: Action = { type: "dodge", dashOnly: true, moves: true };
+    incoming(noMoves);
+    expect(commands(noMoves, moves)).toBeNull();
+    const withMoves = duel("circle", "circle", movesOn);
+    incoming(withMoves);
+    expect(commands(withMoves, moves)![0]).toMatchObject({ type: "dodge" });
+  });
+
+  test("toward and away copy, and refuse both at once", () => {
+    const always = { type: "always" };
+    const target = { by: "nearest" };
+    const list = [
+      { when: always, then: { type: "dodge", toward: target } },
+      {
+        when: always,
+        then: { type: "dodge", away: { by: "dna", dna: "square" } },
+      },
+    ];
+    expect(copyGambits(list, 8)).toEqual(list);
+    const both = [
+      { when: always, then: { type: "dodge", toward: target, away: target } },
+    ];
+    expect(copyGambits(both, 8)).toBe("gambit 0: invalid action");
+    const bad = [{ when: always, then: { type: "dodge", away: { by: "x" } } }];
+    expect(copyGambits(bad, 8)).toBe("gambit 0: invalid action");
   });
 
   test("the list copies dashOnly and the new actions", () => {

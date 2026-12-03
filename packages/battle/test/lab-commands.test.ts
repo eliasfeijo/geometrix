@@ -152,7 +152,7 @@ describe("setGambits (spec L-7)", () => {
 
   test.each<[unknown, string]>([
     [null, "gambits must be a list"],
-    [[...all, all[0]], "at most 8 gambits"],
+    [[...all, all[0], all[0], all[0]], "at most 10 gambits"],
     [[3], "gambit 0: expected an object"],
     [
       [{ when: { type: "hpBelow", permille: 1001 }, then: { type: "flee" } }],
@@ -190,7 +190,7 @@ describe("setGambits (spec L-7)", () => {
       "gambit 0: invalid action",
     ],
   ])("refuses %j: %s", (gambits, reason) => {
-    expect(copyGambits(gambits, 8)).toBe(reason);
+    expect(copyGambits(gambits, 10)).toBe(reason);
     const state = battleOn(FIELD, [["square"], ["circle"]]);
     expect(validateCommand(state, { type: "setGambits", id: 1, gambits })).toBe(
       reason,

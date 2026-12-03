@@ -1,5 +1,5 @@
 {
-  "battleVersion": 13,
+  "battleVersion": 14,
   "setup": {
     "rule": "grid",
     "arena": [
@@ -124,7 +124,12 @@
       "normal": { "decisionMs": 250, "decisionJitterMs": 100 },
       "hard": { "decisionMs": 100, "decisionJitterMs": 50 }
     },
-    "gambits": { "maxRules": 8, "meleeBerthSteps": 3, "chargeMinCells": 3 },
+    "gambits": {
+      "maxRules": 8,
+      "meleeBerthSteps": 3,
+      "chargeMinCells": 3,
+      "dashMoves": 0
+    },
     "limits": { "maxSides": 4, "maxPerSide": 5 },
     "backstab": { "enabled": 0, "damagePermille": 2000 },
     "kits": {
@@ -303,5 +308,5 @@
       "commands": [{ "type": "intent", "id": 1, "move": null, "attack": false }]
     }
   ],
-  "finalHash": "b3214a3ff44f855a31587f95735402735f70c1801196e891bf200faf61b2311a"
+  "finalHash": "1c4d41bb250479c41786d24de78e56bc566b801e1af86824e0dc7457df633344"
 }

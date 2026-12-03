@@ -180,6 +180,11 @@ const schema = {
     meleeBerthSteps: nonNegative,
     /** The nearest a straight charge starts from (arcane duelist R26). */
     chargeMinCells: positive,
+    /**
+     * 0 or 1: the AI's dash moves (R F8a): the presets' `toward` and `away`
+     * dodges and the square's dash out of a shot; off, those rules pass.
+     */
+    dashMoves: nonNegative,
   },
   limits: { maxSides: positive, maxPerSide: positive },
 } as const satisfies Schema;
@@ -374,6 +379,9 @@ function checkConsistency(p: BattleParams, issues: string[]): void {
   checkKits(p.kits, issues);
   if (p.backstab.enabled > 1) {
     issues.push("backstab.enabled: must be 0 or 1");
+  }
+  if (p.gambits.dashMoves > 1) {
+    issues.push("gambits.dashMoves: must be 0 or 1");
   }
   // A full bag slows, it never stops the creep (spec D8).
   if (p.carry.fullBrakePermille >= 1000) {
