@@ -6,16 +6,16 @@
 
 ## Now
 
-**Updated:** 2026-12-03 (R F8b measured on its branch; checkpoint C4 waiting on the owner)
+**Updated:** 2026-12-03 (R F8b done with checkpoint C4: slice R closed)
 
 | | |
 |---|---|
 | **Milestone** | **M2 — The ambush** ([ROADMAP](../ROADMAP.md)). M0, M1 and M1.5 ✅ |
-| **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · K ✅ 2026-11-28 (K1, K2) · K+ ✅ 2026-12-01 (the arcane duelist; [spec](../specs/m2-arcane-duelist/spec.md), [tasks](../specs/m2-arcane-duelist/tasks.md); F1–F6, AD1–AD4) · **R — Rebalance and pace** (F1–F7 done, C3 on 2026-11-28; F8a done 2026-12-01; **F8b next**, then C4) |
-| **In progress** | **R F8b measured, not merged** (branch `m2/rebalance-f8b-world-sweeps`; Sonnet; [F8b record](../specs/m2-rebalance/tasks.md#f8b-record-2026-12-03-sonnet)): the §7 sweeps with the kits at ×8. No param or rule changed. The one target the kits moved: a wanderer alive 70% of the time (18 → 13 of 20 seeds, mean 74%). Hard beats easy 40/40 and normal 31/40; recovery still fails (0 of 40, mean 33 min); the tick costs 95–106 µs; battle frames reach 21,552 B/s in the worst battle (target 16,384); soak and `geo verify` OK. The strategist's DNA strength weights are stale, and today's matrix alone makes the hard bot lose more creeps |
-| **Next front** | **C4** (owner): the four questions below; then R closes (merge). Then **G** |
-| **Then** | **G — Groups and formations** (F1–F2, world only, may run next to R F8b once its plan is approved; F3+ after R F8b; spec approved and [plan](../specs/m2-groups/plan.md) drafted 2026-11-25: squads built with Ctrl and the embodied creep, the panel and the selection keys, formations in the world and in battle, the side each DNA engages from, the battle bot's load experiment; lab first; **scope warning:** about R's size), then **P — The friends' playtest** (two teams: humans against humans, or co-op against the bot); after it, **E** (siege and repair) or **T** (more teams), chosen at P's checkpoint |
-| **Waiting on the owner** | **C4, still open** ([answers so far](../specs/m2-rebalance/tasks.md)): C4-1 answered (the wanderers stay). Open: **C4-2** the strength weights; when the **border escape fix** is done ([GDD 06](../gdd/06-battles.md)) and what counts as an action there; **C4-4** closing R. C4-3: the failing targets are to be revised, and a design round on a "combat" mode for the friends' playtest is being considered (GDD 06, parked). **Also waiting:** (1) [ADR-0009](../adr/0009-prediction-in-the-lab.md) (`Proposed`): prediction as a lab experiment option; the review kept prediction out of K+ (R15) and left the ADR as it is. (2) `gambits.meleeBerthSteps` 3 (provisional, lab F7), not asked at K1 nor in the review. (3) G's [plan](../specs/m2-groups/plan.md), before G F1. (4) Whenever the owner wants: PLAYTEST lab group 7 (the movement options). (5) A design round on battles without a human at ×N and the opening hold's purpose (GDD 06's open question). (6) The bot's behavior (C3: hard and normal need tuning): a round of questions before G F2 (the bot's squads), after the decision on the "combat" mode (GDD 07 says why it behaves so; owner, 2026-12-03). |
+| **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · K ✅ 2026-11-28 (K1, K2) · K+ ✅ 2026-12-01 (the arcane duelist; [spec](../specs/m2-arcane-duelist/spec.md), [tasks](../specs/m2-arcane-duelist/tasks.md); F1–F6, AD1–AD4) · **R ✅ 2026-12-03** (rebalance and pace; F1–F8b, C1–C4) |
+| **In progress** | Nothing. **Last closed: R F8b** ([records](../specs/m2-rebalance/tasks.md#f8b-after-c4-the-escape-fix-and-the-weights-2026-12-03-sonnet)): the border escape starts over on any move or act (`BATTLE_VERSION` 15) and the hard bot's strength weights come from today's junction matrix (■ 500 · ▲ 730 · ● 260). With the fix a loaded, fleeing victim escapes 57% of the time (90% before). With the weights the hard bot fights more and flees less; after the shock 18 of 40 matches end early (4 with the fix alone) |
+| **Next front** | **G — Groups and formations**: its [plan](../specs/m2-groups/plan.md) waits for the owner's approval, then F1 |
+| **Then** | **P — The friends' playtest** (the owner is considering a "combat" mode for it: a lobby by room link, one player configuring each match, no RTS world; [GDD 06](../gdd/06-battles.md), parked, needs a design round); after it, **E** (siege and repair) or **T** (more teams), chosen at P's checkpoint |
+| **Waiting on the owner** | (1) G's [plan](../specs/m2-groups/plan.md), before G F1 (spec approved 2026-11-25; **scope warning:** about R's size). (2) The design round on the "combat" mode for P. (3) The bot's behavior (C3: hard and normal need tuning; GDD 07 says why): a round of questions before G F2 (the bot's squads), after (2). (4) The failing §7 targets, to be revised (C4-3): crossing, first extra creep, a wanderer alive, creep gap and population at the end, recovery, tick cost, battle frames. (5) [ADR-0009](../adr/0009-prediction-in-the-lab.md) (`Proposed`): prediction as a lab experiment option. (6) `gambits.meleeBerthSteps` 3 (provisional, lab F7). (7) Whenever the owner wants: PLAYTEST lab group 7 (the movement options). (8) A design round on battles without a human at ×N and the opening hold's purpose (GDD 06's open question) |
 | **Blockers** | None |
 
 ### Next steps
@@ -24,26 +24,11 @@
    31 minutes and needs tuning; regrouping after the leader dies and the silent 5-minute domination timeout are
    answered by G's spec; "Seguir…" disabled for a while, unexplained; the battle's size per team (GDD 01's proposal);
    no human has played the whole 2 hours.
-   **R's F2–F8** from the [approved plan](../specs/m2-rebalance/plan.md) ([tasks](../specs/m2-rebalance/tasks.md);
-   `implement-phase` skill), **F6 done** (the client), **F7 done** (soak, C3), **F4 done** (the 2-hour world at ×8 with the ×6 and ×12 candidates; C2 answered; the F4 record also holds the owner's quick playtest), **F5 done** (the pauses, network and server; the F5 record says what F6 needs to know about `battleHold`), **F3 done** (the strategist; F3 record in the tasks: with the defense only against
-   threats, C1-1, no team is wiped at normal or hard, hard beats easy on 10/10 runs, and D16's groups never form on
-   the 72-hour world, measured again at F4's C2, C1-2; the tick cost follows the population, 65–78 µs per tick with
-   both teams near the cap, accepted at C1-3), **F2 done** (the world vocabulary), from the [approved spec](../specs/m2-rebalance/spec.md)
-   (D1–D29). **Waves and models** in the tasks' "Running the phases": two tasks moved (the server's threat pass from F5
-   to F3, `geo net` on the new world from F5 to F7) so F5 depends on F2 alone and runs next to F3. **F1 is done:** the pace harness (`--mult`, real minutes, the §7 targets table, `--shock`) and the
-   baseline of the 72-hour world at ×6 (F1 record in the tasks): of the measured targets it misses the length (720
-   real minutes), the crossing (3.6 min), the opening (first extra creep at real minute 212), exploring (124), the first
-   wanderer (10), the population (7/20 seeds) and the recovery (0/20 seeds back within 15 minutes; 15 never). **G's design round** is done (2026-11-25): squads (built with Ctrl; a plain order to a
-   free creep is one-shot), dominating (Shift+N) picks the embodied creep (glow and name for all), C's panel, the
-   selection keys, the minimal squad orders and the battle's commands through Z, in [GDD 02](../gdd/02-creeps-and-domination.md),
-   [GDD 06](../gdd/06-battles.md) and [GDD 07](../gdd/07-autopilot.md); G's [spec](../specs/m2-groups/spec.md) is approved (2026-11-25, D1–D28) and its [plan](../specs/m2-groups/plan.md) (P1–P15, F0–F7) waits for the owner; F1 starts after R's F2 and F3 are in `main`, F3 after K's merge. The spec's starting point, from the round, in the GDD (01, 03, 05, 06, 07):
-   a 2-hour match through a shorter world at a moderate ×N with faster DNAs (sweeps with targets for 2 hours; at C2
-   the economy gave a first extra creep at ~3 world hours, the first wanderer came at world hour 1 and the map was
-   explored by hour 3); the wanderers early and regular; only the pace rescale against the snowball; the opening
-   countdown for humans (5 s, paused, an "Entrar" button); "follow"; helping an ally in battle as a preset rule; the
-   road builder as an autopilot preset with its plan on the map (replaces the 2026-11-20 bug); the strategist for
-   both P modes; the selected creep's destination on the map and the current action's estimated time in the panel.
-   **Scope warning:** the largest of the three.
+   **G's design round** is done (2026-11-25): squads (built with Ctrl; a plain order to a free creep is one-shot),
+   dominating (Shift+N) picks the embodied creep, C's panel, the selection keys, the minimal squad orders and the
+   battle's commands through Z, in [GDD 02](../gdd/02-creeps-and-domination.md), [GDD 06](../gdd/06-battles.md) and
+   [GDD 07](../gdd/07-autopilot.md); [spec](../specs/m2-groups/spec.md) D1–D28 approved,
+   [plan](../specs/m2-groups/plan.md) P1–P15, F0–F7.
 2. **E-min's F1–F5, done 2026-11-27 (C1 played),** from the [approved plan](../specs/m2-minimal-end/plan.md) ([tasks](../specs/m2-minimal-end/tasks.md);
    `implement-phase` skill; P1–P13 approved 2026-11-25): F1 the end in the world (`end.ts` as a stage of `step`,
    `concede`, the team out, the first blood, the counters and highlights in the state, `endSummary`), F2 the bot and
@@ -70,6 +55,9 @@
 
 ### What the next front needs to know about the code
 
+- **The border escape after R F8b** (`packages/battle`): `restartEscape` (`state.ts`) is called wherever a creep
+  moves, turns, acts, is hit, or drops or picks up; a new action has to call it. The AI's `drop` returns null on an
+  exit cell. The threat tests pin their own `RISK.strengthPermille`.
 - **R F8b's harness** (`apps/cli`): `geo sim` and `geo sweep` take `--battle-params <file>` (named in `run.json` and the reports), to compare the same bot worlds under other battle params.
 - **The attacking dodge after R F8a** (`packages/battle`): the `dodge` action's `toward` and `away` (a target; only
   with the dash ready; `toward` only from `kits.dodge.cells` + 2 cells away, so it never overshoots) and `moves` (an AI
@@ -104,7 +92,7 @@
   and in `WorldHost.tick`; the settings (posture, groups, `RISK`) live in `BALANCED`, not in the params.
   `apps/cli/src/choices.ts` reads the bots' choices from the log for report.md's "Estrategista" section.
 
-- **Packages** (versions in the code on 2026-12-02): `packages/battle` (pure combat, ADR-0008, `BATTLE_VERSION` 14;
+- **Packages** (versions in the code on 2026-12-02): `packages/battle` (pure combat, ADR-0008, `BATTLE_VERSION` 15;
   since 6 a participant's `control` changes only that participant, so several humans play one battle; the lab's page
   releases its previous one itself),
   `packages/sim` (the world; battle stubs, `Creep.battle`, the wanderers; `SIM_VERSION` 15), `packages/junction`

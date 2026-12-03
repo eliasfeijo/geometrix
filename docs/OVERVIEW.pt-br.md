@@ -118,7 +118,8 @@ continua pedra). Os creeps olham para uma de quatro direções: o quadrado e o t
 depois de um curto **preparo** que mostra onde o golpe vai cair, enquanto o círculo dispara projéteis que andam
 célula a célula e podem ser desviados. Há uma contagem curta no começo, e ninguém ganha pelo relógio: a luta acaba
 quando sobra um lado só, ou quando passam 15 segundos sem dano e todo mundo foge. Para escapar, você fica um instante
-na borda da arena sem levar dano, talvez depois de largar a bolsa para correr mais. Um humano na batalha pode
+na borda da arena: mover, agir ou levar dano recomeça a contagem, então a bolsa que for largada
+para correr mais é largada antes de chegar lá. Um humano na batalha pode
 **pausá-la** (P), depois de uma contagem de 3 segundos, e qualquer humano a retoma.
 
 ![Uma batalha no mundo, jogada ao vivo: um triângulo Azul controlado pelo jogador, dois círculos Azuis atirando em dois andarilhos, os participantes, o kit do triângulo e os eventos](img/overview/battle-live.png)
@@ -279,7 +280,7 @@ Cada marco é cortado em **fatias** (*slices*, pedaços de trabalho com uma letr
 | **E-min · O fim mínimo** | Eliminação, desistência, empate no relógio, a tela de fim, marcadores no replay | ✅ Feita |
 | **K · Os kits de DNA** | Um movimento por forma no Espaço, e a esquiva ([acima](#cada-forma-tem-seus-movimentos-os-kits)) | ✅ Feita |
 | **K+ · O duelista arcano** | O triângulo refeito como duelista corpo a corpo (preparo, aparar, riposta, passo sombrio), o golpe pelas costas para todos, a investida reta do quadrado | ✅ Feita |
-| **R · Rebalanceamento e ritmo** | Uma partida de duas horas, andarilhos mais cedo, bots mais espertos com três dificuldades, "seguir" um aliado, ajudar aliados numa briga, um sinal vermelho sobre um creep com intenção hostil, pausa na batalha; a esquiva de ataque da IA | 🟡 Pronta; falta o passe final de balanceamento |
+| **R · Rebalanceamento e ritmo** | Uma partida de duas horas, andarilhos mais cedo, bots mais espertos com três dificuldades, "seguir" um aliado, ajudar aliados numa briga, um sinal vermelho sobre um creep com intenção hostil, pausa na batalha; a esquiva de ataque da IA | ✅ Feita |
 | **G · Grupos e formações** | Esquadrões que seguem o creep que você joga, em formação (abaixo) | Desenhada, a seguir |
 | **P · O playtest com amigos** | Amigos entrando pela internet, vários humanos por time e por batalha | Depois de R e G |
 | **E · Cerco e reparo** | Atacar o Núcleo e as estradas; reparo pago; vitória destruindo o Núcleo | Depois de P |

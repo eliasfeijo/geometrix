@@ -113,8 +113,8 @@ A battle is a separate little game. The world cells around the encounter become 
 Creeps face one of four directions: the square and the triangle strike the cell in front of them, after a short
 **wind-up** that shows where the blow will land, while the circle fires projectiles that travel cell by cell and can be
 dodged. There is a short countdown at the start, and nobody wins by the clock: a fight ends when one side is left, or
-when 15 seconds pass with no damage and everyone flees. To escape, you stand on the arena's border for a moment
-without being hit, maybe after dropping your bag to run faster. A human in a battle can **pause** it (P), after a
+when 15 seconds pass with no damage and everyone flees. To escape, you stand still on the arena's border for a moment:
+moving, acting or being hit starts the count over, so a bag to be dropped is dropped before getting there. A human in a battle can **pause** it (P), after a
 3-second countdown, and any human resumes it.
 
 ![A battle in the world, played live: a Blue triangle controlled by the player, two Blue circles shooting at two wanderers, the participants, the triangle's kit and the events](img/overview/battle-live.png)
@@ -269,7 +269,7 @@ Each milestone is cut into **slices** (pieces of work with a letter). Inside M2:
 | **E-min · The minimal end** | Elimination, conceding, a draw at the clock, the end screen, markers in the replay | ✅ Done |
 | **K · The DNA kits** | A move per shape on Space, and the dodge ([above](#every-shape-has-its-own-moves-the-kits)) | ✅ Done |
 | **K+ · The arcane duelist** | The triangle redone as a melee duelist (wind-up, parry, riposte, shadow step), the backstab for everyone, the square's straight charge | ✅ Done |
-| **R · Rebalance and pace** | A two-hour match, wanderers early, smarter bots with three difficulties, "follow" an ally, help allies in a fight, a red sign over a creep with hostile intent, a pause in battle; the AI's attacking dodge | 🟡 Built; the final balance pass is left |
+| **R · Rebalance and pace** | A two-hour match, wanderers early, smarter bots with three difficulties, "follow" an ally, help allies in a fight, a red sign over a creep with hostile intent, a pause in battle; the AI's attacking dodge | ✅ Done |
 | **G · Groups and formations** | Squads that follow the creep you play, in formation (below) | Designed, next |
 | **P · The friends' playtest** | Friends joining over the internet, several humans per team and per battle | After R and G |
 | **E · Siege and repair** | Attacking the core and the roads; paid repair; victory by destroying the core | After P |
