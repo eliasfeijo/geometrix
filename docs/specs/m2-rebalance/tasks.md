@@ -886,3 +886,21 @@ against 16.6; 10–24 on 9 seeds against 15) and recovers no faster (32.5 min ag
 **Machine:** one `npm run check:fast` and one `npm run check` timed out on unrelated tests (5 s and 30 s limits)
 under load from outside the phase (another session's captures during the second); the files pass alone, and the full
 check passed afterwards (3,500 tests).
+
+### C4, the owner's answers so far (2026-12-03; the checkpoint is still open)
+
+- **C4-1, the wanderers:** the interval stays at 1,200 → 600 ("Ok").
+- **C4-2, the strength weights:** open. The owner asked what the bot tuning round is (none is scheduled: it is C3's
+  open "when and how the bots are tuned"), and does not take fewer flights or more deaths as a worse bot: against
+  humans, if nobody flees, some creep dies on one side. The record's "makes the hard bot worse at keeping creeps"
+  holds for that measure only: with today's matrix the hard bot also takes its opponent out more often (easy 17 of
+  40 against 8, normal 8 against 3), at 40/40 against easy and 29/40 against normal.
+- **A bug the owner wants fixed:** the border escape's count does not reset on a step along the exit ring
+  (`battle/src/exits.ts` counts any exit cell; only leaving it or a hit resets). The decision is in
+  [GDD 06](../../gdd/06-battles.md). The bots do not circle the ring, the owner says; humans can. Not implemented.
+- **C4-3, the failing targets:** not accepted as they are: they need to be revised. The owner is also thinking of a
+  different playtest with friends, on a "combat" mode ([GDD 06](../../gdd/06-battles.md), parked), after a design
+  round.
+- **C4-4:** the owner asked whether C4 was not still to be done. C4 is these questions (plan §13: "the targets with
+  the kits; R closes"; no play session was planned); it stays unticked until they are answered.
+
