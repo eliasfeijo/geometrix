@@ -6,14 +6,14 @@
 
 ## Now
 
-**Updated:** 2026-12-03 (V F4 merged: records and the session; F5 running; wave V orchestrated)
+**Updated:** 2026-12-03 (V F5 merged: the client; F6 next, then checkpoint V1; wave V orchestrated)
 
 | | |
 |---|---|
 | **Milestone** | **M2 — The ambush** ([ROADMAP](../ROADMAP.md)). M0, M1 and M1.5 ✅ |
 | **Slices** | A ✅ 2026-11-17 · B ✅ 2026-11-20 · D ✅ 2026-11-25 · E-min ✅ 2026-11-27 · K ✅ 2026-11-28 (K1, K2) · K+ ✅ 2026-12-01 (the arcane duelist; [spec](../specs/m2-arcane-duelist/spec.md), [tasks](../specs/m2-arcane-duelist/tasks.md); F1–F6, AD1–AD4) · **R ✅ 2026-12-03** (rebalance and pace; F1–F8b, C1–C4) |
-| **In progress** | **V — The combat mode**, as a wave of background lanes run by an orchestrator session (`run-wave` skill). **V F5 (the client) running.** **Last closed: V F4** ([record](../specs/m2-combat-mode/tasks.md)): room tables in SQLite, each scored battle written at its end and replaying to its hash, rooms reopening after a restart, the session's routes (`/battles`, `/battles/<n>`, `/session` for the admin, `/questions`, `/answers`), `geo battle verify --log` on a session file, and the owner's 6 s ping timeout (D36). Before it: F1 (params, closed arenas, sweep), F2 (the room in memory), F3 (network, `PROTOCOL_VERSION` 12) |
-| **Next front** | **V F5 — Client** (running), then F6 harness and `dev:combat` → **V1**, F7 → V2 ([plan](../specs/m2-combat-mode/plan.md) §12, [tasks](../specs/m2-combat-mode/tasks.md)). R closed 2026-12-03 (F1–F8b, C1–C4) |
+| **In progress** | **V — The combat mode**, as a wave of background lanes run by an orchestrator session (`run-wave` skill). **Last closed: V F5** ([record](../specs/m2-combat-mode/tasks.md)): the combat mode in the browser: the lobby's "Modo combate" box and `?room=<code>`, the room screen, the admin's form and rules panel (import and export), the room's battle and training screens, the questionnaire; `battle/use-battle-keys.ts` shared with the world's battle screen. Before it: F1 (params, closed arenas, sweep), F2 (the room in memory), F3 (network, `PROTOCOL_VERSION` 12), F4 (records, the session, the 6 s ping timeout) |
+| **Next front** | **V F6 — Harness and the owner's tools** (`soak:room`, `dev:combat`, capture scenes, PLAYTEST V1) → **checkpoint V1** (the owner's session), then F7 → V2 ([plan](../specs/m2-combat-mode/plan.md) §12, [tasks](../specs/m2-combat-mode/tasks.md)). R closed 2026-12-03 (F1–F8b, C1–C4) |
 | **Then** | **P — The friends' playtest**, only in the combat mode (owner, 2026-12-03). **G is paused**: whether the RTS world goes on (G, then E or T) is decided at P's checkpoint |
 | **Waiting on the owner** | (1) G's [plan](../specs/m2-groups/plan.md) and (2) the bot's behavior in the world (C3; GDD 07 says why): both paused with G until P's checkpoint. (3) The failing §7 targets, to be revised (C4-3): crossing, first extra creep, a wanderer alive, creep gap and population at the end, recovery, tick cost, battle frames. (4) [ADR-0009](../adr/0009-prediction-in-the-lab.md) (`Proposed`): prediction as a lab experiment option. (5) `gambits.meleeBerthSteps` 3 (provisional, lab F7). (6) Whenever the owner wants: PLAYTEST lab group 7 (the movement options). (7) A design round on battles without a human at ×N and the opening hold's purpose (GDD 06's open question) |
 | **Blockers** | None |
@@ -54,6 +54,8 @@
    01's proposal with the agent's analysis).
 
 ### What the next front needs to know about the code
+
+- **V F5** (`apps/client/src/room/`, `battle/use-battle-keys.ts`): a token per browser and slot, and a `#token=` in the URL adopted (for F6's `dev:combat`); the socket reconnects and answers each ping at once. Protocol additions (no new bump): `RoomHoldMessage.by`, the welcome's `pauseCountdownMs`, `RoomView.battles`. The world's battle screen shares the frames, `use-battle-keys` and `use-now`; `ArenaView` got two optional side texts, unset in the world and the lab. Verified by a Playwright smoke on a real server; no component rendering tests (pure logic only); **the world's battle screen keys by hand are left to V1**. The F5 record lists the interpretations (new places take ■▲● in turn, an unfit arena switches to the first fitting, the ▲ switches disabled without numbers, badges unranked and no session links until F7).
 
 - **V F4** (`apps/server/src/persistence.ts`, `room/records.ts`, `room/session.ts`, `room/http.ts`): four room tables (`CREATE TABLE IF NOT EXISTS`); a 5×5 with 10 humans takes ~75 KB of JSON / 124 KB of database per battle-minute; a battle's write at its end 6–10 ms; a 60-battle (20 MB) session download stalls the loop 233 ms. A closed room reads `roomClosed` (404 / 4404). `params/questions.txt` is a placeholder (`GEO_QUESTIONS`): **P has to write the questions**. `times.pingTimeoutMs` 6000 (owner, D36): any pong restarts it, inputs do not. **For F6:** the soak's clients must answer pings; server socket tests that advance the fake clock need a huge `pingTimeoutMs` (`patient()` in `room-ws.test.ts`). The F4 record has 7 interpretations for V1 (e.g. `/battles/<n>` refuses 409 only to a seated player who sends their token).
 
