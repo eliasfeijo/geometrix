@@ -1,0 +1,104 @@
+// The humans' pause of a room's battle (M2 combat mode spec B-6, D16; plan
+// section 4, P3): the world's holds.ts machine without the opening hold, for
+// one battle, with its countdown from the room's params:
+//
+//   running ──P──> pausing ──(countdownMs)──> paused
+//   paused ──P, or no seated human connected──> resuming ──(countdownMs)──> running
+//
+// The battle runs while pausing and stands still while paused or resuming:
+// `hold` stops and restarts its clock, so time held is not owed. Who may
+// press P is the battle's to check (battle.ts).
+
+import type { Timers } from "../loop.ts";
+
+export type PauseState = "pausing" | "paused" | "resuming";
+
+export type PauseHooks = {
+  /** The battle stops (true) or goes on (false). */
+  hold(held: boolean): void;
+  /** The state changed: tell the room (the hold message). */
+  changed(): void;
+};
+
+export class RoomPause {
+  private current: PauseState | null = null;
+  private timer: { handle: unknown; endsAt: number } | null = null;
+  private readonly timers: Timers;
+  private readonly countdownMs: number;
+  private readonly hooks: PauseHooks;
+
+  constructor(timers: Timers, countdownMs: number, hooks: PauseHooks) {
+    this.timers = timers;
+    this.countdownMs = countdownMs;
+    this.hooks = hooks;
+  }
+
+  /** Null while the battle runs freely. */
+  get state(): PauseState | null {
+    return this.current;
+  }
+
+  /** Whether the battle stands still: paused, or counting down to resume. */
+  get held(): boolean {
+    return this.current === "paused" || this.current === "resuming";
+  }
+
+  /** The countdown left now, or null while paused or running (as battleHold). */
+  get remainingMs(): number | null {
+    if (this.timer === null) return null;
+    return Math.max(0, Math.round(this.timer.endsAt - this.timers.now()));
+  }
+
+  /**
+   * P (B-6): pauses a running battle or resumes a paused one, after the
+   * countdown; refused while one counts down.
+   */
+  request(): "countingDown" | null {
+    if (this.current === null) {
+      this.countdown("pausing");
+    } else if (this.current === "paused") {
+      this.countdown("resuming");
+    } else {
+      return "countingDown";
+    }
+    return null;
+  }
+
+  /** No seated human is connected: a paused battle starts resuming. */
+  release(): void {
+    if (this.current === "paused") this.countdown("resuming");
+  }
+
+  /** Drops the countdown (the battle ended or was stopped). */
+  stop(): void {
+    this.clearTimer();
+    this.current = null;
+  }
+
+  private countdown(state: PauseState): void {
+    this.clearTimer();
+    this.current = state;
+    this.timer = {
+      handle: this.timers.setTimeout(() => this.elapsed(), this.countdownMs),
+      endsAt: this.timers.now() + this.countdownMs,
+    };
+    this.hooks.changed();
+  }
+
+  private elapsed(): void {
+    this.timer = null;
+    if (this.current === "pausing") {
+      this.current = "paused";
+      this.hooks.hold(true);
+    } else {
+      this.current = null;
+      this.hooks.hold(false);
+    }
+    this.hooks.changed();
+  }
+
+  private clearTimer(): void {
+    if (this.timer !== null) this.timers.clearTimeout(this.timer.handle);
+    this.timer = null;
+  }
+}
