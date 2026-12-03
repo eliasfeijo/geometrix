@@ -81,7 +81,7 @@ the same outcomes). A draw is a battle with no winner.
       (B-3, D22; P4); inputs only from the seat's player (B-2)
 - [x] `room/pause.ts`: pausing, paused, resuming; the clock stopped while held; refused to non-seated players and
       during a countdown (B-6; P3)
-- [ ] `room/summary.ts`: per-participant counters, kills by player, badges and moments, the cover tick, on hand-built
+- [x] `room/summary.ts`: per-participant counters, kills by player, badges and moments, the cover tick, on hand-built
       events (D19, D26, D32, D33; P12)
 - [ ] The end: the score updated, the result time, back to waiting; a stop counts nothing (B-4, B-5, D23)
 - [ ] Training: a private 1×1 against an easy bot, restart and leave, refused while seated in a running battle, ended
