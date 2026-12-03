@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseBattleParams, type BattleParams } from "@geometrix/battle";
 import { parseParams, type Params } from "@geometrix/sim";
 import { startApp } from "../src/app.ts";
+import { loadRoomParams } from "../src/room/params.ts";
 import { DEFAULT_CONFIG, type ServerConfig } from "../src/config.ts";
 import { Store } from "../src/persistence.ts";
 import { WorldHost } from "../src/world-host.ts";
@@ -28,6 +29,11 @@ export function testBattleParams(): BattleParams {
       ),
     ),
   );
+}
+
+/** The shipped room params: operating values, not balancing. */
+export function testRoomParams() {
+  return loadRoomParams(new URL("../../../params/room.json", import.meta.url));
 }
 
 /** The first battle between the two teams of the tests' bot world. */
@@ -155,6 +161,7 @@ export async function testApp(
     timers,
     params,
     battleParams: testBattleParams(),
+    roomParams: testRoomParams(),
     clock: () => "2026-11-14T00:00:00.000Z",
     log: (line) => logs.push(line),
   });

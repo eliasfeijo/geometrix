@@ -114,6 +114,7 @@ describe("counters (D26)", () => {
     const b = sq(2, 1, 11);
     const p = ref(a);
     const summary = summarize({
+      arena: "3x3",
       seats: seatsOf([a, b]),
       events: events([
         [5, { type: "dodge", participant: p, dir: "up" }],
@@ -220,6 +221,7 @@ describe("counters (D26)", () => {
     const b = sq(2, 1, 11);
     const samples = Array.from({ length: 20 }, (_, i) => 10 * (i + 1) + 0.4);
     const summary = summarize({
+      arena: "3x3",
       seats: seatsOf([a, b]),
       events: events([endedAt(1, [a, b], null, [])]),
       rtt: new Map([
@@ -243,6 +245,7 @@ describe("badges (D32) and moments (D33)", () => {
     const foes = [3, 4, 5, 6, 7, 8].map((id) => sq(id, 1));
     const all = [a, bot, ...foes];
     const summary = summarize({
+      arena: "3x3",
       seats: seatsOf(all),
       events: events([
         [10, died(foes[0]!, a)],
@@ -272,6 +275,7 @@ describe("badges (D32) and moments (D33)", () => {
     const c = sq(3, 1, 12);
     const run = (hp: number) =>
       summarize({
+        arena: "3x3",
         seats: seatsOf([a, b, c]),
         events: events([
           [5, died(b, c)],
@@ -288,6 +292,7 @@ describe("badges (D32) and moments (D33)", () => {
   test("flawless: at least two per side and nobody of the winning side died", () => {
     const team = [sq(1, 0), sq(2, 0), sq(3, 1), sq(4, 1)];
     const summary = summarize({
+      arena: "3x3",
       seats: seatsOf(team),
       events: events([
         [5, died(team[2]!, team[0]!)],
@@ -301,6 +306,7 @@ describe("badges (D32) and moments (D33)", () => {
     // A duel is too small for it.
     const duel = [sq(1, 0), sq(2, 1)];
     const one = summarize({
+      arena: "3x3",
       seats: seatsOf(duel),
       events: events([[5, died(duel[1]!, duel[0]!)], endedAt(5, duel, 0, [2])]),
       rtt: new Map(),
@@ -345,6 +351,7 @@ describe("badges (D32) and moments (D33)", () => {
     ];
     const run = (list: [number, BattleEventBody][]) =>
       summarize({
+        arena: "3x3",
         seats: seatsOf([t, s]),
         events: events(list),
         rtt: new Map(),
@@ -377,6 +384,7 @@ describe("badges (D32) and moments (D33)", () => {
     const foes = [sq(3, 1), sq(4, 1), sq(5, 1)];
     const all = [a, b, ...foes];
     const summary = summarize({
+      arena: "3x3",
       seats: seatsOf(all),
       events: events([
         // A kill before b dies is not alone.
@@ -399,6 +407,7 @@ describe("badges (D32) and moments (D33)", () => {
     const t = tri(1, 0);
     const s = sq(2, 1);
     const summary = summarize({
+      arena: "3x3",
       seats: seatsOf([t, s]),
       events: events([
         [4, { type: "guardBroken", participant: ref(t), by: ref(s) }],
@@ -428,7 +437,13 @@ describe("badges (D32) and moments (D33)", () => {
 
   test("a battle that has not ended has no summary", () => {
     expect(() =>
-      summarize({ seats: [], events: [], rtt: new Map(), badges: BADGES }),
+      summarize({
+        arena: "3x3",
+        seats: [],
+        events: [],
+        rtt: new Map(),
+        badges: BADGES,
+      }),
     ).toThrow(/not ended/);
   });
 });
@@ -444,6 +459,8 @@ test("a real battle's counters agree with the battle's own totals", () => {
     );
   const battle = new RoomBattle({
     id: 1,
+    arena: "3x3",
+    training: false,
     setup: {
       rule: "grid",
       arena: [...arena.rows],
@@ -466,6 +483,7 @@ test("a real battle's counters agree with the battle's own totals", () => {
   expect(ended?.type).toBe("ended");
   if (ended?.type !== "ended") return;
   const summary = summarize({
+    arena: "3x3",
     seats: battle.seats,
     events: battle.events,
     rtt: battle.rtt,

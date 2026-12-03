@@ -9,8 +9,8 @@
 // (battle.ts), so a player who switches to "watch" mid-battle frees the place
 // for the next one and still plays the creep they have (D21).
 //
-// These types are the server's until F3, which moves the ones a client sees
-// (the form, places, players, score, the refusals) into the protocol.
+// The types a client sees (the form, places, score, the refusals) are the
+// protocol's (room.ts there).
 
 import {
   DEFAULT_PRESETS,
@@ -24,14 +24,30 @@ import {
   type ParticipantSetup,
   type Reaction,
 } from "@geometrix/battle";
+import {
+  ROOM_PRESETS,
+  type HumanPlace,
+  type Place,
+  type RoomForm,
+  type RoomMode,
+  type RoomPreset,
+  type RoomRefusal,
+  type ScoreRow,
+} from "@geometrix/protocol";
 import type { Params } from "@geometrix/sim";
 import { arenaFits, type RoomArena } from "./arenas.ts";
 
-/** The presets a bot may have (P7): `carrier` only flees, and cannot here. */
-export const ROOM_PRESETS = ["frontline", "marksman", "skirmisher"] as const;
-export type RoomPreset = (typeof ROOM_PRESETS)[number];
-
-export type RoomMode = "play" | "watch";
+export { ROOM_PRESETS };
+export type {
+  BotPlace,
+  HumanPlace,
+  Place,
+  RoomForm,
+  RoomMode,
+  RoomPreset,
+  RoomRefusal,
+  ScoreRow,
+} from "@geometrix/protocol";
 
 export type RoomPlayer = {
   id: number;
@@ -47,36 +63,6 @@ export type RoomPlayer = {
   disconnectedAt: number | null;
 };
 
-export type HumanPlace = {
-  kind: "human";
-  player: number | null;
-  dna: Dna;
-  /** The admin's lock: the player cannot change the DNA (D3, D15). */
-  locked: boolean;
-};
-
-export type BotPlace = {
-  kind: "bot";
-  dna: Dna;
-  preset: RoomPreset;
-  /** The bot's difficulty (D7, P7). */
-  reaction: Reaction;
-};
-
-export type Place = HumanPlace | BotPlace;
-
-/** The next battle: its sides of places, in spawn order, and its arena. */
-export type RoomForm = { sides: Place[][]; arena: string };
-
-/** A player's score across the room's battles (D19). */
-export type ScoreRow = {
-  player: number;
-  battles: number;
-  wins: number;
-  kills: number;
-  deaths: number;
-};
-
 export type RoomModel = {
   code: string;
   admin: number;
@@ -90,33 +76,6 @@ export type RoomModel = {
   /** Scored battles so far: the next one is number `battles + 1`. */
   battles: number;
 };
-
-/**
- * Why the room refuses something (plan section 6). F3 adds them to the
- * protocol's RejectReason; `notSeated`, `unknownPlayer`, `noPlace`,
- * `invalidForm`, `invalidName` and `roomClosed` are this phase's additions
- * to the plan's list.
- */
-export type RoomRefusal =
-  | "notAdmin"
-  | "placeTaken"
-  | "noFreePlace"
-  | "dnaLocked"
-  | "humanPlaceEmpty"
-  | "battleRunning"
-  | "noBattle"
-  | "arenaDoesNotFit"
-  | "invalidParams"
-  | "inBattle"
-  | "notYourParticipant"
-  | "notControlling"
-  | "countingDown"
-  | "notSeated"
-  | "unknownPlayer"
-  | "noPlace"
-  | "invalidForm"
-  | "invalidName"
-  | "roomClosed";
 
 export type ModelResult = RoomModel | RoomRefusal;
 

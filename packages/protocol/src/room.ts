@@ -1,0 +1,424 @@
+// The combat mode's room as its screens see it (M2 combat mode plan sections
+// 4-6, P8, P9, P13): the room's state, form, places and score, a battle's
+// summary with its badges and moments, the server's messages on /ws/room, the
+// session's shapes (HTTP and the downloaded file) and the room's refusals.
+// Types and plain constants only: the client imports the constants from
+// "@geometrix/protocol/stream". The client's messages and the HTTP bodies,
+// checked with zod, are in room-messages.ts.
+
+import type {
+  Arena,
+  BattleLog,
+  BattleParams,
+  BattleView,
+  Dna,
+  Reaction,
+  Result,
+} from "@geometrix/battle";
+import type { BattleFrameMessage } from "./index.ts";
+
+// The room -------------------------------------------------------------------
+
+/** The presets a bot may have (P7): `carrier` only flees, and cannot here. */
+export const ROOM_PRESETS = ["frontline", "marksman", "skirmisher"] as const;
+export type RoomPreset = (typeof ROOM_PRESETS)[number];
+
+/** "play": seated or waiting for a place; "watch": a spectator (D14). */
+export type RoomMode = "play" | "watch";
+
+export type HumanPlace = {
+  kind: "human";
+  player: number | null;
+  dna: Dna;
+  /** The admin's lock: the player cannot change the DNA (D3, D15). */
+  locked: boolean;
+};
+
+export type BotPlace = {
+  kind: "bot";
+  dna: Dna;
+  preset: RoomPreset;
+  /** The bot's difficulty (D7, P7). */
+  reaction: Reaction;
+};
+
+export type Place = HumanPlace | BotPlace;
+
+/** The next battle: its sides of places, in spawn order, and its arena. */
+export type RoomForm = { sides: Place[][]; arena: string };
+
+/** A player's score across the room's battles (D19). */
+export type ScoreRow = {
+  player: number;
+  battles: number;
+  wins: number;
+  kills: number;
+  deaths: number;
+};
+
+/** An arena of the room's catalog (plan section 3), sent in the welcome. */
+export type RoomArena = {
+  name: string;
+  /** As the room's screens show it. */
+  label: string;
+  width: number;
+  height: number;
+  /** Spawn zones: the most sides it takes. */
+  zones: number;
+  /** Cells of its smallest zone: the most places a side may have. */
+  smallestZone: number;
+  rows: string[];
+};
+
+/** `result`: the ended battle's table, before everyone is back (D23). */
+export type RoomPhase = "waiting" | "running" | "result";
+
+export type RoomPlayerView = {
+  id: number;
+  name: string;
+  mode: RoomMode;
+  connected: boolean;
+  /** The last RTT measured, whole ms; null before the first. */
+  rttMs: number | null;
+};
+
+/** The room as everyone in it sees it (roomState), no tokens. */
+export type RoomView = {
+  code: string;
+  admin: number;
+  players: RoomPlayerView[];
+  form: RoomForm;
+  /** The battle params of the next battle (D20). */
+  params: BattleParams;
+  score: ScoreRow[];
+  phase: RoomPhase;
+  /** The running (or just ended) battle's number. */
+  battle: number | null;
+  /** The players training, in id order. */
+  training: number[];
+  /** Why the admin cannot start now (V-7), or null when a start passes. */
+  startIssue: RoomRefusal | null;
+};
+
+/**
+ * Why the room refuses something (plan section 6). `notSeated`,
+ * `unknownPlayer`, `noPlace`, `invalidForm`, `invalidName` and `roomClosed`
+ * are F2's additions to the plan's list.
+ */
+export type RoomRefusal =
+  | "notAdmin"
+  | "placeTaken"
+  | "noFreePlace"
+  | "dnaLocked"
+  | "humanPlaceEmpty"
+  | "battleRunning"
+  | "noBattle"
+  | "arenaDoesNotFit"
+  | "invalidParams"
+  | "inBattle"
+  | "notYourParticipant"
+  | "notControlling"
+  | "countingDown"
+  | "notSeated"
+  | "unknownPlayer"
+  | "noPlace"
+  | "invalidForm"
+  | "invalidName"
+  | "roomClosed";
+
+/**
+ * A player's command to the room (plan section 6's roomCommand). The server
+ * checks what is in `setForm` and `setParams` (`invalidForm`,
+ * `invalidParams`).
+ */
+export type RoomCommand =
+  | { type: "setMode"; mode: RoomMode }
+  | { type: "pickDna"; dna: Dna }
+  | { type: "train"; dna: Dna; botDna: Dna }
+  | { type: "stopTraining" }
+  | { type: "setForm"; form: RoomForm }
+  | { type: "seat"; player: number; side: number; place: number }
+  | { type: "free"; side: number; place: number }
+  /** Locks a human place's DNA to `dna`, or unlocks it (null). */
+  | { type: "lock"; side: number; place: number; dna: Dna | null }
+  /** A whole battle params file: the rules panel's or an imported one. */
+  | { type: "setParams"; params: Record<string, unknown> }
+  | { type: "start" }
+  | { type: "stop" }
+  | { type: "clearScore" }
+  | { type: "passAdmin"; to: number };
+
+// A battle's summary (D19, D26, D32, D33; plan section 5) ----------------------
+
+/** What a participant did in the battle (D26). */
+export type Counters = {
+  hits: number;
+  /** HP it took off others. */
+  dealt: number;
+  /** HP others took off it. */
+  taken: number;
+  kills: number;
+  deaths: number;
+  dodges: number;
+  strikes: number;
+  charges: number;
+  guards: number;
+  fans: number;
+  /** Parries, the Perfect ones included. */
+  parries: number;
+  perfectParries: number;
+  ripostes: number;
+  shadowSteps: number;
+  backstabs: number;
+};
+
+export type ParticipantSummary = Counters & {
+  participant: number;
+  side: number;
+  name: string;
+  dna: Dna;
+  /** Who played it; null for a bot. */
+  player: number | null;
+  outcome: Result["outcome"];
+  hp: number;
+  maxHp: number;
+};
+
+/** A player's RTT while the battle ran (D26, P10), whole ms. */
+export type RttSummary = {
+  player: number;
+  samples: number;
+  medianMs: number;
+  p95Ms: number;
+};
+
+/** A battle that stood out (D32); `tick` is when it was earned. */
+export type Badge =
+  | { kind: "multiKill"; participant: number; tick: number; count: number }
+  | { kind: "loneWinner"; participant: number; tick: number }
+  | { kind: "flawless"; side: number; tick: number }
+  | { kind: "duelistCombo"; participant: number; tick: number }
+  | {
+      kind: "oneAgainstMany";
+      participant: number;
+      tick: number;
+      count: number;
+    };
+
+export type MomentKind =
+  | "kill"
+  | "multiKill"
+  | "duelistCombo"
+  | "perfectParry"
+  | "guardBroken"
+  | "backstabKill";
+
+/**
+ * A moment of the replay's timeline (D33): `participant` did it (null: a
+ * death with no killer), to `target` when there is one.
+ */
+export type Moment = {
+  kind: MomentKind;
+  tick: number;
+  participant: number | null;
+  target?: number;
+};
+
+export type BattleSummary = {
+  /** The arena's name in the catalog. */
+  arena: string;
+  winnerSide: number | null;
+  /** Ticks stepped: the battle's length. */
+  ticks: number;
+  /** In the seats' order. */
+  participants: ParticipantSummary[];
+  /** In player order. */
+  rtt: RttSummary[];
+  badges: Badge[];
+  /** In tick order. */
+  moments: Moment[];
+  /** The cover's moment (D34): the last kill, or the last tick. */
+  coverTick: number;
+};
+
+// The socket's messages (P8, P10) ----------------------------------------------
+
+/** Close codes of /ws/room, in the private range, as the world's. */
+export const ROOM_CLOSE = { unauthorized: 4401, noRoom: 4404 } as const;
+
+/** Server -> client: the first message of a room socket. */
+export type RoomWelcomeMessage = {
+  type: "roomWelcome";
+  protocol: number;
+  /** The socket's player. */
+  playerId: number;
+  /** Every arena a room offers, the six presets first. */
+  arenas: RoomArena[];
+  presets: RoomPreset[];
+  /** The params a new room starts with: the rules panel marks what differs. */
+  defaultParams: BattleParams;
+  /** The result table's time before everyone is back (D23). */
+  resultMs: number;
+  room: RoomView;
+};
+
+/** Server -> client: the whole room, on any change. */
+export type RoomStateMessage = { type: "roomState"; room: RoomView };
+
+/** Who plays a participant of a room's battle. */
+export type RoomSeat = {
+  participant: number;
+  side: number;
+  place: number;
+  /** Null for a bot. */
+  player: number | null;
+  /** The player's name at the battle's start, or the bot's. */
+  name: string;
+  /** A bot's difficulty; null for a player's participant. */
+  reaction: Reaction | null;
+};
+
+/**
+ * Server -> client: a battle, or one's training, on screen: once per opening,
+ * what never changes in it and the view now, which the frames' deltas build
+ * on. The frames are the world's battleFrame, with `battleId` the battle's
+ * number and no roster.
+ */
+export type RoomBattleOpenMessage = {
+  type: "roomBattleOpen";
+  battle: number;
+  /** One's own training: numbered apart from the room's battles. */
+  training: boolean;
+  arenaName: string;
+  arena: Arena;
+  params: BattleParams;
+  seats: RoomSeat[];
+  view: BattleView;
+};
+
+export type RoomPauseState = "pausing" | "paused" | "resuming";
+
+/**
+ * Server -> client: the pause of the battle on screen, as the world's
+ * battleHold with no opening. State null: nothing holds it. `remainingMs` is
+ * the countdown left when sent (null while paused, and with state null).
+ */
+export type RoomHoldMessage = {
+  type: "roomHold";
+  battle: number;
+  state: RoomPauseState | null;
+  remainingMs: number | null;
+};
+
+/**
+ * Server -> client: a battle ended with this summary. The room's goes to
+ * every socket, at the end and after the welcome of a socket that connects
+ * later (the last scored battle); a training's only to its player.
+ */
+export type RoomResultMessage = {
+  type: "roomResult";
+  battle: number;
+  training: boolean;
+  summary: BattleSummary;
+};
+
+/** Server -> client, every `pingMs`: answer with a pong of the same `n`. */
+export type RoomPingMessage = { type: "ping"; n: number };
+
+/** `tick` is the battle's for a battle input or a pause, else 0. */
+export type RoomAckMessage = { type: "ack"; ref: number; tick: number };
+
+export type RoomRejectReason = RoomRefusal | "invalidMessage";
+
+export type RoomRejectMessage = {
+  type: "reject";
+  ref: number;
+  reason: RoomRejectReason;
+};
+
+export type RoomServerMessage =
+  | RoomWelcomeMessage
+  | RoomStateMessage
+  | RoomBattleOpenMessage
+  | BattleFrameMessage
+  | RoomHoldMessage
+  | RoomResultMessage
+  | RoomPingMessage
+  | RoomAckMessage
+  | RoomRejectMessage;
+
+// HTTP and the session (P9, P13) -----------------------------------------------
+
+/** POST /api/rooms. */
+export type CreateRoomResponse = { code: string; token: string };
+
+/** POST /api/rooms/<code>/players. */
+export type JoinRoomResponse = { token: string };
+
+/** The `error` of a refused /api/rooms… request. */
+export type RoomHttpError =
+  | "invalidRequest"
+  | "unauthorized"
+  | "unknownRoom"
+  | "roomClosed"
+  | "unknownBattle"
+  /** The asker is seated in the running battle (D34). */
+  | "inBattle"
+  | "notAdmin";
+
+/** A room as its session names it. */
+export type RoomSessionRoom = {
+  code: string;
+  /** ISO times; `closedAt` null while the room is open. */
+  createdAt: string;
+  closedAt: string | null;
+  players: { id: number; name: string }[];
+  score: ScoreRow[];
+};
+
+/** A stored battle without its commands: a card of the session screen. */
+export type RoomBattleListing = {
+  n: number;
+  /** ISO time of the start. */
+  startedAt: string;
+  summary: BattleSummary;
+};
+
+/** GET /api/rooms/<code>/battles/<n>: one battle, replayable. */
+export type RoomBattleRecord = RoomBattleListing & {
+  /** With its final hash. */
+  log: BattleLog;
+};
+
+/** GET /api/rooms/<code>/battles: the session screen. */
+export type RoomBattlesResponse = {
+  room: RoomSessionRoom;
+  /** The room params the session screens use (spec section 6). */
+  session: { momentLeadInMs: number; previewSpeed: number };
+  /** In battle order. */
+  battles: RoomBattleListing[];
+};
+
+/** GET /api/rooms/<code>/questions. */
+export type RoomQuestionsResponse = { questions: string[] };
+
+/** One player's answers to the questionnaire (D28), one per question. */
+export type RoomAnswers = {
+  player: number;
+  name: string;
+  /** ISO time they were sent. */
+  at: string;
+  answers: string[];
+};
+
+export const SESSION_FORMAT = "geometrix-room-session";
+
+/** The downloaded session (K-3, P13), which `geo battle verify --log` takes. */
+export type RoomSessionFile = {
+  format: typeof SESSION_FORMAT;
+  protocol: number;
+  room: RoomSessionRoom;
+  /** In battle order. */
+  battles: RoomBattleRecord[];
+  answers: RoomAnswers[];
+};

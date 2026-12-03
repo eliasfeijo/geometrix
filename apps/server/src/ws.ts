@@ -9,7 +9,8 @@
 // battle's holds (R plan section 6) go to every socket of a team in it, also
 // to one that connects while they last, and P (battlePause) asks for one.
 
-import type { Server } from "node:http";
+import type { IncomingMessage } from "node:http";
+import type { Duplex } from "node:stream";
 import {
   parseClientMessage,
   PROTOCOL_VERSION,
@@ -19,7 +20,7 @@ import {
 } from "@geometrix/protocol";
 import { WebSocket, WebSocketServer } from "ws";
 import type { Holds } from "./holds.ts";
-import { hashToken } from "./http.ts";
+import { hashToken } from "./hash.ts";
 import type { Timers } from "./loop.ts";
 import type { PlayerRow, Store } from "./persistence.ts";
 import { TeamStream } from "./stream.ts";
@@ -50,8 +51,8 @@ export type WsContext = {
   log?: (line: string) => void;
 };
 
-export function attachWebSocket(server: Server, context: WsContext) {
-  const wss = new WebSocketServer({ server, path: "/ws" });
+export function attachWebSocket(context: WsContext) {
+  const wss = new WebSocketServer({ noServer: true });
   const broadcasters = new Map<number, Broadcaster>();
 
   const broadcasterOf = (host: WorldHost) => {
@@ -64,6 +65,9 @@ export function attachWebSocket(server: Server, context: WsContext) {
   };
 
   wss.on("connection", (socket, req) => {
+    // A broken frame closes the socket; without a listener the error would
+    // take the server down, with its worlds and rooms.
+    socket.on("error", () => {});
     const token = new URL(req.url ?? "", "http://localhost").searchParams.get(
       "token",
     );
@@ -158,6 +162,11 @@ export function attachWebSocket(server: Server, context: WsContext) {
   });
 
   return {
+    upgrade: (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+      wss.handleUpgrade(req, socket, head, (ws) =>
+        wss.emit("connection", ws, req),
+      );
+    },
     close: () => {
       for (const b of broadcasters.values()) b.stop();
       for (const client of wss.clients) client.terminate();

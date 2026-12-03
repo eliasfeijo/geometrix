@@ -1,5 +1,7 @@
-// Wires the server together: the hosted worlds, HTTP and WebSocket.
+// Wires the server together: the hosted worlds, the combat mode's rooms,
+// HTTP and WebSocket.
 
+import { randomBytes, randomInt } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { BattleParams } from "@geometrix/battle";
@@ -9,6 +11,11 @@ import { createHttpHandler } from "./http.ts";
 import type { Timers } from "./loop.ts";
 import type { Store } from "./persistence.ts";
 import { PresenceTracker } from "./presence.ts";
+import { arenaCatalog } from "./room/arenas.ts";
+import { roomKits } from "./room/model.ts";
+import { roomBattleParams, type RoomParams } from "./room/params.ts";
+import { Rooms } from "./room/rooms.ts";
+import { attachRoomSockets } from "./room/ws.ts";
 import { Worlds } from "./worlds.ts";
 import { attachWebSocket } from "./ws.ts";
 
@@ -20,7 +27,9 @@ export type AppOptions = {
   params: Params;
   /** Battle params for new worlds (and for those stored without them). */
   battleParams: BattleParams;
-  /** ISO timestamp, for new worlds. */
+  /** The rooms' params; their battle params go over `battleParams` (P6). */
+  roomParams: RoomParams;
+  /** ISO timestamp, for new worlds and the rooms' records. */
   clock: () => string;
   /** Server log for incidents (default console.log). */
   log?: (line: string) => void;
@@ -28,6 +37,7 @@ export type AppOptions = {
 
 export type App = {
   worlds: Worlds;
+  rooms: Rooms;
   /** Stored worlds that could not be hosted again, and why. */
   recoveryFailures: { worldId: number; error: string }[];
   server: Server;
@@ -49,10 +59,30 @@ export async function startApp(options: AppOptions): Promise<App> {
     presence,
   );
   const recoveryFailures = worlds.recoverAll();
+  const { roomParams } = options;
+  const catalog = arenaCatalog();
+  const roomDefaults = roomBattleParams(battleParams, roomParams);
+  const rooms = new Rooms({
+    roomParams,
+    catalog,
+    kits: roomKits(params),
+    timers,
+    maxCatchUp: config.maxCatchUpBattleTicks,
+    seed: () => randomInt(2 ** 32),
+    isoNow: clock,
+    battleParams: roomDefaults,
+    randomBytes,
+  });
   const server = createServer(
-    createHttpHandler({ store, worlds, staticDir: config.staticDir, clock }),
+    createHttpHandler({
+      store,
+      worlds,
+      rooms,
+      staticDir: config.staticDir,
+      clock,
+    }),
   );
-  const ws = attachWebSocket(server, {
+  const ws = attachWebSocket({
     store,
     worlds,
     timers,
@@ -63,15 +93,33 @@ export async function startApp(options: AppOptions): Promise<App> {
     presence,
     log,
   });
+  const roomSockets = attachRoomSockets({
+    rooms,
+    arenas: catalog,
+    defaultParams: roomDefaults,
+    resultMs: roomParams.times.resultMs,
+    timers,
+    pingMs: roomParams.times.pingMs,
+  });
+  // One upgrade handler for both sockets, routed by path (P8).
+  server.on("upgrade", (req, socket, head) => {
+    const path = (req.url ?? "").split("?")[0];
+    if (path === "/ws") ws.upgrade(req, socket, head);
+    else if (path === "/ws/room") roomSockets.upgrade(req, socket, head);
+    else socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
+  });
   await new Promise<void>((done) => server.listen(config.port, done));
   return {
     worlds,
+    rooms,
     recoveryFailures,
     server,
     port: (server.address() as AddressInfo).port,
     close: async () => {
       worlds.stopAll();
       ws.close();
+      roomSockets.close();
+      rooms.closeAll();
       server.closeAllConnections();
       await new Promise<void>((done) => server.close(() => done()));
     },

@@ -5,6 +5,7 @@
 
 export * from "./battle-delta.ts";
 export * from "./delta.ts";
+export * from "./room.ts";
 
 /**
  * Version of the messages in index.ts. A client of another version reloads
@@ -24,6 +25,8 @@ export * from "./delta.ts";
  * and its frames (M2 kits). 11: the arcane duelist's view fields, which the
  * frames carry by value: the wind-up, the Parry attempts and the Riposte
  * window, the Shadow Step's landing and the straight charge's direction, and
- * a shot's own speed, entry and fan (M2 K+).
+ * a shot's own speed, entry and fan (M2 K+). 12: the combat mode's room, its
+ * socket /ws/room and messages, its HTTP routes and the room's refusals (M2
+ * V).
  */
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;

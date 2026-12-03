@@ -31,11 +31,13 @@ import {
   type BattleInputCommand,
   type BattleSent,
   type BattleViewDelta,
+  type RoomBattleOpenMessage,
+  type RoomHoldMessage,
 } from "@geometrix/protocol";
 import { BattleClock, type RealtimeTicking } from "../battle-clock.ts";
 import type { Timers } from "../loop.ts";
 import type { RoomRefusal, Seat } from "./model.ts";
-import { RoomPause, type PauseState } from "./pause.ts";
+import { RoomPause } from "./pause.ts";
 
 /**
  * A tick of the battle as its screens get it: the battleFrame message's body
@@ -47,16 +49,15 @@ export type RoomFrame = {
   events: BattleEvent[];
 };
 
-/** The pause's state for the screens: the battleHold message's body. */
-export type RoomHold = {
-  battle: number;
-  state: PauseState | null;
-  remainingMs: number | null;
-};
+/** The pause's state for the screens: the roomHold message's body. */
+export type RoomHold = Omit<RoomHoldMessage, "type">;
 
 export type RoomBattleOptions = {
   /** The room's battle number, or a training's. */
   id: number;
+  /** The arena's name in the catalog. */
+  arena: string;
+  training: boolean;
   setup: BattleSetup;
   params: BattleParams;
   /** Who plays each participant, in the setup's order (model.setupOf). */
@@ -75,6 +76,8 @@ export type BattleSeat = Seat & { participant: number };
 
 export class RoomBattle implements RealtimeTicking {
   readonly id: number;
+  readonly arena: string;
+  readonly training: boolean;
   readonly state: BattleState;
   readonly log: BattleLog;
   readonly seats: readonly BattleSeat[];
@@ -100,6 +103,8 @@ export class RoomBattle implements RealtimeTicking {
   /** Creates the battle (throws BattleSetupError on an invalid setup). */
   constructor(options: RoomBattleOptions) {
     this.id = options.id;
+    this.arena = options.arena;
+    this.training = options.training;
     this.state = createBattle(options.setup, options.params);
     this.log = createLog(options.setup, options.params);
     if (this.state.participants.length !== options.seats.length) {
@@ -240,6 +245,29 @@ export class RoomBattle implements RealtimeTicking {
     const view = battleView(this.state);
     diffBattleView(this.sent, view);
     return view;
+  }
+
+  /** What a screen opening the battle gets (P8). */
+  screen(): RoomBattleOpenMessage {
+    const view = this.opening();
+    const fighters = this.log.setup.sides.flat();
+    return {
+      type: "roomBattleOpen",
+      battle: this.id,
+      training: this.training,
+      arenaName: this.arena,
+      arena: this.state.arena,
+      params: this.log.params,
+      seats: this.seats.map((seat, i) => ({
+        participant: seat.participant,
+        side: seat.side,
+        place: seat.place,
+        player: seat.player,
+        name: fighters[i]!.name,
+        reaction: seat.player === null ? fighters[i]!.reaction : null,
+      })),
+      view,
+    };
   }
 
   /** The pause as the screens show it now. */

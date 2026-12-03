@@ -49,7 +49,7 @@ Node 26 (`.nvmrc`). Node runs `.ts` directly; only the client has a build (Vite)
 | `npm run geo -- junction matrix` | The junction's battles without the bots (seeds 1–100, ~10 s): on each seed's world, every aggressor DNA × victim DNA, empty or full, fighting or fleeing, built by `battleSetup`; `--set path=v1,v2` compares a param's values. Report in `runs/<id>/junction.md` |
 | `npm run geo -- battle verify` | Battle determinism (seeds 1, 42, 649); `--log <file>` replays a log exported by the lab and checks the hash |
 | `npm run lab` | The battle lab (`lab.html`, Vite): the battle in a worker, simulated network, blind sessions |
-| `npm run server` | Server at `http://localhost:8080` (`GEO_PORT`, `GEO_DB`, `GEO_PARAMS`, `GEO_BATTLE_PARAMS`); serves the client build |
+| `npm run server` | Server at `http://localhost:8080` (`GEO_PORT`, `GEO_DB`, `GEO_PARAMS`, `GEO_BATTLE_PARAMS`, `GEO_ROOM_PARAMS`); worlds on `/ws`, the combat mode's rooms on `/ws/room`; serves the client build |
 | `npm run build` | Client build (Vite) into `apps/client/dist`, which the server serves |
 | `npm run capture` | Screenshots of the real game and lab for the docs (Playwright, headless): builds, starts a private server on `--port` (8097), drives two bot worlds; `--only <scenes>`. Output in `runs/capture-<id>/`; copy the keepers to `docs/img/` |
 | `npm run capture:kits` | One GIF per kit move for the docs, from AI-only lab battles (Playwright and ffmpeg): finds a seed where the move happens at the lab's instant speed, records it at ×1 and crops around the fighters; `--only <clips>`, `--port` (8096). Output in `runs/capture-kits-<id>/` (with each clip's events in `<clip>.txt`); copy the keepers to `docs/img/overview/kit-<clip>.gif` |

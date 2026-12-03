@@ -1,6 +1,6 @@
 # M2 tasks — The combat mode
 
-**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1 ✅ (2026-12-03); F2 ✅ (2026-12-03); F3 next. Branches `m2/combat-f<n>-<slug>` (skill `commit`).
+**Status:** F0 ✅ (spec and plan approved 2026-12-03); F1 ✅ (2026-12-03); F2 ✅ (2026-12-03); F3 ✅ (2026-12-03); F4 and F5 next. Branches `m2/combat-f<n>-<slug>` (skill `commit`).
 **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md)
 
 ## F0 — Spec and plan
@@ -165,15 +165,78 @@ one; F6's soak measures it for real (plan §10's fallback: half rate for spectat
 
 ## F3 — Network
 
-- [ ] `packages/protocol/src/room.ts`: the room's state, form, places, score, summary, badge and moment types; the
+- [x] `packages/protocol/src/room.ts`: the room's state, form, places, score, summary, badge and moment types; the
       client messages in zod, the server messages; the room's refusals in `RejectReason`; `PROTOCOL_VERSION` (P8, P19)
-- [ ] HTTP: `POST /api/rooms`, `POST /api/rooms/<code>/players`; tokens hashed (P9)
-- [ ] `/ws/room`: the upgrade routed by path; welcome, `roomState` on every change, `roomBattleOpen` and the frames
+- [x] HTTP: `POST /api/rooms`, `POST /api/rooms/<code>/players`; tokens hashed (P9)
+- [x] `/ws/room`: the upgrade routed by path; welcome, `roomState` on every change, `roomBattleOpen` and the frames
       through `diffBattleView`, `roomBattleInput`, `roomBattlePause`, `roomHold`, acks and refusals (P8)
-- [ ] A socket joining mid-battle watches from the view now (D21); a player in training gets only the training's frames
-- [ ] The ping and pong, each player's last RTT in `roomState`, samples kept per player during a battle (K-2, D27; P10)
-- [ ] A headless room test over real sockets: create, join three, play a battle with a disconnect and a reconnect, a
+- [x] A socket joining mid-battle watches from the view now (D21); a player in training gets only the training's frames
+- [x] The ping and pong, each player's last RTT in `roomState`, samples kept per player during a battle (K-2, D27; P10)
+- [x] A headless room test over real sockets: create, join three, play a battle with a disconnect and a reconnect, a
       pause, a stop, a training; the world's tests unchanged
+
+### F3 record (2026-12-03)
+
+**Delivered:** `packages/protocol/src/room.ts` (types and plain constants, also exported by
+`@geometrix/protocol/stream`), `room-messages.ts` (the client's messages and the HTTP bodies, in zod) and
+`battle-input.ts` (the battle input schema, moved out of `index.ts` so both can use it); `PROTOCOL_VERSION` **12**; the
+room's refusals in `RejectReason`, with their Portuguese texts in the client's `REJECT_TEXTS`. On the server:
+`room/http.ts` (`POST /api/rooms`, `POST /api/rooms/<code>/players`), `room/ws.ts` (`/ws/room`), one upgrade handler
+routed by path (`ws.ts` is `noServer`), `GEO_ROOM_PARAMS` loaded by `main.ts`, `App.rooms`, and the HTTP helpers in
+`http-util.ts`. Tests: `protocol/test/room.test.ts`, `room-http.test.ts`, `room-ws.test.ts` (over real sockets on a
+fake clock: create, join three, a battle with an input, a second tab, a disconnect, a reconnect and a pause to its
+end and result, with the stored log replaying to its hash; a stop; a training; the RTT into the summary; bad token,
+unknown code, the empty-room close). `npm run check` green (3,623 tests, 127 s); `geo verify --seed 42`, `geo battle
+verify` and `npm run soak` green; the world's tests unchanged; `battle`, `sim` and `junction` untouched. A smoke run
+against a real `npm run server` process: a room created, a training of 99 frames in 5 s, RTT 1 ms on localhost, an
+unknown upgrade path refused (400), a 70 KB message closing its socket (1009) with the server up.
+
+**Reading** (a scratch headless run: 12 sockets, five all-bot 5 × 5 battles of hard `frontline` bots in `5x5` with the
+shipped params, bytes of JSON per socket over the battle's 20–28 s): frames **21.8–26.0 KB/s**, plus **2.1–2.5 KB/s**
+of `roomState` (3.4 KB each, once per ping round while RTTs move), above the 16 KB/s budget, as F2 measured. Not
+optimized (F6's soak measures it; plan §10's fallback is a V1 proposal). One-off messages: welcome 18 KB (the nine
+arenas' rows and two params), `roomBattleOpen` 9.6 KB, `roomResult` 4.1–4.4 KB. Server and the 12 in-process clients
+together took under 1 ms of wall time per tick.
+
+**Interpretations (to validate at V1):**
+
+1. Messages beyond the plan's table: `roomResult` (a battle's summary to everyone at its end, again after the welcome
+   to a socket that connects later; a training's to its player only), so the result table and "Última batalha" need no
+   replay and `roomState` stays small. The welcome also has the params a new room starts with and `resultMs`; the room
+   state has `startIssue` (why a start would be refused).
+2. A summary names its arena (`BattleSummary.arena`), for the cards and "Última batalha".
+3. A socket's screen is its player's training, else the room's battle while it runs or shows its result. It gets
+   `roomBattleOpen` whenever that changes (`roomBattleOpen` may arrive before the `roomState` of the same change).
+4. A player is connected while any of their sockets is open; inputs from any of them count.
+5. RTT: a ping on connecting and then one per room every `pingMs`; the state goes out again at most once per round
+   when an RTT moved (and on any other change). A socket keeps 30 unanswered pings; an older pong is ignored.
+6. An ack's `tick` is the battle's for an input or P, else 0. A client message over 64 KB closes the socket.
+7. A closed room is `unknownRoom` over HTTP and close code 4404 (reason `unknownRoom`) on the socket: telling a closed
+   room apart ("Esta sala fechou.") needs F4's store.
+
+**For F4 and F5** (neither should need to edit `protocol/room.ts`):
+
+- Everything both read is there: `RoomView` and the messages (`RoomServerMessage`), `BattleSummary` and its parts,
+  `RoomArena`, `ROOM_PRESETS`, `ROOM_CLOSE`, and F4's HTTP and file shapes (`CreateRoomResponse`, `JoinRoomResponse`,
+  `RoomHttpError`, `RoomBattlesResponse`, `RoomBattleListing`, `RoomBattleRecord`, `RoomQuestionsResponse`,
+  `RoomAnswers`, `RoomSessionFile`, `SESSION_FORMAT`); `roomAnswersRequest` in `room-messages.ts`.
+- **F4:** `RoomHost.onChange` (write the model; RTTs do not fire it, but a training's start and stop do), `onFinished`,
+  `onClose(reason)`: only `"empty"` closes a room for good, `"shutdown"` must leave it open to reopen (K-5).
+  `new RoomHost({ ...options, model })` then `Rooms.add` reopens one; `Rooms` has no `onAdd`, and the socket channel
+  attaches on a room's first connection. A reopened room has no `lastResult`: if "Última batalha" should survive a
+  restart, F4 gives the host the stored one. New routes go in `room/http.ts`.
+- **F5:** import values from `@geometrix/protocol/stream` and types from `@geometrix/protocol`. Answer each `ping` with
+  `pong` at once. The frames are `battleFrame` with `battleId` the battle on screen; tell a training apart by the last
+  `roomBattleOpen.training` (trainings are numbered apart, from 1). Drop the battle screen when `roomState` has
+  neither one's training nor a battle. `REJECT_TEXTS` is keyed by reason, so `inBattle` and `unknownPlayer` read as
+  the world's: the room's screens need their own texts for those two.
+
+**Points of attention** (not changed here):
+
+- A socket that dies with no close (a dropped tunnel) stays "connected" until TCP gives up: unanswered pings do not
+  disconnect anyone. A timeout would be a new param; worth deciding before P.
+- The world's `/ws` sockets have no `error` listener, so a broken frame from a client may take the server, and the
+  rooms with it, down. The room's sockets have one.
 
 ## F4 — Records and the session
 
