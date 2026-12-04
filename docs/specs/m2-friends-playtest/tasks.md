@@ -312,7 +312,7 @@ the start timer), `auto.ts` (`autoForm`, `openFormats`), `model.ts` `openAfter`;
 - [x] Tests (room, auto, ws, client), `npm run smoke:open` updated (a bots' battle starts with only a spectator; the
       banner; the countdown restarts on "Jogar"), and PLAYTEST group O-0 rewritten for the checkpoint's second round
       (a bots' battle on a big arena on the phone, the long press, the banner, the restart on "Jogar")
-- [ ] **Checkpoint (owner):** the second round of group O-0; then the open day
+- [x] **Checkpoint (owner):** the second round of group O-0 (2026-12-04, all passed); the open day is O4's checkpoint (group O-1)
 
 **O5 record (2026-12-04).** Branch `m2/playtest-o5-bot-battles`. `RoomHost.openUpkeep` now draws, with someone
 connected (any non-removed player, the admin included) and nobody in "Jogar", a bots' form (`auto.ts` `botsForm`: one
@@ -352,6 +352,18 @@ may hold hundreds of cards, and **every card fetched and replayed its battle on 
 (`feed.ts` `useNear`): a cover loads once its card comes within a screen of the visible part, and the smoke checks a
 cover draws. Bots' logs hold no commands (small); a session of hundreds of cards was still not measured, on the phone
 least of all.
+
+**Checkpoint, second round** (2026-12-04, PLAYTEST group O-0 on `GEO_DB=~/geo-open/check.db`, the owner on the PC
+with the admin tab and a private window, and a phone on mobile data): everything passed.
+
+- **Q1:** bots' battles started by themselves, one after another, with only the admin tab and a spectator; the 15 s
+  between them is fine (interpretation 1 seen).
+- **Q2:** the banner, in the room and in the result with "(placar X s + preparo 15 s)", is visible enough on the PC
+  and the phone (4 and 5 seen).
+- **Q3:** "Jogar" and "Assistir" restarted the countdown on every page: PC, phone and admin tab (3 seen).
+- **Q4:** a big arena on the phone, upright and sideways, and the long press: nothing odd (O4's first round, Q2,
+  closed).
+- **Q5:** nothing to change: the link can be posted. Next: the open day (group O-1).
 
 ## F3 — The session (checkpoint P)
 
