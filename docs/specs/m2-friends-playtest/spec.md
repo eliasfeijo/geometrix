@@ -1,6 +1,6 @@
 # M2 spec — The friends' playtest
 
-**Status:** Approved (2026-12-04) · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice P
+**Status:** Approved (2026-12-04); §11 (the open playtest) Draft · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice P
 **Related GDD:** [06](../../gdd/06-battles.md) (the combat mode, the kits, the arcane duelist),
 [08](../../gdd/08-chronicle-chat-and-console.md) (talking on Discord) · **ADR:**
 [0005](../../adr/0005-mvp-deploy-vps-websocket.md) (local playtests through a tunnel),
@@ -233,6 +233,68 @@ the checkpoint's questions in the ROADMAP (and ADR-0009 and the GDD where they a
 Still open at the approval; answered when the session is booked (they shape P-0's message and the formats, not the
 code):
 
-1. **How many friends, and when?** The formats and the session's length assume 3–7 on one evening.
-2. **Where are they?** All in Brazil is assumed (Cloudflare edges near them); a friend abroad changes D12's reading.
+1. **How many friends, and when?** The formats and the session's length assume 3–7 on one evening. *Partly answered (2026-12-04): the owner and 3 friends in Brazil; the date is hard to book (hence §11).*
+2. **Where are they?** All in Brazil is assumed (Cloudflare edges near them); a friend abroad changes D12's reading. *Answered (2026-12-04): the 3 in Brazil; a friend in the US plays an individual session, read apart (D25).*
 3. **Do the friends play on Windows with Chrome or Firefox?** The game was played only on the owner's browsers.
+
+## 11. The open playtest (amendment, 2026-12-04)
+
+**Why.** Booking one evening with every friend is hard (F2's record). The owner asked for a second way to run P:
+an **open room** that runs by itself all day through the tunnel, its link posted in an IT networking group of
+people the owner does not know, so whoever comes plays. It needs a room with **no human running it** and the
+**minimum protection against abuse** a public link asks for. The friends' session (§5.2) still happens when it can
+be booked; the US friend's session runs apart (D25). The owner decided D14–D25 in a design round on 2026-12-04 (each
+the agent's recommendation); the details marked *proposal* are the agent's, approved with this amendment.
+
+**Scope warning:** this grows P from two small tools to a server mode, an automatic room and client changes (the
+CLAUDE.md scope guard): the owner chose it knowingly, to unblock the playtest.
+
+### 11.1 Decisions
+
+| # | Decision | Detail |
+|---|---|---|
+| D14 | **The server creates the open room** | An option at the server's start (`GEO_OPEN_ROOM="<name>"`) creates the room (or reopens it after a restart, by its address) and prints an **admin link** for the owner. The room runs with no human admin: the admin role never passes to anyone else, and the room never closes for being empty while the server runs. The owner's link can do everything an admin does today, plus D22 |
+| D15 | **The room starts battles by itself** | While nothing runs and at least one connected player is in "Jogar", the next battle starts `open.startDelayMs` after the room is back from the result (**15 s**, provisional: about 1 min from one battle's end to the next, with the 45 s result). Everyone sees the countdown. A battle the admin starts by hand also counts |
+| D16 | **Together, then against** | The room alternates: one battle with **every human on one side** against bots, the next with the **humans spread over the sides** (each side's first places before any side's next, as the soak does), bots filling the rest. One human always plays with bots on their side. Humans that do not fit one side play spread |
+| D17 | **Format and arena drawn** | Among the six presets (1×1, 3×3, 5×5, 1×1×1, 3×3×3, 5×5×5), at random among those where the battle's humans fit; with more humans than places, the latest to arrive wait for the next battle |
+| D18 | **Places left become bots** | A human place nobody takes is a bot; a start is never blocked by an empty place. Each human plays the DNA they last picked (*proposal:* a newcomer gets the DNAs in turn, as new places do today) and can change it until the start |
+| D19 | **Bots on normal** | Every bot of the open room plays at the **normal** reaction, with its DNA's default preset; bot DNAs spread over the three |
+| D20 | **Only the open room** | In open mode visitors can **neither create rooms nor worlds**: the lobby shows only the open room, `POST /api/rooms` and `POST /api/worlds` are refused, and the world's socket `/ws` refuses upgrades. Plus a cap of **`open.maxPlayers` 40** players in the room and **`open.joinsPerMinute` 6** new players per address per minute (the visitor's IP as Cloudflare forwards it, `CF-Connecting-IP`; the socket's address otherwise). Both provisional |
+| D21 | **Away players go back to watching** | A seated human who sent **no input during a whole battle** goes back to "Assistir" after it, with a notice saying why; "Jogar" again brings them back |
+| D22 | **"Expulsar"** | The admin removes a player from the room: their place is freed (a bot from the next battle), their browser's token is refused from then on (a "you were removed" screen). Only that browser: someone insisting comes back from another one |
+| D23 | **The questionnaire invites** | After a player's **3rd battle played** (`open.questionnaireAfter`, provisional), a notice invites them to answer, once per player; the "Questionário" button stays. A room that never closes always accepts answers |
+| D24 | **Recording notice** | The name form of the open room says, before entering: *"As batalhas são gravadas e seu nome aparece no placar e nas gravações. É um teste."* |
+| D25 | **The US friend apart** | The individual session with a friend in the US is read **apart** from the Brazilian players for D12: it is the high-RTT case, which the owner judges at the checkpoint |
+
+### 11.2 What stays
+
+The room's rules are the default params, unchanged (D5); the room is recorded as any other (D26–D29 of V); `geo room
+report` and `battle verify --log` read its session as they read any. The friends' session (§5.2) may still run in a
+normal room of the same server, or in the open room. The open mode is a server option: without `GEO_OPEN_ROOM` the
+server behaves as today.
+
+### 11.3 The open playtest's script (outline)
+
+1. **Pre-flight** (agent): the open room under `soak:room --via` (D6a again, the room starting its own battles), and
+   the protections checked from outside: no room or world created, `/ws` refused, the caps.
+2. **The owner's check:** the server in open mode and the tunnel; the admin link on the PC, the visitor's view on the
+   phone; one battle started by the room itself.
+3. **The open day:** the owner posts the link in the group with a short message (Portuguese, in PLAYTEST), leaves the
+   server and tunnel up, looks in from time to time through the admin link (expelling if needed), and at the end
+   downloads the session. Discord is not part of it.
+4. **The record:** as §5.4, with the visitors named V1…Vn in the repository (D10's rule) and their RTT reported apart
+   from the friends'.
+
+### 11.4 Criteria
+
+| Criterion | Target |
+|---|---|
+| The room runs alone | Every battle of the day started by the room (or the admin); no restart needed except a tunnel's |
+| Protection | No room or world created by a visitor; no player over the caps; expulsions recorded in the owner's notes |
+| Records | Every battle replays to its hash; RTT for every seated human |
+| Answers | At least a few visitors answer (no target: a signal) |
+
+### 11.5 Open questions of the amendment
+
+1. When is the open day, and which group gets the link?
+2. The admin's name in the room (*proposal:* `GEO_OPEN_ADMIN`, default "Admin")?

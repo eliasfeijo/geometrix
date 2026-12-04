@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book). Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) proposed** 2026-12-04, O1 next once approved. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -124,6 +124,49 @@ PLAYTEST should say to wait ~10 s before posting it.
 **The session (open questions 1–3), partly answered:** the plan is the owner and **3 friends in Brazil**, the date
 still being arranged; and a **separate, individual session with a friend in the US** (open question 2: a friend
 abroad, whose RTT to the owner's machine D12 reads apart). Systems and browsers not known yet.
+
+## O — The open playtest (spec §11; pending the amendment's approval)
+
+Branches `m2/playtest-o<n>-<slug>`. No `plan.md` (D13): the technical choices are made per phase and recorded here.
+
+### O1 — The open mode and its protections (server, protocol)
+
+- [ ] `params/room.json` `open` (`startDelayMs` 15000, `maxPlayers` 40, `joinsPerMinute` 6, `questionnaireAfter` 3),
+      in the room params' schema; provisional
+- [ ] `GEO_OPEN_ROOM` (and the admin's name): the server creates the open room, or reopens it by its address after a
+      restart, and prints the admin link; the admin role never passes on and the room never closes for being empty
+      (D14)
+- [ ] Open mode refuses `POST /api/rooms`, `POST /api/worlds` and the world's `/ws`; `GET /api/config` names the
+      open room; the caps on players and joins per address (D20); `/ws` gets a message size limit in every mode
+- [ ] "Expulsar" (D22): the admin's `kick` command, the place freed, the token refused from then on
+- [ ] Tests through the HTTP and socket paths; `npm run check:fast`
+
+### O2 — The automatic room (server)
+
+- [ ] The room's own start (D15): the countdown from the result's end, at least one player in "Jogar", in the room's
+      view for the clients; a hand start by the admin counts
+- [ ] The form (D16–D19): together then against, a preset drawn among those that fit, places left to normal bots,
+      each human's last DNA; a property over 1–20 humans and both turns: the form always passes `startIssue`
+- [ ] Away players (D21): no input during a whole battle sends a seated player back to "Assistir", with the reason
+      for the client
+- [ ] `PROTOCOL_VERSION` 14; tests; `npm run check:fast`
+
+### O3 — The client
+
+- [ ] The lobby in open mode (only the open room); the name form's recording notice (D24)
+- [ ] The countdown to the room's next battle; the away notice (D21); the questionnaire's invite after the 3rd
+      battle (D23)
+- [ ] The admin's "expulsar" and the removed player's screen (D22)
+- [ ] A Playwright smoke on a real server in open mode; `npm run check`
+
+### O4 — Pre-flight and the open day
+
+- [ ] `soak:room --open`: the soak's clients join the server's open room (players in "Jogar", spectators) and
+      follow the battles it starts by itself, through the tunnel (`--via`): 0 drops, every battle replays
+- [ ] The protections checked through the tunnel (no room, world or `/ws`; the caps)
+- [ ] PLAYTEST: the open day's setup, the admin link, the message for the group (Portuguese), what to watch
+- [ ] **Checkpoint (owner):** the open mode on the PC and the phone, one battle started by the room; then the open
+      day, the session downloaded; the record as F4 (visitors V1…Vn, their RTT apart from the friends')
 
 ## F3 — The session (checkpoint P)
 
