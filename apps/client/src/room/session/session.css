@@ -527,3 +527,27 @@
     max-height: 40vh;
   }
 }
+
+/* P's D28: on a screen with no hover (feed.ts FEED_MEDIA), the cards come one
+   per screen, the cover taking what the card's text leaves, and the scroll
+   stops on each; the card on screen plays its preview. */
+@media (hover: none) {
+  :root:has(.session-cards) {
+    scroll-snap-type: y proximity;
+  }
+
+  .session-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .session-cards li {
+    min-height: calc(100svh - 24px);
+    scroll-snap-align: center;
+  }
+
+  .session-cards .session-cover {
+    flex: 1 1 auto;
+    aspect-ratio: auto;
+    min-height: 50svh;
+  }
+}

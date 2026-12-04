@@ -640,3 +640,47 @@ input.room-changed {
   gap: 8px;
   margin: 6px 0 0;
 }
+
+/* P's D27: on a phone the arena fills the visible height under the bar, with
+   no inner scroll; the side panels come after it, on the screen's own scroll.
+   The desktop's layout does not change. */
+@media (max-width: 820px), (max-height: 540px) {
+  .room-battle .battle-screen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 100% max-content;
+    overflow-y: auto;
+  }
+
+  .room-battle .battle-main {
+    overflow: visible;
+  }
+
+  .room-battle .room-stage {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .room-battle .room-stage .battle-arena {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    /* The SVG fits its box itself; the inline cap reads 100vh, which on a
+       phone is taller than the visible screen. */
+    max-width: none !important;
+  }
+
+  .room-battle .battle-side {
+    overflow: visible;
+  }
+}
+
+/* P's D22: the open room's admin expels from the battle's narrow column too:
+   the star, the name and "expulsar" only. */
+.battle-side .room-players-admin li {
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+}
+
+.battle-side .room-players-admin li > .muted,
+.battle-side .room-players-admin li > .room-rtt {
+  display: none;
+}

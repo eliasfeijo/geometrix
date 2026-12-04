@@ -7,7 +7,7 @@ import type {
   RoomBattleListing,
   RoomBattlesResponse,
 } from "@geometrix/protocol";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { ApiError } from "../../api.ts";
 import { sideColor } from "../../battle/arena-view.tsx";
 import { BadgeLine } from "./badge-line.tsx";
@@ -15,6 +15,7 @@ import { Podium } from "./podium.tsx";
 import { roomHttpText } from "../texts.ts";
 import { sessionFile } from "./api.ts";
 import { Cover, useCover } from "./cover.tsx";
+import { useFeed, useOnScreen } from "./feed.ts";
 import type { SessionPagesProps } from "./live.ts";
 import { Preview } from "./preview.tsx";
 import { RunningNotice } from "./session-pages.tsx";
@@ -116,6 +117,7 @@ function Cards(props: CardsProps) {
     return <p class="muted">Nenhuma batalha ainda.</p>;
   }
   const params = data.session.badges;
+  const feed = useFeed();
   const { standouts, others } = cardGroups(data.battles, params);
   const group = (title: string, battles: RoomBattleListing[]) =>
     battles.length > 0 && (
@@ -140,8 +142,13 @@ function Cards(props: CardsProps) {
       {group("Com destaque (a maior pontuação primeiro)", standouts)}
       {group("As outras (a mais nova primeiro)", others)}
       <p class="muted">
-        Mouse sobre um card: o replay roda acelerado (×
-        {data.session.previewSpeed}) dentro da capa · clique: o player
+        {feed
+          ? "O card na tela roda o replay acelerado (×"
+          : "Mouse sobre um card: o replay roda acelerado (×"}
+        {data.session.previewSpeed}){" "}
+        {feed
+          ? "dentro da capa · toque: o player"
+          : "dentro da capa · clique: o player"}
       </p>
     </>
   );
@@ -152,10 +159,15 @@ function Card(props: CardsProps & { battle: RoomBattleListing }) {
   const { summary } = battle;
   const cover = useCover(code, battle.n, token);
   const [over, setOver] = useState(false);
+  // P's D28: on a phone the card on screen plays, with no hover.
+  const feed = useFeed();
+  const item = useRef<HTMLLIElement>(null);
+  const onScreen = useOnScreen(item, feed);
+  const playing = feed ? onScreen : over;
   const tps =
     cover.cover?.params.tick.ticksPerSecond ?? live?.ticksPerSecond ?? null;
   return (
-    <li>
+    <li ref={item}>
       <button
         class="session-card"
         onClick={() => props.onSession(battle.n)}
@@ -163,7 +175,7 @@ function Card(props: CardsProps & { battle: RoomBattleListing }) {
         onMouseLeave={() => setOver(false)}
       >
         <Cover {...cover}>
-          {over && (
+          {playing && (
             <Preview
               code={code}
               n={battle.n}
