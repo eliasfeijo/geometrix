@@ -62,6 +62,8 @@ export type RoomPlayer = {
   connectedSince: number | null;
   /** Since when, while disconnected after having connected. */
   disconnectedAt: number | null;
+  /** The admin removed them (P's D22): their token is refused for good. */
+  removed?: true;
 };
 
 export type RoomModel = {
@@ -78,6 +80,11 @@ export type RoomModel = {
   score: ScoreRow[];
   /** Scored battles so far: the next one is number `battles + 1`. */
   battles: number;
+  /**
+   * The server's open room (P spec section 11, D14): the admin role never
+   * passes on, and the room never closes for being empty.
+   */
+  open?: true;
 };
 
 export type ModelResult = RoomModel | RoomRefusal;
@@ -164,7 +171,7 @@ export function seatOf(
  */
 function fill(model: RoomModel): void {
   for (const player of model.players) {
-    if (player.mode !== "play" || !player.connected) continue;
+    if (player.mode !== "play" || !player.connected || player.removed) continue;
     if (seatOf(model, player.id) !== undefined) continue;
     const free = humanPlaces(model.form).find((h) => h.at.player === null);
     if (free === undefined) return;
@@ -293,6 +300,7 @@ export function handover(
   now: number,
   handoverMs: number,
 ): RoomModel {
+  if (model.open === true) return model;
   const admin = playerOf(model, model.admin);
   if (admin === undefined || admin.connected) return model;
   if (admin.disconnectedAt === null || now - admin.disconnectedAt < handoverMs)
@@ -534,6 +542,28 @@ export function clearScore(model: RoomModel, by: number): ModelResult {
   return next;
 }
 
+/**
+ * P's D22: the admin removes a player for good: out of their place (a bot's
+ * from the next battle on) and back to watching; the sockets refuse their
+ * token from then on. The admin cannot remove themselves.
+ */
+export function kick(
+  model: RoomModel,
+  by: number,
+  player: number,
+): ModelResult {
+  const next = admin(model, by);
+  if (isRefusal(next)) return next;
+  if (player === next.admin) return "cannotKickAdmin";
+  const who = playerOf(next, player);
+  if (who === undefined || who.removed) return "unknownPlayer";
+  who.removed = true;
+  who.mode = "watch";
+  unseat(next, player);
+  fill(next);
+  return next;
+}
+
 /** D13: the admin hands the role to another player of the room. */
 export function passAdmin(
   model: RoomModel,
@@ -543,6 +573,7 @@ export function passAdmin(
   const next = admin(model, by);
   if (isRefusal(next)) return next;
   if (playerOf(next, to) === undefined) return "unknownPlayer";
+  if (playerOf(next, to)!.removed) return "unknownPlayer";
   next.admin = to;
   return next;
 }

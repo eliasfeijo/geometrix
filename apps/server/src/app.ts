@@ -15,11 +15,13 @@ import { PresenceTracker } from "./presence.ts";
 import { arenaCatalog } from "./room/arenas.ts";
 import { roomKits } from "./room/model.ts";
 import { roomBattleParams, type RoomParams } from "./room/params.ts";
+import { hostOpenRoom, JoinLimiter } from "./room/open.ts";
 import { keepRoom, reopenRooms } from "./room/records.ts";
 import { Rooms } from "./room/rooms.ts";
 import { attachRoomSockets } from "./room/ws.ts";
 import { Worlds } from "./worlds.ts";
 import { attachWebSocket } from "./ws.ts";
+import { hashToken } from "./hash.ts";
 
 export type AppOptions = {
   store: Store;
@@ -35,6 +37,11 @@ export type AppOptions = {
   clock: () => string;
   /** Server log for incidents (default console.log). */
   log?: (line: string) => void;
+  /**
+   * The open room's admin token (P's D14): a new one on each start, which
+   * main.ts prints as a link. Only read with config.openRoom.
+   */
+  openAdminToken?: string;
 };
 
 export type App = {
@@ -42,6 +49,8 @@ export type App = {
   rooms: Rooms;
   /** Stored rooms that reopened changed, or not at all, and why. */
   roomProblems: string[];
+  /** The open room's code in the open mode (P's D14), else null. */
+  openRoom: string | null;
   /** Stored worlds that could not be hosted again, and why. */
   recoveryFailures: { worldId: number; error: string }[];
   server: Server;
@@ -80,6 +89,16 @@ export async function startApp(options: AppOptions): Promise<App> {
     onAdd: (host) => keepRoom(store, host, clock),
   });
   const roomProblems = reopenRooms(rooms, store, roomDefaults);
+  let openRoom: string | null = null;
+  if (config.openRoom === null) {
+    for (const host of rooms.all) host.setOpen(false);
+  } else {
+    if (options.openAdminToken === undefined)
+      throw new Error("the open mode needs openAdminToken");
+    openRoom = hostOpenRoom(rooms, config.openRoom, {
+      hash: hashToken(options.openAdminToken),
+    }).code;
+  }
   const server = createServer(
     createHttpHandler({
       store,
@@ -90,6 +109,16 @@ export async function startApp(options: AppOptions): Promise<App> {
         session: { ...roomParams.session, badges: roomParams.badges },
         questionsFile: config.questionsFile,
         clock,
+        open:
+          openRoom === null
+            ? null
+            : {
+                code: openRoom,
+                maxPlayers: roomParams.open.maxPlayers,
+                joins: new JoinLimiter(roomParams.open.joinsPerMinute, () =>
+                  timers.now(),
+                ),
+              },
       },
       staticDir: config.staticDir,
       clock,
@@ -121,7 +150,10 @@ export async function startApp(options: AppOptions): Promise<App> {
   // One upgrade handler for both sockets, routed by path (P8).
   server.on("upgrade", (req, socket, head) => {
     const path = (req.url ?? "").split("?")[0];
-    if (path === "/ws") ws.upgrade(req, socket, head);
+    if (path === "/ws" && openRoom !== null) {
+      // P's D20: no world in the open mode.
+      socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+    } else if (path === "/ws") ws.upgrade(req, socket, head);
     else if (path === "/ws/room") roomSockets.upgrade(req, socket, head);
     else socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
   });
@@ -130,6 +162,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     worlds,
     rooms,
     roomProblems,
+    openRoom,
     recoveryFailures,
     server,
     port: (server.address() as AddressInfo).port,

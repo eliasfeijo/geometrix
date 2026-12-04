@@ -31,7 +31,7 @@ describe("HTTP", () => {
     const params = { ...base, world: { ...base.world, multiplier: 8 } };
     const { get } = await setup({}, params);
     const res = await get("/api/config");
-    expect(await res.res.json()).toEqual({ multiplier: 8 });
+    expect(await res.res.json()).toEqual({ multiplier: 8, openRoom: null });
   });
 
   test("creates a world with bots and lists it, without the seed while it runs", async () => {

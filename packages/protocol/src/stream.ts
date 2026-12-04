@@ -28,6 +28,8 @@ export * from "./room.ts";
  * a shot's own speed, entry and fan (M2 K+). 12: the combat mode's room, its
  * socket /ws/room and messages, its HTTP routes and the room's refusals (M2
  * V). 13: a room's title in the room, its session and the lobby's list, the
- * name and address asked for on creating one, and their refusals (M2 V).
+ * name and address asked for on creating one, and their refusals (M2 V). 14:
+ * the open mode's room (its config field, "kick" and its close code, the
+ * open mode's HTTP refusals; M2 P, spec section 11).
  */
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;

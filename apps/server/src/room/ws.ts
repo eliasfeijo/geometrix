@@ -99,6 +99,10 @@ export function attachRoomSockets(context: RoomSocketContext) {
       socket.close(ROOM_CLOSE.unauthorized, "unauthorized");
       return;
     }
+    if (host.removed(player)) {
+      socket.close(ROOM_CLOSE.removed, "removed");
+      return;
+    }
     channelOf(host).add(socket, player);
   });
 
@@ -322,6 +326,12 @@ class RoomChannel {
   }
 
   private changed(): void {
+    // P's D22: a removed player's sockets close; the last one disconnects them.
+    for (const [socket, connection] of [...this.sockets]) {
+      if (!this.host.removed(connection.player)) continue;
+      this.remove(socket);
+      socket.close(ROOM_CLOSE.removed, "removed");
+    }
     this.sendState();
     for (const [socket, connection] of this.sockets) {
       this.sync(socket, connection);

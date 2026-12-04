@@ -129,7 +129,9 @@ export type RoomRefusal =
   | "noPlace"
   | "invalidForm"
   | "invalidName"
-  | "roomClosed";
+  | "roomClosed"
+  /** The admin cannot remove themselves (P's D22). */
+  | "cannotKickAdmin";
 
 /**
  * A player's command to the room (plan section 6's roomCommand). The server
@@ -151,7 +153,9 @@ export type RoomCommand =
   | { type: "start" }
   | { type: "stop" }
   | { type: "clearScore" }
-  | { type: "passAdmin"; to: number };
+  | { type: "passAdmin"; to: number }
+  /** The admin removes a player from the room for good (P's D22). */
+  | { type: "kick"; player: number };
 
 // A battle's summary (D19, D26, D32, D33; plan section 5) ----------------------
 
@@ -269,7 +273,12 @@ export type BattleSummary = {
 // The socket's messages (P8, P10) ----------------------------------------------
 
 /** Close codes of /ws/room, in the private range, as the world's. */
-export const ROOM_CLOSE = { unauthorized: 4401, noRoom: 4404 } as const;
+export const ROOM_CLOSE = {
+  unauthorized: 4401,
+  /** The admin removed the player (P's D22): the token is refused for good. */
+  removed: 4403,
+  noRoom: 4404,
+} as const;
 
 /** Server -> client: the first message of a room socket. */
 export type RoomWelcomeMessage = {
@@ -396,7 +405,15 @@ export type RoomHttpError =
   | "invalidSlug"
   /** The asker is seated in the running battle (D34). */
   | "inBattle"
-  | "notAdmin";
+  | "notAdmin"
+  /** The server runs one open room: no other room or world (P's D20). */
+  | "openMode"
+  /** The open room has its most players (P's D20). */
+  | "roomFull"
+  /** Too many new players from one address in a minute (P's D20). */
+  | "tooManyJoins"
+  /** The admin removed this player (P's D22). */
+  | "removed";
 
 /** A room as its session names it. */
 export type RoomSessionRoom = {

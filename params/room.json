@@ -23,5 +23,11 @@
       "flawless": 200
     }
   },
-  "session": { "momentLeadInMs": 3000, "previewSpeed": 8 }
+  "session": { "momentLeadInMs": 3000, "previewSpeed": 8 },
+  "open": {
+    "startDelayMs": 15000,
+    "maxPlayers": 40,
+    "joinsPerMinute": 6,
+    "questionnaireAfter": 3
+  }
 }

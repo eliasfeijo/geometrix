@@ -126,6 +126,7 @@ export const REJECT_TEXTS: Record<RejectReason | "disconnected", string> = {
   invalidForm: "Formulário inválido.",
   invalidName: "Nome inválido.",
   roomClosed: "Esta sala fechou.",
+  cannotKickAdmin: "O admin não pode expulsar a si mesmo.",
   emptyCargo: "Esse creep não carrega nada.",
   disconnected: "Sem conexão com o servidor.",
 };

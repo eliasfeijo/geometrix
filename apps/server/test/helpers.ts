@@ -147,6 +147,9 @@ export class FakeTimers {
   }
 }
 
+/** The open room's admin token in testApp's open mode (P's D14). */
+export const OPEN_ADMIN_TOKEN = "open-admin-token";
+
 /** The app on a free port, with a memory store and a clock that never moves. */
 export async function testApp(
   config: Partial<ServerConfig> = {},
@@ -165,6 +168,8 @@ export async function testApp(
     roomParams,
     clock: () => "2026-11-14T00:00:00.000Z",
     log: (line) => logs.push(line),
+    // Read only in the open mode (P's D14).
+    openAdminToken: OPEN_ADMIN_TOKEN,
   });
   const base = `http://127.0.0.1:${app.port}`;
   const post = async (path: string, body: unknown) => {

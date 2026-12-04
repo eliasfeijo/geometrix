@@ -35,6 +35,10 @@ export function roomHttpText(code: string): string {
     unknownBattle: "Essa batalha não existe.",
     inBattle: "Você está numa batalha em andamento.",
     notAdmin: "Só o admin da sala pode fazer isso.",
+    openMode: "Este servidor só tem a sala aberta.",
+    roomFull: "A sala está cheia. Tente mais tarde.",
+    tooManyJoins: "Muitas entradas seguidas daqui. Espere um minuto.",
+    removed: "Você foi removido desta sala.",
   };
   return (
     (texts as Record<string, string>)[code] ?? `Erro do servidor (${code}).`

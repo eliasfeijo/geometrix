@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; **O1 in progress**. Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; **O2 next**. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -131,15 +131,36 @@ Branches `m2/playtest-o<n>-<slug>`. No `plan.md` (D13): the technical choices ar
 
 ### O1 — The open mode and its protections (server, protocol)
 
-- [ ] `params/room.json` `open` (`startDelayMs` 15000, `maxPlayers` 40, `joinsPerMinute` 6, `questionnaireAfter` 3),
+- [x] `params/room.json` `open` (`startDelayMs` 15000, `maxPlayers` 40, `joinsPerMinute` 6, `questionnaireAfter` 3),
       in the room params' schema; provisional
-- [ ] `GEO_OPEN_ROOM` (and the admin's name): the server creates the open room, or reopens it by its address after a
+- [x] `GEO_OPEN_ROOM` (and the admin's name): the server creates the open room, or reopens it by its address after a
       restart, and prints the admin link; the admin role never passes on and the room never closes for being empty
       (D14)
-- [ ] Open mode refuses `POST /api/rooms`, `POST /api/worlds` and the world's `/ws`; `GET /api/config` names the
+- [x] Open mode refuses `POST /api/rooms`, `POST /api/worlds` and the world's `/ws`; `GET /api/config` names the
       open room; the caps on players and joins per address (D20); `/ws` gets a message size limit in every mode
-- [ ] "Expulsar" (D22): the admin's `kick` command, the place freed, the token refused from then on
-- [ ] Tests through the HTTP and socket paths; `npm run check:fast`
+- [x] "Expulsar" (D22): the admin's `kick` command, the place freed, the token refused from then on
+- [x] Tests through the HTTP and socket paths; `npm run check:fast`
+
+**O1 record (2026-12-04).** Branch `m2/playtest-o1-open-mode`. `GEO_OPEN_ROOM="Sala Aberta" GEO_OPEN_ADMIN=Elias npm
+run server` prints `open mode: room "Sala Aberta", visitors at <tunnel>/?room=sala-aberta` and the admin link
+`http://localhost:8080/?room=sala-aberta#token=…` (a new token on each start; `room/open.ts` `hostOpenRoom`). The
+model has `open` (no handover, no empty close) and `removed` (D22: `kick`, refusal `cannotKickAdmin`, close code
+4403, HTTP `removed`); the open mode's HTTP refusals are `openMode`, `roomFull` and `tooManyJoins`;
+`ServerConfigResponse.openRoom`; **`PROTOCOL_VERSION` 14**. A removed player's page shows "Você foi removido desta
+sala." instead of reconnecting (the rest of D22's client is O3's). 13 tests in `apps/server/test/room-open.test.ts`.
+
+Interpretations to validate (O4 or the open day):
+1. **Removed players count towards `open.maxPlayers`** (40): a crowd of trolls fills the room; restarting the server
+   with another `GEO_OPEN_ROOM` name gives a new room.
+2. Rooms from earlier runs on the same database stay hosted but are **out of reach** in the open mode (404, not
+   listed); D3's new database avoids them anyway.
+3. In the open mode `GET /api/worlds` answers an empty list (the lobby still asks for it until O3); every other world
+   route is refused with `openMode`, and `/ws` answers 403.
+4. A server started without `GEO_OPEN_ROOM`, or with another name, turns the old open room into an ordinary one
+   (handover and empty close again).
+5. The world's `/ws` refuses messages over 256 KB in every mode (it had no limit).
+6. The visitor's address is `CF-Connecting-IP` (set by Cloudflare through the tunnel), else the socket's: a visitor
+   reaching the server another way could forge it, but only the tunnel reaches it.
 
 ### O2 — The automatic room (server)
 
@@ -152,7 +173,7 @@ Branches `m2/playtest-o<n>-<slug>`. No `plan.md` (D13): the technical choices ar
       for the client
 - [ ] Entering during a result (D29): a socket that connects while the result runs lands in the room; the result's
       remaining time comes from the server
-- [ ] `PROTOCOL_VERSION` 14; tests; `npm run check:fast`
+- [ ] `PROTOCOL_VERSION` 15; tests; `npm run check:fast`
 
 ### O3 — The client
 

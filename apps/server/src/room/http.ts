@@ -26,6 +26,7 @@ import { hashToken } from "../hash.ts";
 import { HttpError, parse, readJson, type Reply } from "../http-util.ts";
 import type { RoomRow, Store } from "../persistence.ts";
 import { isRefusal, playerByToken, type RoomPlayer } from "./model.ts";
+import { visitorAddress, type JoinLimiter } from "./open.ts";
 import type { Rooms } from "./rooms.ts";
 import { readQuestions } from "./questions.ts";
 import { sessionFile, sessionRoom } from "./session.ts";
@@ -39,6 +40,12 @@ export type RoomHttpContext = {
   questionsFile: string;
   /** ISO timestamp, for the answers. */
   clock: () => string;
+  /**
+   * The open mode (P spec section 11, D20): the open room is the only one
+   * listed or reached, no room is created, and joins have caps. Null on a
+   * server as before.
+   */
+  open: { code: string; maxPlayers: number; joins: JoinLimiter } | null;
 };
 
 function refused(status: number, error: RoomHttpError): HttpError {
@@ -55,12 +62,16 @@ export async function roomRoute(
   req: IncomingMessage,
   url: URL,
 ): Promise<Reply | null> {
-  const { rooms, store } = context;
+  const { rooms, store, open } = context;
   if (url.pathname === "/api/rooms" && req.method === "GET") {
-    const body: RoomsResponse = { rooms: listed(rooms, store) };
+    const all = listed(rooms, store);
+    const body: RoomsResponse = {
+      rooms: open === null ? all : all.filter((r) => r.code === open.code),
+    };
     return { status: 200, body };
   }
   if (url.pathname === "/api/rooms" && req.method === "POST") {
+    if (open !== null) throw refused(403, "openMode");
     const { name, room } = parse(createRoomRequest, await readJson(req));
     const token = newToken();
     const host = rooms.create(name, hashToken(token), room);
@@ -75,6 +86,8 @@ export async function roomRoute(
   );
   if (match === null) return null;
   const code = canonicalRoomCode(match[1]!);
+  // D20: in the open mode no other room is reached, open or closed.
+  if (open !== null && code !== open.code) throw refused(404, "unknownRoom");
   const n = match[3];
   const route = `${req.method} ${match[2]!}${n === undefined ? "" : "/n"}`;
   switch (route) {
@@ -84,6 +97,12 @@ export async function roomRoute(
       if (host === undefined) {
         const closed = (store.room(code)?.closedAt ?? null) !== null;
         throw refused(404, closed ? "roomClosed" : "unknownRoom");
+      }
+      if (open !== null) {
+        if (host.model.players.length >= open.maxPlayers)
+          throw refused(403, "roomFull");
+        if (!open.joins.take(visitorAddress(req)))
+          throw refused(429, "tooManyJoins");
       }
       const token = newToken();
       const player = host.join(name, hashToken(token));
@@ -182,6 +201,7 @@ function asker(row: RoomRow, url: URL): RoomPlayer {
   const player =
     token === null ? undefined : playerByToken(row.model, hashToken(token));
   if (player === undefined) throw refused(401, "unauthorized");
+  if (player.removed) throw refused(403, "removed");
   return player;
 }
 
