@@ -385,7 +385,13 @@ function Result({
             <p class="room-buttons">
               <Button onClick={() => store.leaveResult()}>Voltar à sala</Button>
               <span class="battle-hint">
-                De volta à sala em {backSeconds(result.at, now, info.resultMs)}{" "}
+                De volta à sala em{" "}
+                {backSeconds(
+                  result.at,
+                  now,
+                  // P's D29: the server's time left, else the whole time.
+                  result.remainingMs ?? info.resultMs,
+                )}{" "}
                 s
               </span>
             </p>

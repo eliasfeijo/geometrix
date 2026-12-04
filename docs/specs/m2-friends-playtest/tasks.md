@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; **O2 next**. Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; O2 ✅; **O3 next**. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -164,16 +164,38 @@ Interpretations to validate (O4 or the open day):
 
 ### O2 — The automatic room (server)
 
-- [ ] The room's own start (D15): the countdown from the result's end, at least one player in "Jogar", in the room's
+- [x] The room's own start (D15): the countdown from the result's end, at least one player in "Jogar", in the room's
       view for the clients; a hand start by the admin counts
-- [ ] The form (D16–D19): together then against, a preset drawn among those that fit, places left to normal bots,
+- [x] The form (D16–D19): together then against, a preset drawn among those that fit, places left to normal bots,
       each player's DNA in turn unless their "Alternar DNA" is off (then the DNA they picked); a property over 1–20
       humans and both turns: the form always passes `startIssue`
-- [ ] Away players (D21): no input during a whole battle sends a seated player back to "Assistir", with the reason
+- [x] Away players (D21): no input during a whole battle sends a seated player back to "Assistir", with the reason
       for the client
-- [ ] Entering during a result (D29): a socket that connects while the result runs lands in the room; the result's
+- [x] Entering during a result (D29): a socket that connects while the result runs lands in the room; the result's
       remaining time comes from the server
-- [ ] `PROTOCOL_VERSION` 15; tests; `npm run check:fast`
+- [x] `PROTOCOL_VERSION` 15; tests; `npm run check:fast`
+
+**O2 record (2026-12-04).** Branch `m2/playtest-o2-auto`. `room/auto.ts` (pure: `openFormats` from the six presets'
+labels, `autoForm`, `turnOf`, `firstDna`, `nextDna`); `RoomHost.openUpkeep` before every roomState draws the form and
+sets the own start; `model.ts` `openAfter` (D18's next DNA, D21's away players) and `alternateDna`; `RoomBattle`
+keeps `active` (who sent input) and `dnas`. The view has `open`, `autoStartMs` and, per player, `away` and
+`alternateDna`; the command `alternateDna`; `roomResult.remainingMs`; **`PROTOCOL_VERSION` 15**. The client's result
+counter already reads `remainingMs` (one line of O3's D29 item; the landing in the room is the server's). 9 tests in
+`apps/server/test/room-auto.test.ts` (the property: 1–20 humans × both turns × 6 draws, every form passes
+`startIssue`); `room-ws.test.ts` checks both D29 cases.
+
+Interpretations to validate (O4 or the open day):
+1. **D29:** during a result, a new socket lands in the room unless its player **fought in that battle** (a
+   reconnection keeps the result, with the true seconds); a spectator who reconnects lands in the room.
+2. The form is drawn again when the set of connected players in "Jogar" changes or a battle ends; within the same
+   wait the arena stays while they fit (a new draw after each battle). An admin's hand-made form lasts until then.
+3. The countdown starts when the room is back from a result or a stop, or when someone enters "Jogar" while it waits;
+   it is cancelled when nobody plays, and a hand start clears it.
+4. "Together" puts the humans on a side drawn at random; the bots' DNAs go in turn by side and place; one human
+   always plays together; humans over one side's size play spread; over 15 (5×5×5) the latest wait.
+5. D18: a newcomer's first DNA is by player id (the three in turn); alternating means the DNA after the one **played**
+   in that battle. A pick (`pickDna`) is remembered for the next forms, with or without alternation.
+6. D21 only in the open room; a seated player who disconnects and sends nothing counts as away too.
 
 ### O3 — The client
 
@@ -182,7 +204,8 @@ Interpretations to validate (O4 or the open day):
       battle (D23)
 - [ ] The admin's "expulsar" and the removed player's screen (D22)
 - [ ] "Alternar DNA" (D18), on by default, in the open room
-- [ ] The result's counter from the server, and landing in the room during a result (D29)
+- [ ] The result's counter from the server, and landing in the room during a result (D29; the counter's line and
+      the landing were done in O2: check them on a real page)
 - [ ] Phones: nothing but text selectable, no callout on a long press (D26); the arena fits the visible height
       (D27); the session's cards one per screen with the visible one's preview playing (D28)
 - [ ] A Playwright smoke on a real server in open mode; `npm run check`

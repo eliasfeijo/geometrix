@@ -62,8 +62,24 @@ export function roomView(patch: Partial<RoomView> = {}): RoomView {
     title: null,
     admin: 1,
     players: [
-      { id: 1, name: "Elias", mode: "play", connected: true, rttMs: 12 },
-      { id: 2, name: "Lia", mode: "watch", connected: true, rttMs: null },
+      {
+        id: 1,
+        name: "Elias",
+        mode: "play",
+        connected: true,
+        rttMs: 12,
+        away: false,
+        alternateDna: true,
+      },
+      {
+        id: 2,
+        name: "Lia",
+        mode: "watch",
+        connected: true,
+        rttMs: null,
+        away: false,
+        alternateDna: true,
+      },
     ],
     form: {
       arena: "duelo-1x1",
@@ -79,6 +95,8 @@ export function roomView(patch: Partial<RoomView> = {}): RoomView {
     battle: null,
     training: [],
     startIssue: "humanPlaceEmpty",
+    open: false,
+    autoStartMs: null,
     ...patch,
   };
 }

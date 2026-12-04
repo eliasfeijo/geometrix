@@ -310,7 +310,11 @@ describe("/ws/room", () => {
     expect(host.phase).toBe("result");
     expect(await seen(caio)).toBe(now());
     const result = await caio.next("roomResult");
-    expect(result).toMatchObject({ battle: 1, training: false });
+    expect(result).toMatchObject({
+      battle: 1,
+      training: false,
+      remainingMs: 45_000,
+    });
     expect(result.summary.arena).toBe("3x3");
     expect(caio.last("roomState").room.phase).toBe("result");
     expect(r.finished).toHaveLength(1);
@@ -320,12 +324,22 @@ describe("/ws/room", () => {
       log.commands.length,
       "the log has the control commands and the input",
     ).toBeGreaterThan(0);
-    // A socket that connects now gets the result, and the screen with it.
+    // P's D29: a spectator's new socket gets the result, with the time left,
+    // but lands in the room; a fighter's gets the screen with it.
+    timers.advance(10_000);
     const after = await r.join(2);
     await after.flush();
-    expect(after.screen().view.ended).not.toBeNull();
-    expect(after.last("roomResult").battle).toBe(1);
-    timers.advance(45_000);
+    expect(after.all("roomBattleOpen")).toHaveLength(0);
+    expect(after.last("roomResult")).toMatchObject({
+      battle: 1,
+      remainingMs: 35_000,
+    });
+    const fighter = await r.join(1);
+    await fighter.flush();
+    expect(fighter.screen().view.ended).not.toBeNull();
+    expect(fighter.last("roomResult").remainingMs).toBe(35_000);
+    fighter.socket.close();
+    timers.advance(35_000);
     await after.flush();
     expect(after.last("roomState").room).toMatchObject({
       phase: "waiting",

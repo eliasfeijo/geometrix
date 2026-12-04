@@ -81,6 +81,10 @@ export type RoomPlayerView = {
   connected: boolean;
   /** The last RTT measured, whole ms; null before the first. */
   rttMs: number | null;
+  /** The open room sent them back to watching: no input in a battle (P's D21). */
+  away: boolean;
+  /** "Alternar DNA" (P's D18): on unless they keep their pick. */
+  alternateDna: boolean;
 };
 
 /** The room as everyone in it sees it (roomState), no tokens. */
@@ -103,6 +107,13 @@ export type RoomView = {
   training: number[];
   /** Why the admin cannot start now (V-7), or null when a start passes. */
   startIssue: RoomRefusal | null;
+  /** The server's open room (P spec section 11, D14). */
+  open: boolean;
+  /**
+   * The open room's own start (P's D15): ms left when sent, or null when
+   * none is coming.
+   */
+  autoStartMs: number | null;
 };
 
 /**
@@ -155,7 +166,9 @@ export type RoomCommand =
   | { type: "clearScore" }
   | { type: "passAdmin"; to: number }
   /** The admin removes a player from the room for good (P's D22). */
-  | { type: "kick"; player: number };
+  | { type: "kick"; player: number }
+  /** "Alternar DNA" on or off, one's own (P's D18). */
+  | { type: "alternateDna"; on: boolean };
 
 // A battle's summary (D19, D26, D32, D33; plan section 5) ----------------------
 
@@ -358,6 +371,11 @@ export type RoomResultMessage = {
   battle: number;
   training: boolean;
   summary: BattleSummary;
+  /**
+   * The room's result time left when sent (P's D29), or null when the room
+   * is not showing it (a training's, or an older one's).
+   */
+  remainingMs: number | null;
 };
 
 /** Server -> client, every `pingMs`: answer with a pong of the same `n`. */

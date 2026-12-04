@@ -148,7 +148,11 @@ class RoomChannel {
     host.onChange(() => this.changed());
     host.onResult((result, trainee) => {
       this.broadcast(
-        { type: "roomResult", ...result },
+        {
+          type: "roomResult",
+          ...result,
+          remainingMs: trainee === null ? host.resultRemaining() : null,
+        },
         (c) => trainee === null || c.player === trainee,
       );
     });
@@ -185,12 +189,15 @@ class RoomChannel {
       room: this.host.view(),
     });
     this.sync(socket, connection);
-    for (const result of [
-      this.host.lastResult,
-      this.host.trainingResult(player),
-    ]) {
-      if (result !== null) send(socket, { type: "roomResult", ...result });
+    const last = this.host.lastResult;
+    if (last !== null) {
+      // P's D29: the true time left while the room shows it.
+      const remainingMs = this.host.resultRemaining();
+      send(socket, { type: "roomResult", ...last, remainingMs });
     }
+    const training = this.host.trainingResult(player);
+    if (training !== null)
+      send(socket, { type: "roomResult", ...training, remainingMs: null });
     socket.on("message", (data) => this.received(socket, data.toString()));
     socket.on("close", () => this.remove(socket));
     this.ping(socket, connection, this.nextPing++);
@@ -340,8 +347,19 @@ class RoomChannel {
 
   /** Opens on the socket the battle its player should see now (D21, T-1). */
   private sync(socket: WebSocket, connection: Connection): void {
-    const target =
+    let target =
       this.host.trainingOf(connection.player) ?? this.host.battle ?? null;
+    // P's D29: during a result, a socket that was not showing it lands in the
+    // room, unless its player fought in it (a reconnection).
+    if (
+      target !== null &&
+      target === this.host.battle &&
+      this.host.phase === "result" &&
+      connection.shown !== target &&
+      target.participantOf(connection.player) === null
+    ) {
+      target = null;
+    }
     if (target === connection.shown) return;
     connection.shown = target;
     if (target === null) return;

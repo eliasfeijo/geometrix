@@ -70,6 +70,7 @@ export const roomCommand = z.discriminatedUnion("type", [
   z.object({ type: z.literal("clearScore") }),
   z.object({ type: z.literal("passAdmin"), to: id }),
   z.object({ type: z.literal("kick"), player: id }),
+  z.object({ type: z.literal("alternateDna"), on: z.boolean() }),
 ]);
 
 export const roomClientMessage = z.discriminatedUnion("type", [

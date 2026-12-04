@@ -192,8 +192,8 @@ export class RoomStore {
               };
         return;
       case "roomResult": {
-        const { battle, training, summary } = message;
-        const seen = { battle, training, summary, at: now };
+        const { battle, training, summary, remainingMs } = message;
+        const seen = { battle, training, summary, remainingMs, at: now };
         if (training) this.trainingResult.value = seen;
         else this.result.value = seen;
         return;
