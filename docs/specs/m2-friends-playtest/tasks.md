@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b next). Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book). Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -72,7 +72,7 @@ Branch `m2/playtest-f1-tools`. No owner question was needed: F1 adds no value or
 
 - [x] D6a (agent): a Quick Tunnel to the soak's server and `soak:room -- --via <url>` with the default rooms and
       battles: 0 dropped sockets, every session replays to its hash; bytes per socket and RTT recorded here
-- [ ] D6b (owner): the tunnel's address on a phone on mobile data, the lobby, a room as a spectator, a battle watched,
+- [x] D6b (owner): the tunnel's address on a phone on mobile data, the lobby, a room as a spectator, a battle watched,
       its RTT read next to its name; the questionnaire read in the game
 - [ ] If D6 fails: the fallback tunnel (spec §5.1) and D6 again
 - [ ] **Checkpoint:** the owner books the session and answers the spec's open questions 1–3 (how many friends and
@@ -113,6 +113,17 @@ trip through the Rio edge and back (the soak's clients run on the same machine),
 **plus their own path to their nearest edge**; the 100 ms worst p95 is one player-battle, the rest stayed near
 26 ms. The 16 KB/s budget (V's spec) is over in every format but the 1×1, as expected with no compression: a reading,
 not a P gate (spec §5.1).
+
+**D6b (owner), passed** (2026-12-04, a server and tunnel the agent started on 8080 with a scratch database; Rio
+edge `gig11`). The phone on mobile data opened the lobby and the room at once (the owner's first look at the game on
+a phone) and watched a 1×1 the owner played: fluid as a spectator; playing needs a keyboard, as expected. Its RTT
+stayed around **50–100 ms**, oscillating, with no slowness felt in the battle or the interface. The questionnaire read
+in the game: no change. The new address answered `curl` only a few seconds after `cloudflared` registered (DNS), so
+PLAYTEST should say to wait ~10 s before posting it.
+
+**The session (open questions 1–3), partly answered:** the plan is the owner and **3 friends in Brazil**, the date
+still being arranged; and a **separate, individual session with a friend in the US** (open question 2: a friend
+abroad, whose RTT to the owner's machine D12 reads apart). Systems and browsers not known yet.
 
 ## F3 — The session (checkpoint P)
 

@@ -859,7 +859,8 @@ Then, in order:
 3. **Your own tab on `http://localhost:8080`** (it does not cross the tunnel): "Modo combate", "Nome da sala"
    **Playtest 1** (its address becomes `?room=playtest-1`), "Criar sala", your name.
 4. **The phone check** (spec D6b): on a phone **on mobile data** (Wi-Fi off), open
-   `https://<random>.trycloudflare.com/?room=playtest-1`, type a name, stay on "Assistir". Start a 1×1 against a bot
+   `https://<random>.trycloudflare.com/?room=playtest-1` (a new address may take ~10 s to answer: reload), type a
+   name, stay on "Assistir". Start a 1×1 against a bot
    from your tab and play it; the phone watches it, and its RTT shows next to its name in "Na sala". Then the phone
    leaves.
 5. **The link for the friends** is the tunnel's address with the room: `https://<random>.trycloudflare.com/?room=playtest-1`.
