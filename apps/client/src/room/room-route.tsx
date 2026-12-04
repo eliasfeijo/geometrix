@@ -30,7 +30,9 @@ export function RoomRoute(props: Props) {
   const { code, slot, session, onSession, onRoom, onLeave } = props;
   const storage = window.localStorage;
   const [token, setToken] = useState(() => loadRoomToken(storage, slot, code));
-  const [gone, setGone] = useState<"unknownRoom" | "roomClosed" | null>(null);
+  const [gone, setGone] = useState<
+    "unknownRoom" | "roomClosed" | "removed" | null
+  >(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const fatal = (reason: Exclude<RoomFatal, "outdated">) => {

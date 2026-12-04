@@ -49,6 +49,11 @@ export type HttpContext = {
   clock: () => string;
 };
 
+/** P's D20: in the open mode the worlds are out of reach. */
+function openMode(): HttpError {
+  return new HttpError(403, { error: "openMode" });
+}
+
 export { hashToken };
 
 type FileReply = { status: 200; file: Buffer; contentType: string };
@@ -84,8 +89,16 @@ async function route(
   if (path === "/api/config" && req.method === "GET") {
     const body: ServerConfigResponse = {
       multiplier: context.worlds.defaultMultiplier,
+      openRoom: context.rooms.open?.code ?? null,
     };
     return { status: 200, body };
+  }
+  if (context.rooms.open !== null && path.startsWith("/api/worlds")) {
+    // The lobby may still ask for the list: none.
+    if (path === "/api/worlds" && req.method === "GET") {
+      return { status: 200, body: [] };
+    }
+    throw openMode();
   }
   if (path === "/api/worlds" && req.method === "POST") {
     const request = parse(createWorldRequest, await readJson(req));

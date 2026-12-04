@@ -57,6 +57,13 @@ describe("params/room.json", () => {
         },
       },
       session: { momentLeadInMs: 3000, previewSpeed: 8 },
+      // P spec section 11 (D15, D20, D23), provisional.
+      open: {
+        startDelayMs: 15_000,
+        maxPlayers: 40,
+        joinsPerMinute: 6,
+        questionnaireAfter: 3,
+      },
     });
   });
 

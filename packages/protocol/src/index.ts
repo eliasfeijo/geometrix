@@ -269,6 +269,11 @@ export type JoinResponse = { playerId: number; team: number; token: string };
 export type ServerConfigResponse = {
   /** The ×N the server's params are tuned for (R plan P1). */
   multiplier: number;
+  /**
+   * The open mode (P's D20): the open room's code, the only room a visitor
+   * sees or enters; null on a server as before.
+   */
+  openRoom: string | null;
 };
 
 export type WorldSummary = {

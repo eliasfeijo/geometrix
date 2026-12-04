@@ -1,6 +1,6 @@
 // The room's params (M2 combat mode spec section 6, plan section 3, P6): its
-// operating times, the badge thresholds, the session screens' numbers and a
-// partial override of the battle params. They live in params/room.json
+// operating times, the badge thresholds, the session screens' numbers, the
+// open room's (P spec section 11) and a partial override of the battle params. They live in params/room.json
 // (GEO_ROOM_PARAMS). Every leaf is a non-negative integer; unknown keys are
 // refused.
 
@@ -28,6 +28,17 @@ export type RoomParams = {
   /** The thresholds and scores of the session's badges (spec D32, D56). */
   badges: BadgeParams;
   session: { momentLeadInMs: number; previewSpeed: number };
+  /** The open room (P spec section 11), all provisional. */
+  open: {
+    /** From the room's return from a result to its own next start (D15). */
+    startDelayMs: number;
+    /** Players the open room takes, the removed ones included (D20). */
+    maxPlayers: number;
+    /** New players per visitor's address per minute (D20). */
+    joinsPerMinute: number;
+    /** Battles played before the questionnaire's invite (D23). */
+    questionnaireAfter: number;
+  };
 };
 
 type Leaf = { readonly min: number; readonly max?: number };
@@ -62,6 +73,12 @@ const schema: { readonly [key: string]: Schema } = {
     },
   },
   session: { momentLeadInMs: nonNegative, previewSpeed: positive },
+  open: {
+    startDelayMs: nonNegative,
+    maxPlayers: { min: 2 },
+    joinsPerMinute: positive,
+    questionnaireAfter: positive,
+  },
 };
 
 export class RoomParamsError extends Error {

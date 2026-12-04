@@ -38,6 +38,11 @@ export type ServerConfig = {
   dominationTimeoutMs: number;
   /** A disconnected player keeps their domination this long (spec, F6). */
   reconnectGraceMs: number;
+  /**
+   * The open mode (P spec section 11, D14): the open room's name and its
+   * admin's, or null for a server as before.
+   */
+  openRoom: { title: string; admin: string } | null;
 };
 
 export const DEFAULT_CONFIG: ServerConfig = {
@@ -58,6 +63,7 @@ export const DEFAULT_CONFIG: ServerConfig = {
   chronicleWelcome: 100,
   dominationTimeoutMs: 5 * 60 * 1000,
   reconnectGraceMs: 15 * 1000,
+  openRoom: null,
 };
 
 /** DEFAULT_CONFIG with the GEO_* environment overrides. */
@@ -89,5 +95,12 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     chronicleWelcome: DEFAULT_CONFIG.chronicleWelcome,
     dominationTimeoutMs: DEFAULT_CONFIG.dominationTimeoutMs,
     reconnectGraceMs: DEFAULT_CONFIG.reconnectGraceMs,
+    openRoom:
+      env.GEO_OPEN_ROOM === undefined || env.GEO_OPEN_ROOM.trim() === ""
+        ? null
+        : {
+            title: env.GEO_OPEN_ROOM.trim(),
+            admin: env.GEO_OPEN_ADMIN?.trim() || "Admin",
+          },
   };
 }

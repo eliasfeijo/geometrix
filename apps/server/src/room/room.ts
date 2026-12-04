@@ -35,6 +35,7 @@ import {
   handover,
   isRefusal,
   join,
+  kick,
   lock,
   passAdmin,
   pickDna,
@@ -267,6 +268,47 @@ export class RoomHost {
     return playerByToken(this.current, tokenHash)?.id ?? null;
   }
 
+  /** Whether the admin removed the player (P's D22). */
+  removed(player: number): boolean {
+    return this.current.players.some((p) => p.id === player && p.removed);
+  }
+
+  /**
+   * The server's open room, or not (P spec section 11, D14): set at the
+   * server's start, so a room stays open only while the server says so.
+   */
+  setOpen(open: boolean): void {
+    if ((this.current.open === true) === open) return;
+    const next = structuredClone(this.current);
+    if (open) next.open = true;
+    else delete next.open;
+    this.current = next;
+    if (open) {
+      if (this.handoverTimer !== null) {
+        this.options.timers.clearTimeout(this.handoverTimer);
+        this.handoverTimer = null;
+      }
+    } else {
+      const admin = next.players.find((p) => p.id === next.admin);
+      if (admin !== undefined && admin.disconnectedAt !== null)
+        this.scheduleHandover();
+    }
+    this.checkEmpty();
+    this.changed();
+  }
+
+  /**
+   * The open room's admin link at each start (D14): the admin's token is
+   * replaced, so only the newest link holds the role.
+   */
+  resetAdminToken(tokenHash: string): void {
+    const next = structuredClone(this.current);
+    const admin = next.players.find((p) => p.id === next.admin)!;
+    admin.tokenHash = tokenHash;
+    this.current = next;
+    this.changed();
+  }
+
   /** A player's first socket opened (V-3). */
   connect(player: number): RoomRefusal | null {
     if (this.isClosed) return "roomClosed";
@@ -335,6 +377,8 @@ export class RoomHost {
         return this.apply(clearScore(m, player));
       case "passAdmin":
         return this.apply(passAdmin(m, player, command.to));
+      case "kick":
+        return this.apply(kick(m, player, command.player));
       case "start":
         return this.start(player);
       case "stop":
@@ -630,11 +674,11 @@ export class RoomHost {
     }, this.times.adminHandoverMs);
   }
 
-  /** V-8: nobody connected for `emptyRoomMs` closes the room. */
+  /** V-8: nobody connected for `emptyRoomMs` closes the room (not the open one). */
   private checkEmpty(): void {
     const { timers } = this.options;
     const anyone = this.current.players.some((p) => p.connected);
-    if (anyone) {
+    if (anyone || this.current.open === true) {
       if (this.emptyTimer !== null) timers.clearTimeout(this.emptyTimer);
       this.emptyTimer = null;
     } else if (this.emptyTimer === null) {

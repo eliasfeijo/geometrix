@@ -51,8 +51,15 @@ export type WsContext = {
   log?: (line: string) => void;
 };
 
+/** A world client's longest message (a creep's rules) is far below this. */
+const MAX_MESSAGE_BYTES = 256 * 1024;
+
 export function attachWebSocket(context: WsContext) {
-  const wss = new WebSocketServer({ noServer: true });
+  // A broken or huge message closes the socket (the room's has the same).
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: MAX_MESSAGE_BYTES,
+  });
   const broadcasters = new Map<number, Broadcaster>();
 
   const broadcasterOf = (host: WorldHost) => {

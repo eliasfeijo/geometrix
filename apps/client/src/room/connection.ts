@@ -28,7 +28,12 @@ import {
 } from "../connection.ts";
 
 export type RoomFatal =
-  "unauthorized" | "unknownRoom" | "roomClosed" | "outdated";
+  | "unauthorized"
+  | "unknownRoom"
+  | "roomClosed"
+  /** The admin removed this player (P's D22). */
+  | "removed"
+  | "outdated";
 
 export type RoomAck =
   | { ok: true; tick: number }
@@ -64,6 +69,7 @@ export type RoomConnectionDeps = {
 /** Why a close code is final, or null when the socket should come back. */
 function fatalOf(code: number, reason: string): RoomFatal | null {
   if (code === ROOM_CLOSE.unauthorized) return "unauthorized";
+  if (code === ROOM_CLOSE.removed) return "removed";
   if (code !== ROOM_CLOSE.noRoom) return null;
   return reason === "roomClosed" ? "roomClosed" : "unknownRoom";
 }
