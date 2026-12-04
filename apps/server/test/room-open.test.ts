@@ -6,7 +6,6 @@
 import { ROOM_CLOSE, type RoomsResponse } from "@geometrix/protocol";
 import { afterEach, describe, expect, test } from "vitest";
 import { WebSocket } from "ws";
-import { DEFAULT_CONFIG } from "../src/config.ts";
 import { loadConfig } from "../src/config.ts";
 import { Store } from "../src/persistence.ts";
 import {
@@ -288,7 +287,7 @@ describe("restarts", () => {
     const store = new Store(":memory:");
     const first = await testApp({ openRoom: OPEN }, store);
     await first.app.close();
-    const t = await testApp({ ...DEFAULT_CONFIG, openRoom: null }, store);
+    const t = await testApp({ openRoom: null }, store);
     close = t.app.close;
     expect(t.app.openRoom).toBeNull();
     expect(t.app.rooms.find("sala-aberta")!.model.open).toBeUndefined();
