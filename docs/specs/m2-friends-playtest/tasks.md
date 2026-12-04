@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) proposed** 2026-12-04, O1 next once approved. Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; **O1 in progress**. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -125,7 +125,7 @@ PLAYTEST should say to wait ~10 s before posting it.
 still being arranged; and a **separate, individual session with a friend in the US** (open question 2: a friend
 abroad, whose RTT to the owner's machine D12 reads apart). Systems and browsers not known yet.
 
-## O — The open playtest (spec §11; pending the amendment's approval)
+## O — The open playtest (spec §11, approved 2026-12-04)
 
 Branches `m2/playtest-o<n>-<slug>`. No `plan.md` (D13): the technical choices are made per phase and recorded here.
 
@@ -146,9 +146,12 @@ Branches `m2/playtest-o<n>-<slug>`. No `plan.md` (D13): the technical choices ar
 - [ ] The room's own start (D15): the countdown from the result's end, at least one player in "Jogar", in the room's
       view for the clients; a hand start by the admin counts
 - [ ] The form (D16–D19): together then against, a preset drawn among those that fit, places left to normal bots,
-      each human's last DNA; a property over 1–20 humans and both turns: the form always passes `startIssue`
+      each player's DNA in turn unless their "Alternar DNA" is off (then the DNA they picked); a property over 1–20
+      humans and both turns: the form always passes `startIssue`
 - [ ] Away players (D21): no input during a whole battle sends a seated player back to "Assistir", with the reason
       for the client
+- [ ] Entering during a result (D29): a socket that connects while the result runs lands in the room; the result's
+      remaining time comes from the server
 - [ ] `PROTOCOL_VERSION` 14; tests; `npm run check:fast`
 
 ### O3 — The client
@@ -157,6 +160,10 @@ Branches `m2/playtest-o<n>-<slug>`. No `plan.md` (D13): the technical choices ar
 - [ ] The countdown to the room's next battle; the away notice (D21); the questionnaire's invite after the 3rd
       battle (D23)
 - [ ] The admin's "expulsar" and the removed player's screen (D22)
+- [ ] "Alternar DNA" (D18), on by default, in the open room
+- [ ] The result's counter from the server, and landing in the room during a result (D29)
+- [ ] Phones: nothing but text selectable, no callout on a long press (D26); the arena fits the visible height
+      (D27); the session's cards one per screen with the visible one's preview playing (D28)
 - [ ] A Playwright smoke on a real server in open mode; `npm run check`
 
 ### O4 — Pre-flight and the open day

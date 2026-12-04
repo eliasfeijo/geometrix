@@ -1,6 +1,6 @@
 # M2 spec — The friends' playtest
 
-**Status:** Approved (2026-12-04); §11 (the open playtest) Draft · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice P
+**Status:** Approved (2026-12-04; §11, the open playtest, approved the same day) · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice P
 **Related GDD:** [06](../../gdd/06-battles.md) (the combat mode, the kits, the arcane duelist),
 [08](../../gdd/08-chronicle-chat-and-console.md) (talking on Discord) · **ADR:**
 [0005](../../adr/0005-mvp-deploy-vps-websocket.md) (local playtests through a tunnel),
@@ -247,7 +247,8 @@ be booked; the US friend's session runs apart (D25). The owner decided D14–D25
 the agent's recommendation); the details marked *proposal* are the agent's, approved with this amendment.
 
 **Scope warning:** this grows P from two small tools to a server mode, an automatic room and client changes (the
-CLAUDE.md scope guard): the owner chose it knowingly, to unblock the playtest.
+CLAUDE.md scope guard): the owner chose it knowingly, to unblock the playtest. At the approval the owner added the
+phone fixes and the result bug (D26–D29) to the same round, since the open link will reach phones.
 
 ### 11.1 Decisions
 
@@ -257,13 +258,17 @@ CLAUDE.md scope guard): the owner chose it knowingly, to unblock the playtest.
 | D15 | **The room starts battles by itself** | While nothing runs and at least one connected player is in "Jogar", the next battle starts `open.startDelayMs` after the room is back from the result (**15 s**, provisional: about 1 min from one battle's end to the next, with the 45 s result). Everyone sees the countdown. A battle the admin starts by hand also counts |
 | D16 | **Together, then against** | The room alternates: one battle with **every human on one side** against bots, the next with the **humans spread over the sides** (each side's first places before any side's next, as the soak does), bots filling the rest. One human always plays with bots on their side. Humans that do not fit one side play spread |
 | D17 | **Format and arena drawn** | Among the six presets (1×1, 3×3, 5×5, 1×1×1, 3×3×3, 5×5×5), at random among those where the battle's humans fit; with more humans than places, the latest to arrive wait for the next battle |
-| D18 | **Places left become bots** | A human place nobody takes is a bot; a start is never blocked by an empty place. Each human plays the DNA they last picked (*proposal:* a newcomer gets the DNAs in turn, as new places do today) and can change it until the start |
+| D18 | **Places left become bots; DNAs in turn, opt-out** | A human place nobody takes is a bot; a start is never blocked by an empty place. Each player has an **"Alternar DNA"** option, **on by default**: each battle gives them the next DNA in turn (square, triangle, circle). Unchecked, they keep the DNA they pick, battle after battle (owner, at the approval). Either way the DNA can be changed until the start. Only in the open room: in other rooms the admin's form decides, as today |
 | D19 | **Bots on normal** | Every bot of the open room plays at the **normal** reaction, with its DNA's default preset; bot DNAs spread over the three |
 | D20 | **Only the open room** | In open mode visitors can **neither create rooms nor worlds**: the lobby shows only the open room, `POST /api/rooms` and `POST /api/worlds` are refused, and the world's socket `/ws` refuses upgrades. Plus a cap of **`open.maxPlayers` 40** players in the room and **`open.joinsPerMinute` 6** new players per address per minute (the visitor's IP as Cloudflare forwards it, `CF-Connecting-IP`; the socket's address otherwise). Both provisional |
 | D21 | **Away players go back to watching** | A seated human who sent **no input during a whole battle** goes back to "Assistir" after it, with a notice saying why; "Jogar" again brings them back |
 | D22 | **"Expulsar"** | The admin removes a player from the room: their place is freed (a bot from the next battle), their browser's token is refused from then on (a "you were removed" screen). Only that browser: someone insisting comes back from another one |
 | D23 | **The questionnaire invites** | After a player's **3rd battle played** (`open.questionnaireAfter`, provisional), a notice invites them to answer, once per player; the "Questionário" button stays. A room that never closes always accepts answers |
 | D24 | **Recording notice** | The name form of the open room says, before entering: *"As batalhas são gravadas e seu nome aparece no placar e nas gravações. É um teste."* |
+| D26 | **Nothing but text is selectable** | A long press on the arena (or on any game drawing: creeps, actors, the session's covers) selects nothing and opens no callout on a phone; on the desktop the same drawings cannot be selected either. Text stays selectable (owner, 2026-12-04, with the approval; for every room, not only the open one) |
+| D27 | **The arena fills the phone's height** | On a phone the arena grows or shrinks to fit the screen's height (at most 100% of the visible height), with no inner scroll, and takes priority over the panels that compete for the space; the desktop layout does not change (owner, 2026-12-04) |
+| D28 | **The session as a feed on a phone** | On a phone the session's battle cards come one per screen, and the visible card's preview plays by itself, like videos in a social feed; no long press needed. The desktop's grid and hover preview do not change (owner, 2026-12-04) |
+| D29 | **Entering during a result** (a bug the owner found) | Today a player who enters a room while a battle's 45 s result runs is taken to that result, with the whole 45 s on its counter, and then back to the room early when the server's time ends. Fix (*the agent's proposal, owner 2026-12-04*): **who enters during the result lands in the room** (the battle stays reachable from "Última batalha"); and wherever the result is shown, **its counter is the server's remaining time**, so a player who reconnects into it reads the true seconds |
 | D25 | **The US friend apart** | The individual session with a friend in the US is read **apart** from the Brazilian players for D12: it is the high-RTT case, which the owner judges at the checkpoint |
 
 ### 11.2 What stays
@@ -297,4 +302,4 @@ server behaves as today.
 ### 11.5 Open questions of the amendment
 
 1. When is the open day, and which group gets the link?
-2. The admin's name in the room (*proposal:* `GEO_OPEN_ADMIN`, default "Admin")?
+2. ~~The admin's name in the room~~ Answered at the approval: `GEO_OPEN_ADMIN`, default "Admin".

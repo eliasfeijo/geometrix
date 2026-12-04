@@ -398,10 +398,17 @@
     "Jogar"; it **alternates** a battle with every human on one side against bots and one with the humans spread
     over the sides; the format and arena are **drawn** among the presets the humans fit in; **places left are bots**,
     at the **normal** reaction;
+  - each player **alternates DNAs** battle after battle by default, with an option to turn it off and keep the DNA
+    they pick;
   - in the open mode **visitors create no rooms or worlds**, and the room caps its players and the joins per address;
   - a player who **did nothing during a whole battle goes back to watching**;
   - the admin can **expel** a player (that browser only);
   - the questionnaire **invites** each player after their 3rd battle; the name form says the battles are recorded.
+- **Phones** (owner, 2026-12-04, with P's open playtest): a long press on the game's drawings selects nothing (nor on
+  the desktop: only text is selectable); on a phone the arena fits the screen's height with no inner scroll, ahead of
+  the panels, and the session's cards come one per screen with the visible one's preview playing by itself, like a
+  feed (the desktop keeps its grid and hover). **Entering a room during a result** lands in the room, and the result's
+  counter is the server's remaining time.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is
