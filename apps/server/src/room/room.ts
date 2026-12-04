@@ -259,6 +259,7 @@ export class RoomHost {
         rttMs: this.lastRtt.get(p.id) ?? null,
         away: p.away === true,
         alternateDna: p.keepDna !== true,
+        removed: p.removed === true,
       })),
       form: structuredClone(m.form),
       params: m.params,

@@ -32,6 +32,7 @@ export * from "./room.ts";
  * the open mode's room (its config field, "kick" and its close code, the
  * open mode's HTTP refusals; M2 P, spec section 11). 15: the open room's own
  * start, "Alternar DNA", the away players and the result's remaining time
- * (M2 P, D15, D18, D21, D29).
+ * (M2 P, D15, D18, D21, D29). 16: the removed players in the room's view and
+ * the questionnaire's invite in the welcome (M2 P, D22, D23).
  */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;

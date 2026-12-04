@@ -13,7 +13,7 @@ import type {
 import { DNA_GLYPHS, sideLetter } from "../../battle/labels.ts";
 import { duration } from "../../format.ts";
 import { ApiError } from "../../api.ts";
-import { roomLabel } from "../location.ts";
+import { roomName } from "../location.ts";
 import { formatText, summarySizes } from "../format.ts";
 import { roomHttpText } from "../texts.ts";
 
@@ -26,7 +26,7 @@ export function sessionTitle(
 ): string {
   const count = battles === 1 ? "1 batalha" : `${battles} batalhas`;
   const people = players === 1 ? "1 jogador" : `${players} jogadores`;
-  return `Sessão da sala ${roomLabel(code, title)} · ${count} · ${people}`;
+  return `Sessão da ${roomName(code, title).replace(/^Sala/i, "sala")} · ${count} · ${people}`;
 }
 
 /** What a badge is worth (D56). */

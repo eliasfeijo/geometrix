@@ -36,6 +36,7 @@ import {
 import { useRoom, useRoomView } from "./context.ts";
 import { CardOverlay } from "./controls-card.tsx";
 import { placeOf, rttText } from "./format.ts";
+import { PlayerList } from "./players.tsx";
 import { ResultRows } from "./result-rows.tsx";
 import { useTally } from "./use-tally.ts";
 import { playedSeat, type RoomResultSeen, type RoomScreen } from "./store.ts";
@@ -174,6 +175,11 @@ export function RoomBattleScreen({ screen }: { screen: RoomScreen }) {
           <InArena screen={screen} played={played} />
           {you !== undefined && <KitPanel p={you} params={params} />}
           <EventsList lines={lines} />
+          {/* P's D22: the open room runs battle after battle, so its admin
+              expels from here too. */}
+          {view.open && view.admin === me.id && !screen.training && (
+            <PlayerList />
+          )}
         </aside>
       </div>
       {card.shown && (

@@ -70,6 +70,7 @@ export function roomView(patch: Partial<RoomView> = {}): RoomView {
         rttMs: 12,
         away: false,
         alternateDna: true,
+        removed: false,
       },
       {
         id: 2,
@@ -79,6 +80,7 @@ export function roomView(patch: Partial<RoomView> = {}): RoomView {
         rttMs: null,
         away: false,
         alternateDna: true,
+        removed: false,
       },
     ],
     form: {
@@ -111,6 +113,7 @@ export function welcome(patch: Partial<RoomView> = {}): RoomWelcomeMessage {
     defaultParams: PARAMS,
     resultMs: 45000,
     pauseCountdownMs: 3000,
+    questionnaireAfter: null,
     room: roomView(patch),
   };
 }

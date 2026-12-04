@@ -68,6 +68,15 @@ export function roomLabel(code: string, title: string | null): string {
   return title ?? codeText(code);
 }
 
+/**
+ * "Sala <label>", as the bar, the lobby and the session name a room; a title
+ * that already says "Sala" is not said twice ("Sala Aberta").
+ */
+export function roomName(code: string, title: string | null): string {
+  const label = roomLabel(code, title);
+  return /^sala\s/i.test(label) ? label : `Sala ${label}`;
+}
+
 const keyOf = (code: string, slot: string) => `${PREFIX}${slot}:${code}`;
 
 // Storage can throw (private windows, blocked site data): treat it as empty.

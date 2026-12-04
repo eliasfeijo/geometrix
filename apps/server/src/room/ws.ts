@@ -56,6 +56,8 @@ export type RoomSocketContext = {
   defaultParams: BattleParams;
   resultMs: number;
   pauseCountdownMs: number;
+  /** The open room's questionnaire invite (room params `open`, P's D23). */
+  questionnaireAfter: number;
   timers: Timers;
   pingMs: number;
   /** A socket with no pong for this long is dropped (D36). */
@@ -186,6 +188,8 @@ class RoomChannel {
       defaultParams,
       resultMs,
       pauseCountdownMs,
+      questionnaireAfter:
+        this.host.model.open === true ? this.context.questionnaireAfter : null,
       room: this.host.view(),
     });
     this.sync(socket, connection);
