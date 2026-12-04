@@ -990,10 +990,10 @@ only what the game does not record: who struggled, what was said aloud, any stut
 
 ## The open playtest (P's open day)
 
-P's amendment ([spec §11](specs/m2-friends-playtest/spec.md#11-the-open-playtest-amendment-2026-12-04), D14–D30): the combat mode open to
+P's amendment ([spec §11](specs/m2-friends-playtest/spec.md#11-the-open-playtest-amendment-2026-12-04), D14–D34): the combat mode open to
 **anyone with the link**, for a whole day, with **no one organizing**. The server runs in **open mode**: one room of
-its own (no one can create rooms or worlds), which starts battle after battle by itself; visitors type a name and
-watch or play; the owner looks in from time to time through an **admin link** and expels whoever misbehaves. At the
+its own (no one can create rooms or worlds), which starts battle after battle by itself, **bots only while nobody
+plays** and as long as anyone (the admin tab included) is connected (D31); visitors type a name and watch or play; the owner looks in from time to time through an **admin link** and expels whoever misbehaves. At the
 end the owner downloads the session, and the agent writes the record as F4 (visitors named V1…Vn in the
 repository).
 
@@ -1029,32 +1029,36 @@ admin link (keep it to yourself): http://localhost:8080/?room=sala-aberta#token=
 geometrix". The apps keep the preview of an address for a while: post the address that will stay up, and after a
 tunnel restart post the new one rather than editing the old message.
 
-### Group O-0: the owner's check (checkpoint O4, ~15 min)
+### Group O-0: the owner's check (checkpoint O4, second round, ~20 min)
 
-Before posting anywhere:
+The first round (2026-12-04) validated the name form, the away notice, the expulsion, the session's feed on the phone
+and the link preview. This round checks O5 (D31–D34) and what the first one left: **a big arena on the phone and the
+long press**. Use another database for the check, so the open day's holds only the open day: `GEO_DB=~/geo-open/check.db`
+in the server's command (and a fresh `npm run build` on the merged `main`).
 
-1. Server and tunnel as above. Open the **admin link** on the PC: the room, with you as admin and nobody else.
-2. On the **phone on mobile data**, open the visitors' link. Before entering, the name form says *"As batalhas são
-   gravadas e seu nome aparece no placar e nas gravações. É um teste."* Type a name and enter.
-3. On the **PC**, in a private window, open the visitors' link too, enter with another name and press **"Jogar"**:
-   "A próxima batalha começa sozinha em 15 s." shows on both pages, and the battle **starts by itself**. Play it.
-   - The phone watches it: the arena fills the screen's height with no scroll of its own, and a long press on it
-     selects nothing.
-   - In your admin tab (it watches too), "Na sala" is in the battle's right column, with "expulsar".
-4. After the result, wait for the next battle to start by itself; this time **press nothing**: at its end that
-   player goes back to "Assistir", with the notice saying why.
-5. **Expel** the private window's player from the admin tab: its page says "Você foi removido desta sala.", and
-   entering again in the same window shows the same.
-6. On the phone, **"Sessão"**: the battles come one per screen, and the one on screen plays its preview by itself.
-7. Paste the visitors' link in a chat with yourself (WhatsApp or Discord): the preview with the image.
+1. Server and tunnel as above. Open the **admin link** on the PC and stay on the room's screen, pressing nothing: at
+   the top a banner **"Próxima batalha em N s"** counts down from 15, and a **bots' battle** starts by itself (your
+   tab is enough to keep the room going).
+2. On the **phone on mobile data**, open the visitors' link and enter with a name. During a bots' battle the line
+   under the battle's title reads **"Batalha de bots: no fim dela, aperte Jogar para entrar na próxima"**.
+3. At the bots' battle's end, on both: the result's banner at its top, **"Próxima batalha em N s"** with **"(placar X
+   s + preparo 15 s)"** under it, both counting down; then the next bots' battle, on another arena or size.
+4. Let bots' battles run on the phone until a **big one** comes (5 × 5 or 5 × 5 × 5): the arena fits the screen's
+   height with no scroll of its own; a **long press** on the arena (and on a creep) selects nothing and opens no
+   menu. Turn the phone sideways once.
+5. On the **PC**, in a private window, open the visitors' link and enter with another name. Between battles, press
+   **"Jogar"**: the banner goes back to **15 s** on every page (PC, phone, admin tab); press "Assistir" and "Jogar"
+   again: back to 15 each time. Let the battle start with you in it, and play it.
+6. After it, press **"Assistir"** in the private window: the next battle is bots' again.
+7. On the phone, **"Sessão"**: the bots' battles' cards say **"só bots"**; yours does not.
 
 ```
-GROUP O-0
-Q1 Did the room start both battles by itself, with the countdown on both pages?
-Q2 The phone: the arena's fit, the long press, the session's feed. Anything odd?
-Q3 The away notice and the expulsion: as described?
-Q4 The link preview: did it show, in which app?
-Q5 The open day: when, and which group gets the link?
+GROUP O-0, SECOND ROUND
+Q1 Bots' battles with nobody playing: did they start by themselves, one after another? The 15 s between them: OK?
+Q2 The banner (room and result, the parts under it): visible enough on the PC and the phone?
+Q3 "Jogar" and "Assistir" restarting the countdown: did every page show it?
+Q4 The big arena on the phone, sideways too, and the long press: anything odd?
+Q5 Anything to change before posting the link?
 ```
 
 ### The open day
@@ -1067,8 +1071,8 @@ formas geométricas. Fica aberto hoje até <hora>, para quem quiser jogar ou ass
 
 <link do túnel>/?room=sala-aberta
 
-- é só digitar um nome; as batalhas começam sozinhas a cada minuto, contra bots e
-  contra quem mais estiver lá;
+- é só digitar um nome; sempre tem batalha rolando (só bots quando ninguém joga):
+  aperte Jogar para entrar na próxima, contra bots e contra quem mais estiver lá;
 - para jogar precisa de teclado (no celular dá para assistir);
 - as batalhas ficam gravadas, com o nome que você digitar;
 - depois de 3 batalhas o jogo pede um questionário curto: ajuda muito.

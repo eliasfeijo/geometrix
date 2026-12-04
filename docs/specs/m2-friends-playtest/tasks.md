@@ -309,7 +309,7 @@ the start timer), `auto.ts` (`autoForm`, `openFormats`), `model.ts` `openAfter`;
 - [x] D33, client: the banner at the top of the room and of the result ("Próxima batalha em N s"; during a result the
       result's time left plus the start delay, with "(placar X s + preparo 15 s)"); on a bots' battle the spectators'
       line "Batalha de bots: no fim dela, aperte Jogar para entrar na próxima"; phone and desktop
-- [ ] Tests (room, auto, ws, client), `npm run smoke:open` updated (a bots' battle starts with only a spectator; the
+- [x] Tests (room, auto, ws, client), `npm run smoke:open` updated (a bots' battle starts with only a spectator; the
       banner; the countdown restarts on "Jogar"), and PLAYTEST group O-0 rewritten for the checkpoint's second round
       (a bots' battle on a big arena on the phone, the long press, the banner, the restart on "Jogar")
 - [ ] **Checkpoint (owner):** the second round of group O-0; then the open day
