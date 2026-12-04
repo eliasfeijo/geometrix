@@ -110,10 +110,15 @@ crosses the tunnel as plain JSON. By V1's offline readings, a friend receives ~3
 or 3×3×3 and **~22–30 KB/s** in a 5×5 or 5×5×5, instead of ~0.4–1.9 KB/s compressed: above V's 16 KB/s budget, but
 under 0.3 Mbit/s each, so not a blocker for a friend. What adds up is the **owner's upload**: every socket through the
 tunnel (each friend and spectator; the owner's own tab on `localhost` does not cross it) sends the whole battle, so
-about 10 sockets in a 5×5 is ~250–300 KB/s, **~2–2.5 Mbit/s of upload**, which a common fiber plan holds. D6a
-measures the real bytes per socket; the owner's upload speed is to check before the session (open question 5). The
-check did not establish whether the edge or `cloudflared` drops the extension; Tailscale Funnel (a TCP proxy) would
-likely keep it, a reason to compare it in D6a if the upload is short.
+about 10 sockets in a 5×5 is ~250–300 KB/s, **~2–2.5 Mbit/s of upload**. D6a measures the real bytes per socket.
+The check did not establish whether the edge or `cloudflared` drops the extension; Tailscale Funnel (a TCP proxy)
+would likely keep it.
+
+**The owner's connection** (a speed test, 2026-12-04, wired, to a server in the same city): **306 Mbit/s up**, 218
+down, 4 ms idle ping. The session's ~2.5 Mbit/s is under 1% of the upload: compression does not matter for P. The
+same test read **150 ms of ping while the upload was saturated** (bufferbloat): anything else that fills the upload
+during a battle (a cloud backup, a sync, Discord's screen share) would raise every friend's RTT, so the P-0 checklist
+has them off, and Discord carries voice only.
 
 **If the tunnel drops** during the session: the battle running goes on for the friends still connected and the
 disconnected ones' creeps fight by their gambits (V's D22, D36). The owner restarts `cloudflared`, posts the new
@@ -136,7 +141,7 @@ group at a time on the day (D7). Battle formats assume 3 to 7 friends (open ques
 
 | Group | Time | What happens | Answers |
 |---|---|---|---|
-| **P-0 — Before** (the day before and 30 min before) | — | The owner sends the friends a short message: a computer with a keyboard, Chrome or Firefox, headphones, Discord; "use only Modo combate". 30 min before: server, tunnel, phone check (D6b), the room created and **named** (e.g. "Playtest 1"), its link posted on Discord | Q4 |
+| **P-0 — Before** (the day before and 30 min before) | — | The owner sends the friends a short message: a computer with a keyboard, Chrome or Firefox, headphones, Discord; "use only Modo combate". 30 min before: on the owner's machine, nothing else uploading (backups, syncs; no screen share, §5.1); server, tunnel, phone check (D6b), the room created and **named** (e.g. "Playtest 1"), its link posted on Discord | Q4 |
 | **P-1 — Arrival and training** | ~15 min | Each friend opens the link, types a name; the large card opens by itself (first visit). Each one **trains** (1×1 against an easy bot) until they feel ready, while the others arrive. The owner watches each RTT next to the names | Q2, Q3 |
 | **P-2 — Together against bots** | ~15 min | 2–3 battles of **all humans on one side** against bots (e.g. 3×3 or 5×5 with hard bots), free DNA. Low pressure, first teamwork | Q1, Q2 |
 | **P-3 — Humans against humans** | ~30 min | Teams mixed by the owner, bots filling: 3×3, 5×5, and a three-side format (1×1×1 or 3×3×3). Teams reshuffled each battle so nobody always loses | Q1, Q3 |
@@ -188,7 +193,7 @@ Questions 1–3 and 9 answer hypothesis question 1; 4–5 the kits and the dueli
 | Criterion | Target | How it is measured |
 |---|---|---|
 | The tunnel from outside | The phone on mobile data opens the lobby and watches a battle; its RTT shows | D6b, before the session |
-| Through Cloudflare | `soak:room --via`: 0 dropped sockets, every session replays to its hash; bytes per socket recorded, against the owner's upload (§5.1) | D6a's report |
+| Through Cloudflare | `soak:room --via`: 0 dropped sockets, every session replays to its hash; bytes per socket recorded (§5.1) | D6a's report |
 | Every battle recorded | Every scored battle has a record, replays to its hash, and has an RTT for every connected human | `battle verify --log`, D11's report |
 | The session ran | ≥ 12 scored battles; every friend played ≥ 4 and trained at least once; each DNA played by a human in ≥ 3 battles; ≥ 1 battle all triangles | D11's report |
 | The owner alone | No terminal after the start, except a tunnel restart; restarts recorded | The owner's notes |
@@ -229,5 +234,3 @@ the checkpoint's questions in the ROADMAP (and ADR-0009 and the GDD where they a
 3. **Do the friends play on Windows with Chrome or Firefox?** The game was played only on the owner's browsers.
 4. **Should a friend's line in the score survive a tunnel restart** (D2)? Recommended: no code for P; if the owner
    wants it, the alternative is a stable address (Tailscale Funnel), not a change to the room.
-5. **The owner's upload speed.** With no compression through the tunnel (§5.1), a 5×5 with about 10 sockets needs
-   ~2–2.5 Mbit/s of upload from the owner's connection.
