@@ -37,6 +37,13 @@ playtest D6a); the sessions are downloaded locally.
   --out <dir>     runs directory (default runs)
   --via <url>     the clients' address, http(s)://host[:port] with no path
                   (default http://localhost:<port>)
+  --open          the open playtest's room (M2 friends' playtest O4): the
+                  server in open mode, one room, its own; first the
+                  visitors' reach is checked through the clients' address
+                  (no room, world or /ws; the list), then the clients join
+                  it (the join limit per address is checked, and waited
+                  out), and the room starts every battle by itself: the soak
+                  sends no start and no form
 `;
 
 export type SoakRoomOptions = {
@@ -48,6 +55,8 @@ export type SoakRoomOptions = {
   out: string;
   /** The clients' origin when not the local server's (D6a). */
   via: string | undefined;
+  /** The server's open room instead of rooms of the soak's (P's O4). */
+  open: boolean;
 };
 
 export class SoakRoomError extends Error {}
@@ -79,6 +88,7 @@ export function parseSoakRoomArgs(args: readonly string[]): SoakRoomOptions {
         db: { type: "string" },
         out: { type: "string" },
         via: { type: "string" },
+        open: { type: "boolean" },
       },
       strict: true,
     }));
@@ -94,14 +104,19 @@ export function parseSoakRoomArgs(args: readonly string[]): SoakRoomOptions {
     const raw = values[name];
     return raw === undefined ? fallback : integer(name, raw, min, max);
   };
+  const open = values.open === true;
+  if (open && values.rooms !== undefined && values.rooms !== "1") {
+    throw new SoakRoomError("--open plays the server's one open room");
+  }
   return {
-    rooms: number("rooms", 2, 1, 16),
+    rooms: open ? 1 : number("rooms", 2, 1, 16),
     battles: number("battles", 4, 1, 1000),
     seed: number("seed", 42, 0, 2 ** 32 - 1),
     port: number("port", 8087, 1, 65_535),
     db: values.db,
     out: values.out ?? "runs",
     via: values.via === undefined ? undefined : viaOrigin(values.via),
+    open,
   };
 }
 
@@ -363,6 +378,16 @@ export function rttReading(sessions: readonly RoomSessionFile[]): RttReading {
   };
 }
 
+/** What --open checks besides the battles (P's O4). */
+export type OpenReading = {
+  /** The visitors' reach and the join limit, through the clients' address. */
+  checks: { name: string; ok: boolean; detail: string }[];
+  /** Seconds from the room's return after a result to its next battle. */
+  gaps: number[];
+  /** Humans seated in each battle the room drew, and its arena. */
+  drawn: { n: number; arena: string; seated: number }[];
+};
+
 export type SoakRoomResult = {
   id: string;
   options: SoakRoomOptions;
@@ -383,6 +408,8 @@ export type SoakRoomResult = {
   extensions: Record<string, number>;
   /** The server's RTT of the sessions' players (P's D6a). */
   rtt: RttReading;
+  /** The open room's checks and own starts (--open), else null. */
+  open: OpenReading | null;
   /** Sockets the server dropped, rejects by reason and client errors. */
   drops: number;
   rejects: Record<string, number>;
@@ -408,12 +435,13 @@ export function verdicts(result: SoakRoomResult) {
     connected: result.drops === 0,
     onTime: result.server.late === 0,
     bandwidth: five === undefined ? null : five.wire.max <= FRAME_BUDGET,
+    open: result.open === null ? null : result.open.checks.every((c) => c.ok),
   };
 }
 
 export function passed(result: SoakRoomResult): boolean {
   const v = verdicts(result);
-  return v.played && v.replayed && v.connected && v.onTime;
+  return v.played && v.replayed && v.connected && v.onTime && v.open !== false;
 }
 
 export function report(result: SoakRoomResult): string {
@@ -500,10 +528,34 @@ export function report(result: SoakRoomResult): string {
         `${kb(b.states.mean)} | ${kb(b.states.max)} |`,
     ),
     "",
+    ...(result.open === null ? [] : openReport(result.open)),
     ...(result.errors.length > 0
       ? ["## Errors", "", ...result.errors.map((e) => `- ${e}`), ""]
       : []),
   ].join("\n");
+}
+
+function openReport(open: OpenReading): string[] {
+  const gaps = spread(open.gaps);
+  return [
+    "## The open room (--open)",
+    "",
+    `The room started every battle by itself (the soak sent no start): ` +
+      `from its return after a result to the next battle median ` +
+      `${gaps.median.toFixed(1)} s, worst ${gaps.max.toFixed(1)} s.`,
+    "",
+    "| Check | Result |",
+    "| --- | --- |",
+    ...open.checks.map(
+      (c) =>
+        `| ${c.name} | ${c.ok ? "OK" : "FAILED"}${c.detail === "" ? "" : ` (${c.detail})`} |`,
+    ),
+    "",
+    "| Battle | Arena drawn | Humans seated |",
+    "| --- | --- | --- |",
+    ...open.drawn.map((d) => `| ${d.n} | ${d.arena} | ${d.seated} |`),
+    "",
+  ];
 }
 
 export function battlesCsv(result: SoakRoomResult): string {
