@@ -1,6 +1,6 @@
 # M2 spec — The friends' playtest
 
-**Status:** Draft · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice P
+**Status:** Approved (2026-12-04) · **Date:** 2026-12-03 · **Milestone:** M2 — The ambush ([ROADMAP](../../ROADMAP.md)), slice P
 **Related GDD:** [06](../../gdd/06-battles.md) (the combat mode, the kits, the arcane duelist),
 [08](../../gdd/08-chronicle-chat-and-console.md) (talking on Discord) · **ADR:**
 [0005](../../adr/0005-mvp-deploy-vps-websocket.md) (local playtests through a tunnel),
@@ -40,12 +40,12 @@ evidence; the decision is the owner's.
 
 ## 3. Scope decisions this spec assumes
 
-All are the **agent's proposals**, to hold only with the owner's acceptance. None adds gameplay.
+All were the **agent's proposals**, **accepted by the owner with the spec** (2026-12-04). None adds gameplay.
 
 | # | Decision | Default (the agent's recommendation) | Alternatives | Why |
 |---|---|---|---|---|
 | D1 | The tunnel | **Cloudflare Quick Tunnel** (`cloudflared tunnel --url http://localhost:8080`), run **inside WSL** next to the server (§5.1) | Tailscale Funnel as the fallback; ngrok; a named Cloudflare Tunnel; port forwarding (§5.1's table) | No account, no install beyond one binary, an outbound connection (WSL2's NAT and the router do not matter), WebSocket with no setup, Cloudflare edges in Brazil |
-| D2 | The tunnel's address changes on each run | Accepted for P: the tunnel is started once and kept up for the session. If it drops, the owner restarts it and posts the new address on Discord; the friends **enter again with the same name** (§5.1, "If the tunnel drops") | A stable address: Tailscale Funnel (free, needs an account) or a named tunnel (needs a domain, not free) | A room's token is kept per origin (`localStorage`): a new address is a new origin, so the friend is a new player in the room. The session, its battles and the score so far stay; only that friend's line in the score splits |
+| D2 | The tunnel's address changes on each run | Accepted for P (this also answers whether a friend's score line must survive a tunnel restart: no code for P): the tunnel is started once and kept up for the session. If it drops, the owner restarts it and posts the new address on Discord; the friends **enter again with the same name** (§5.1, "If the tunnel drops") | A stable address: Tailscale Funnel (free, needs an account) or a named tunnel (needs a domain, not free) | A room's token is kept per origin (`localStorage`): a new address is a new origin, so the friend is a new player in the room. The session, its battles and the score so far stay; only that friend's line in the score splits |
 | D3 | The server for P | The `main` build (`npm run build`), `npm run server` on port 8080, with a **new database** on WSL's own disk (`GEO_DB=~/geo-p/p.db`) and the default room params. Nothing else heavy runs on the machine during the session (no sweeps, lanes or `dev:*`) | The V2 database | A new database lists only P's room in the lobby (D53 lists every room to whoever opens the site); SQLite on `/mnt/c` is slow; the session must not compete for the CPU |
 | D4 | The lobby's world entry | **No code:** the script tells the friends to use only "Modo combate" | A server option that hides "Novo mundo" | A friend who creates a world starts a bot world on the owner's CPU, but a sentence on Discord prevents it; G is paused, so no world code for P |
 | D5 | Rules during the session | The room's **default params** (AD3's values, every kit on, the 30 s inactivity clock), **unchanged** for the whole session; the rules panel is not used | One block with a kit experiment | Battles comparable with each other and with V1 and V2; the one controlled experiment (the square's wind-up) was decided before P |
@@ -224,13 +224,15 @@ the checkpoint's questions in the ROADMAP (and ADR-0009 and the GDD where they a
 
 ## 9. Prerequisites before the tasks
 
-- The owner's acceptance of D1–D13 (D13: no `plan.md`, a short `tasks.md`).
+- The owner's acceptance of D1–D13: done (2026-12-04). By D13 there is no `plan.md`; the phases are in
+  [tasks.md](tasks.md).
 - No new ADR: the tunnel is ADR-0005's own decision; D12 feeds ADR-0009 without changing it.
 
 ## 10. Open questions
 
+Still open at the approval; answered when the session is booked (they shape P-0's message and the formats, not the
+code):
+
 1. **How many friends, and when?** The formats and the session's length assume 3–7 on one evening.
 2. **Where are they?** All in Brazil is assumed (Cloudflare edges near them); a friend abroad changes D12's reading.
 3. **Do the friends play on Windows with Chrome or Firefox?** The game was played only on the owner's browsers.
-4. **Should a friend's line in the score survive a tunnel restart** (D2)? Recommended: no code for P; if the owner
-   wants it, the alternative is a stable address (Tailscale Funnel), not a change to the room.
