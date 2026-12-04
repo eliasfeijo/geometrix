@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 next**. Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) proposed** 2026-12-04, O1 next once approved. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -70,13 +70,103 @@ Branch `m2/playtest-f1-tools`. No owner question was needed: F1 adds no value or
 
 ## F2 — Pre-flight
 
-- [ ] D6a (agent): a Quick Tunnel to the soak's server and `soak:room -- --via <url>` with the default rooms and
+- [x] D6a (agent): a Quick Tunnel to the soak's server and `soak:room -- --via <url>` with the default rooms and
       battles: 0 dropped sockets, every session replays to its hash; bytes per socket and RTT recorded here
-- [ ] D6b (owner): the tunnel's address on a phone on mobile data, the lobby, a room as a spectator, a battle watched,
+- [x] D6b (owner): the tunnel's address on a phone on mobile data, the lobby, a room as a spectator, a battle watched,
       its RTT read next to its name; the questionnaire read in the game
 - [ ] If D6 fails: the fallback tunnel (spec §5.1) and D6 again
 - [ ] **Checkpoint:** the owner books the session and answers the spec's open questions 1–3 (how many friends and
       when, where they are, their systems and browsers)
+
+### F2 record (2026-12-04)
+
+Branch `m2/playtest-f2-preflight`.
+
+**D6a (agent), passed.** A Quick Tunnel from WSL (`cloudflared` 2026.12.0, `--no-autoupdate`), to the soak's server
+on 8087; the address took about 5 s to come after "Requesting new quick Tunnel" (no error, only quic-go's UDP buffer
+warning), on Cloudflare's **Rio de Janeiro edge** (`gig09`, QUIC). `npm run soak:room -- --via
+https://<random>.trycloudflare.com`, the default 2 rooms × 4 battles, 9.4 min (run `soak-room-20261204-143851-s42`):
+
+| Criterion | Reading |
+|---|---|
+| Sockets | 24 (16 players, 8 spectators) created rooms, joined and played through the tunnel; **0 dropped** |
+| Battles | 8 played (four 5×5, two 3×3×3, a 3×3, a 1×1), 705 battle-seconds, 1 draw; inputs refused: `noBattle` 6 (keys sent as a battle ended) |
+| Replays | Both sessions, every battle at its hash |
+| Server | 0 late ticks of 14,092 (p99 2.3 ms, max 15.4 ms); 4.0% of one core for both rooms; 151 MB |
+| Compression | **None on 24 of 24 sockets**: the tunnel drops `permessage-deflate`, as the spec's check found |
+| RTT (server's pings, 96 player-battles) | Median of the battles' medians **18 ms** (worst 21); p95 median **26 ms**, worst **100 ms** |
+
+Bytes per socket per second during battles (KB, the wire = what each socket read):
+
+| Format | Wire mean | Wire worst | Frames' JSON mean | roomState mean |
+|---|---|---|---|---|
+| 1×1 | 9.3 | 9.4 | 7.6 | 1.6 |
+| 3×3 | 21.3 | 21.4 | 19.5 | 1.6 |
+| 3×3×3 | 25.2 | 25.7 | 23.3 | 1.7 |
+| 5×5 | 29.7 | 32.8 | 27.8 | 1.8 |
+
+**Reading.** The tunnel holds the session's load with nothing dropped. A friend receives up to ~33 KB/s (~0.27 Mbit/s)
+in a 5×5; ten sockets through the tunnel are ~300 KB/s (~2.4 Mbit/s) of the owner's 306 Mbit/s upload, as spec
+§5.1 expected. The wire is the JSON plus 9–11 bytes per frame (WebSocket headers, pings, acks): `bytesRead` on `wss`
+counts the cleartext WebSocket bytes, not TLS (**F1 interpretation 5 confirmed**). The RTT is the machine's own round
+trip through the Rio edge and back (the soak's clients run on the same machine), so a friend's RTT will be this
+**plus their own path to their nearest edge**; the 100 ms worst p95 is one player-battle, the rest stayed near
+26 ms. The 16 KB/s budget (V's spec) is over in every format but the 1×1, as expected with no compression: a reading,
+not a P gate (spec §5.1).
+
+**D6b (owner), passed** (2026-12-04, a server and tunnel the agent started on 8080 with a scratch database; Rio
+edge `gig11`). The phone on mobile data opened the lobby and the room at once (the owner's first look at the game on
+a phone) and watched a 1×1 the owner played: fluid as a spectator; playing needs a keyboard, as expected. Its RTT
+stayed around **50–100 ms**, oscillating, with no slowness felt in the battle or the interface. The questionnaire read
+in the game: no change. The new address answered `curl` only a few seconds after `cloudflared` registered (DNS), so
+PLAYTEST should say to wait ~10 s before posting it.
+
+**The session (open questions 1–3), partly answered:** the plan is the owner and **3 friends in Brazil**, the date
+still being arranged; and a **separate, individual session with a friend in the US** (open question 2: a friend
+abroad, whose RTT to the owner's machine D12 reads apart). Systems and browsers not known yet.
+
+## O — The open playtest (spec §11; pending the amendment's approval)
+
+Branches `m2/playtest-o<n>-<slug>`. No `plan.md` (D13): the technical choices are made per phase and recorded here.
+
+### O1 — The open mode and its protections (server, protocol)
+
+- [ ] `params/room.json` `open` (`startDelayMs` 15000, `maxPlayers` 40, `joinsPerMinute` 6, `questionnaireAfter` 3),
+      in the room params' schema; provisional
+- [ ] `GEO_OPEN_ROOM` (and the admin's name): the server creates the open room, or reopens it by its address after a
+      restart, and prints the admin link; the admin role never passes on and the room never closes for being empty
+      (D14)
+- [ ] Open mode refuses `POST /api/rooms`, `POST /api/worlds` and the world's `/ws`; `GET /api/config` names the
+      open room; the caps on players and joins per address (D20); `/ws` gets a message size limit in every mode
+- [ ] "Expulsar" (D22): the admin's `kick` command, the place freed, the token refused from then on
+- [ ] Tests through the HTTP and socket paths; `npm run check:fast`
+
+### O2 — The automatic room (server)
+
+- [ ] The room's own start (D15): the countdown from the result's end, at least one player in "Jogar", in the room's
+      view for the clients; a hand start by the admin counts
+- [ ] The form (D16–D19): together then against, a preset drawn among those that fit, places left to normal bots,
+      each human's last DNA; a property over 1–20 humans and both turns: the form always passes `startIssue`
+- [ ] Away players (D21): no input during a whole battle sends a seated player back to "Assistir", with the reason
+      for the client
+- [ ] `PROTOCOL_VERSION` 14; tests; `npm run check:fast`
+
+### O3 — The client
+
+- [ ] The lobby in open mode (only the open room); the name form's recording notice (D24)
+- [ ] The countdown to the room's next battle; the away notice (D21); the questionnaire's invite after the 3rd
+      battle (D23)
+- [ ] The admin's "expulsar" and the removed player's screen (D22)
+- [ ] A Playwright smoke on a real server in open mode; `npm run check`
+
+### O4 — Pre-flight and the open day
+
+- [ ] `soak:room --open`: the soak's clients join the server's open room (players in "Jogar", spectators) and
+      follow the battles it starts by itself, through the tunnel (`--via`): 0 drops, every battle replays
+- [ ] The protections checked through the tunnel (no room, world or `/ws`; the caps)
+- [ ] PLAYTEST: the open day's setup, the admin link, the message for the group (Portuguese), what to watch
+- [ ] **Checkpoint (owner):** the open mode on the PC and the phone, one battle started by the room; then the open
+      day, the session downloaded; the record as F4 (visitors V1…Vn, their RTT apart from the friends')
 
 ## F3 — The session (checkpoint P)
 
