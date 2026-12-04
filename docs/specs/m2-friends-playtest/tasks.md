@@ -22,7 +22,7 @@
       and duelist moves, RTT median and p95 per battle, trainings if the session holds them) and the answers by
       question; players by name in `runs/` (the record in the repo uses J1…Jn, D10). Tested on a small session
       fixture; run once on a V2 session file (D11)
-- [ ] `params/questions.txt`: the ten questions of spec §5.3, one per line; checked in the game's form
+- [x] `params/questions.txt`: the ten questions of spec §5.3, one per line; checked in the game's form
 - [ ] [PLAYTEST](../../PLAYTEST.md): "The friends' playtest (checkpoint P)", with the setup (spec §5.1: server,
       tunnel, the phone check, nothing else uploading, keeping the machine awake, "Baixar sessão"), what to do if the
       tunnel drops, the fallback (Tailscale Funnel) in short, the message to the friends (P-0) in Portuguese, and the
