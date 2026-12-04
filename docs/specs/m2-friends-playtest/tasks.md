@@ -256,8 +256,14 @@ Record (2026-12-04, the pre-flight):
   0 drops, 0 late ticks of 4,623, both battles replayed; CPU 7.9 % of one core; 7/7 checks (the config names the open
   room; no room, no world, no `/ws`; the list has the open room alone; the join limit refused the 7th; nobody who
   pressed keys sent back to watching).
-- **Through the tunnel** (a Cloudflare Quick Tunnel, `--via https://<random>.trycloudflare.com`, 4 battles): running
-  at the merge; its numbers follow in a `docs` commit.
+- **Through the tunnel** (a Cloudflare Quick Tunnel, `--via https://<random>.trycloudflare.com`, 4 battles, 11.3 min,
+  `runs/soak-room-20261204-171813-s42`): **OK**. The 7 checks held from outside (the 403s, the list, the 7th join
+  refused); the room drew `tres-5x5x5` three times and `tres-3x3x3` once, 8 humans seated each time, 15.0–15.1 s
+  between battles; 0 drops; the 4 battles replayed; 0 late ticks of 7,463 (p99 2.6 ms); 2.5 % of one core, 132 MB;
+  RTT median of the medians 23 ms (worst 28), p95 worst 44 ms; inputs refused `noBattle` 2 (keys as a battle ended).
+  **No compression on 13 of 13 sockets** (as D6a found): wire per socket 24.1 KB/s in a 3×3×3 and **37.8 KB/s mean,
+  39.7 worst, in a 5×5×5**. The open room's ceiling, 40 sockets in a 5×5×5, is ~1.6 MB/s (~13 Mbit/s) of the owner's
+  upload, ~4 % of the 306 Mbit/s measured: not a limit.
 - **The tunnel's headers**, read with a scratch server behind a Quick Tunnel: `CF-Connecting-IP` arrives on every
   request and a client's own `CF-Connecting-IP` is **refused by Cloudflare** (error 1000), so the join limit counts the
   real visitor (O1's `visitorAddress`); `X-Forwarded-Proto: https` and the tunnel's `Host` arrive too (the preview's
