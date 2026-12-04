@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; O2 ✅; **O3 next**. Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; O2 ✅; O3 ✅; **O4 next**. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -199,16 +199,41 @@ Interpretations to validate (O4 or the open day):
 
 ### O3 — The client
 
-- [ ] The lobby in open mode (only the open room); the name form's recording notice (D24)
-- [ ] The countdown to the room's next battle; the away notice (D21); the questionnaire's invite after the 3rd
+- [x] The lobby in open mode (only the open room); the name form's recording notice (D24)
+- [x] The countdown to the room's next battle; the away notice (D21); the questionnaire's invite after the 3rd
       battle (D23)
-- [ ] The admin's "expulsar" and the removed player's screen (D22)
-- [ ] "Alternar DNA" (D18), on by default, in the open room
-- [ ] The result's counter from the server, and landing in the room during a result (D29; the counter's line and
+- [x] The admin's "expulsar" and the removed player's screen (D22)
+- [x] "Alternar DNA" (D18), on by default, in the open room
+- [x] The result's counter from the server, and landing in the room during a result (D29; the counter's line and
       the landing were done in O2: check them on a real page)
-- [ ] Phones: nothing but text selectable, no callout on a long press (D26); the arena fits the visible height
+- [x] Phones: nothing but text selectable, no callout on a long press (D26); the arena fits the visible height
       (D27); the session's cards one per screen with the visible one's preview playing (D28)
-- [ ] A Playwright smoke on a real server in open mode; `npm run check`
+- [x] The link preview (D30, the owner's addition during O3): the image and the tags of the lobby and of a room
+- [x] A Playwright smoke on a real server in open mode; `npm run check`
+
+**O3 record (2026-12-04).** Branch `m2/playtest-o3-client`. `npm run smoke:open` (`scripts/capture/open.ts`): 22 of
+22 checks (the result's counter read 44 s; it is checked when its panel is up, so a run may have 21) on a real server in open mode (HTTP reach, the preview, the lobby, the recording notice, the countdown and
+the room's own battle, the phone's arena with no inner scroll and nothing selectable, "expulsar" and the removed
+screen, a phone entering during the result landing in the room, the next countdown, the session as a feed playing
+the card on screen). **`PROTOCOL_VERSION` 16** (`removed` per player in the view, `questionnaireAfter` in the
+welcome). The phone's arena measured with the probe: before, on a 390×664 iPhone the main column was 317 px with an
+inner scroll of 149 px and the arena 370 px; after, the column is the whole 644 px and the arena box 548 px (the
+landscape 750×342: arena box 730×249 instead of 192×192); the desktop's numbers unchanged. The preview's image
+`apps/client/public/og.png` comes from `node scripts/capture/og-image.ts`; `apps/server/src/share.ts` fills the tags.
+
+Interpretations to validate (O4 or the open day):
+1. **"Expulsar" only in the open room**, in "Na sala" and also in the battle's side column (the open room runs battle
+   after battle, so its admin is mostly on the battle screen); the open room's admin has no "tornar admin" (D14).
+2. The removed players leave "Na sala" (the score keeps their rows).
+3. The invite (D23) shows once per browser and player, set aside by "Responder" or "Agora não", and never after the
+   answers were sent from this page.
+4. Phones: D27 and the layout by width (≤ 820 px) or height (≤ 540 px); D28 by "no hover" (touch screens, tablets
+   included); D26 everywhere (every SVG, image and button, and the arena's stage).
+5. The preview names a room as the client's bar does ("Sala <name>", not twice when the name starts with "Sala",
+   which also fixed "Sala Sala Aberta" in the bar, the lobby and the session); a closed, unknown or (in open mode)
+   other room gets the game's preview. One image for both, the game's shapes and name.
+6. The image's and og:url's address come from `X-Forwarded-Proto`/`X-Forwarded-Host` (the tunnel's), else `Host`;
+   a host that is not a plain name gives relative addresses.
 
 ### O4 — Pre-flight and the open day
 
