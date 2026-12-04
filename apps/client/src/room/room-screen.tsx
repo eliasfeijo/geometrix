@@ -4,15 +4,14 @@
 
 import { useEffect, useState } from "preact/hooks";
 import { isFormField } from "../battle/use-battle-keys.ts";
-import { useNow } from "../battle/use-now.ts";
 import { cardSeen, saveCardSeen } from "./card-seen.ts";
 import { AdminForm } from "./admin-form.tsx";
 import { useRoom, useRoomView } from "./context.ts";
 import { CardOverlay, ControlsCard } from "./controls-card.tsx";
 import { modeText, placeOf, rttText, standingText } from "./format.ts";
 import { roomLink, roomName } from "./location.ts";
+import { NextBattleBanner } from "./next-battle.tsx";
 import {
-  autoStartText,
   AWAY_NOTICE,
   battlesPlayed,
   inviteSetAside,
@@ -62,6 +61,7 @@ export function RoomScreen() {
   return (
     <div class="room">
       <RoomBar />
+      <NextBattleBanner />
       <div class="room-body">
         <div class="room-main">
           {admin ? <AdminForm /> : <PlaceList />}
@@ -135,8 +135,6 @@ export function PlayActions() {
   const room = useRoomView();
   const [dialog, setDialog] = useState<"train" | "questions" | null>(null);
   const [aside, setAside] = useState(false);
-  const startsAt = store.autoStartAt.value;
-  const now = useNow(startsAt !== null);
   if (room === null) return null;
   const { view, info, me } = room;
   const invited = invites(
@@ -196,9 +194,6 @@ export function PlayActions() {
             (a cada batalha, o próximo: quadrado, triângulo, círculo)
           </span>
         </label>
-      )}
-      {startsAt !== null && (
-        <p class="room-auto">{autoStartText(startsAt, now)}</p>
       )}
       {me.away && me.mode === "watch" && <p class="room-away">{AWAY_NOTICE}</p>}
       {invited && (

@@ -33,6 +33,7 @@ export type RoomInfo = Pick<
   | "resultMs"
   | "pauseCountdownMs"
   | "questionnaireAfter"
+  | "startDelayMs"
 >;
 
 export type RoomScreen = FramedScreen & {
@@ -140,6 +141,7 @@ export class RoomStore {
       case "roomWelcome": {
         const { playerId, arenas, presets, defaultParams } = message;
         const { resultMs, pauseCountdownMs, questionnaireAfter } = message;
+        const { startDelayMs } = message;
         this.info.value = {
           playerId,
           arenas,
@@ -148,6 +150,7 @@ export class RoomStore {
           resultMs,
           pauseCountdownMs,
           questionnaireAfter,
+          startDelayMs,
         };
         // A new socket: its opening follows when there is one.
         this.screen.value = null;

@@ -277,8 +277,20 @@ export class RoomHost {
         this.options.catalog,
       ),
       open: m.open === true,
-      autoStartMs: this.autoAt === null ? null : this.autoAt - this.now,
+      autoStartMs: this.nextStartMs(),
     };
+  }
+
+  /**
+   * The open room's next start, ms from now (P's D15, D33): its own start's
+   * time left, or while a result shows its time left plus the start's delay
+   * (the room starts one then with anyone connected, D31); else null.
+   */
+  private nextStartMs(): number | null {
+    if (this.autoAt !== null) return this.autoAt - this.now;
+    const left = this.resultRemaining();
+    if (this.current.open !== true || left === null) return null;
+    return left + this.options.roomParams.open.startDelayMs;
   }
 
   /**

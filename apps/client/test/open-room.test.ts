@@ -4,8 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  autoStartText,
+  botsBattle,
   inviteSetAside,
+  nextBattleText,
   invites,
   present,
   setInviteAside,
@@ -29,12 +30,31 @@ function memoryStorage(): Storage {
 }
 
 describe("the open room", () => {
-  it("counts down in whole seconds, up", () => {
-    expect(autoStartText(15_000, 0)).toBe(
-      "A próxima batalha começa sozinha em 15 s.",
+  it("counts down in whole seconds, up; a result's parts (D33)", () => {
+    expect(nextBattleText(15_000, 0, 15_000, false)).toEqual({
+      title: "Próxima batalha em 15 s",
+      parts: null,
+    });
+    expect(nextBattleText(15_000, 14_001, 15_000, false).title).toBe(
+      "Próxima batalha em 1 s",
     );
-    expect(autoStartText(15_000, 14_001)).toContain("em 1 s");
-    expect(autoStartText(15_000, 16_000)).toContain("em 0 s");
+    expect(nextBattleText(15_000, 16_000, 15_000, false).title).toBe(
+      "Próxima batalha em 0 s",
+    );
+    // A result with 30 s left, 15 s of delay after it.
+    expect(nextBattleText(45_000, 0, 15_000, true)).toEqual({
+      title: "Próxima batalha em 45 s",
+      parts: "(placar 30 s + preparo 15 s)",
+    });
+    expect(nextBattleText(45_000, 30_500, 15_000, true).parts).toBe(
+      "(placar 0 s + preparo 15 s)",
+    );
+    expect(nextBattleText(45_000, 0, null, true).parts).toBeNull();
+  });
+
+  it("tells a bots' battle by its seats (D31)", () => {
+    expect(botsBattle([{ player: null }, { player: null }])).toBe(true);
+    expect(botsBattle([{ player: null }, { player: 2 }])).toBe(false);
   });
 
   it("invites after the battles played, once, not after an answer", () => {

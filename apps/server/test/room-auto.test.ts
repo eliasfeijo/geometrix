@@ -264,10 +264,11 @@ describe("the open room's own battles (D15, D18, D21)", () => {
     });
     expect(
       host.view().autoStartMs,
-      "no start while the result shows",
-    ).toBeNull();
+      "while the result shows: its time and the delay (D33)",
+    ).toBe(resultMs + startDelayMs);
     timers.advance(1000);
     expect(host.resultRemaining()).toBe(resultMs - 1000);
+    expect(host.view().autoStartMs).toBe(resultMs - 1000 + startDelayMs);
     timers.advance(resultMs - 1000);
     expect(host.phase).toBe("waiting");
     expect(host.view().autoStartMs).toBe(startDelayMs);

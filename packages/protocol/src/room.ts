@@ -113,7 +113,8 @@ export type RoomView = {
   open: boolean;
   /**
    * The open room's own start (P's D15): ms left when sent, or null when
-   * none is coming.
+   * none is coming. While a result shows, its time left plus the start's
+   * delay (P's D33).
    */
   autoStartMs: number | null;
 };
@@ -325,6 +326,11 @@ export type RoomWelcomeMessage = {
    * (P's D23, room params `open.questionnaireAfter`); null elsewhere.
    */
   questionnaireAfter: number | null;
+  /**
+   * The open room's start delay after a result (room params
+   * `open.startDelayMs`, P's D15, D33); null elsewhere.
+   */
+  startDelayMs: number | null;
   room: RoomView;
 };
 

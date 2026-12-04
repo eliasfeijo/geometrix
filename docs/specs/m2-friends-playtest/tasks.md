@@ -306,7 +306,7 @@ the start timer), `auto.ts` (`autoForm`, `openFormats`), `model.ts` `openAfter`;
 - [x] D34: a battle is bots-only when its form has no human place; the session marks it (derived or a field, the
       simplest), `geo room report` counts bots' battles apart (their own line, out of the visitors' tables), and the
       session's cards say "só bots"
-- [ ] D33, client: the banner at the top of the room and of the result ("Próxima batalha em N s"; during a result the
+- [x] D33, client: the banner at the top of the room and of the result ("Próxima batalha em N s"; during a result the
       result's time left plus the start delay, with "(placar X s + preparo 15 s)"); on a bots' battle the spectators'
       line "Batalha de bots: no fim dela, aperte Jogar para entrar na próxima"; phone and desktop
 - [ ] Tests (room, auto, ws, client), `npm run smoke:open` updated (a bots' battle starts with only a spectator; the
