@@ -389,6 +389,19 @@
     [spec §6](../specs/m2-combat-mode/spec.md)): the session orders by them, ranks on a podium the three with the most
     points, players and bots (all their badges summed), and shows each earner in their side's color; one against many reads "sozinho: N kills", asks a side that started with at
     least 2 and explains itself under the pointer.
+- **The open room** (owner, design round 2026-12-04, slice P's open playtest;
+  [spec §11](../specs/m2-friends-playtest/spec.md), D14–D25; numbers provisional): a room that **runs by itself**
+  for a public playtest through the tunnel:
+  - the **server creates it** at start and gives the owner an **admin link**; no human admin is needed and the role
+    never passes to a visitor;
+  - it **starts each battle by itself** about 15 s after the room is back from the result, when someone is in
+    "Jogar"; it **alternates** a battle with every human on one side against bots and one with the humans spread
+    over the sides; the format and arena are **drawn** among the presets the humans fit in; **places left are bots**,
+    at the **normal** reaction;
+  - in the open mode **visitors create no rooms or worlds**, and the room caps its players and the joins per address;
+  - a player who **did nothing during a whole battle goes back to watching**;
+  - the admin can **expel** a player (that browser only);
+  - the questionnaire **invites** each player after their 3rd battle; the name form says the battles are recorded.
 
 ## Proposal
 See [ADR-0001](../adr/0001-world-and-battle-as-separate-simulations.md). The world side of the contract is
