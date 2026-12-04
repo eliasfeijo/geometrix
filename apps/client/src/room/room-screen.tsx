@@ -4,12 +4,22 @@
 
 import { useEffect, useState } from "preact/hooks";
 import { isFormField } from "../battle/use-battle-keys.ts";
+import { useNow } from "../battle/use-now.ts";
 import { cardSeen, saveCardSeen } from "./card-seen.ts";
 import { AdminForm } from "./admin-form.tsx";
 import { useRoom, useRoomView } from "./context.ts";
 import { CardOverlay, ControlsCard } from "./controls-card.tsx";
 import { modeText, placeOf, rttText, standingText } from "./format.ts";
-import { roomLabel, roomLink } from "./location.ts";
+import { roomLink, roomName } from "./location.ts";
+import {
+  autoStartText,
+  AWAY_NOTICE,
+  battlesPlayed,
+  inviteSetAside,
+  invites,
+  inviteText,
+  setInviteAside,
+} from "./open-room.ts";
 import { PlaceList } from "./places.tsx";
 import { LastBattle, PlayerList, ScoreTable } from "./players.tsx";
 import { QuestionnaireDialog } from "./questionnaire.tsx";
@@ -103,7 +113,7 @@ export function RoomBar() {
       <button class="ghost" onClick={leave}>
         ← Início
       </button>
-      <strong>Sala {roomLabel(code, view.title)}</strong>
+      <strong>{roomName(code, view.title)}</strong>
       <button onClick={copy}>{copied ? "copiado" : "copiar link"}</button>
       <span class="spacer" />
       <span>
@@ -121,11 +131,25 @@ export function RoomBar() {
 
 /** "Jogar" and "Assistir", and where one stands (notes 4 and 6). */
 export function PlayActions() {
-  const { control, openSession } = useRoom();
+  const { code, control, store, openSession } = useRoom();
   const room = useRoomView();
   const [dialog, setDialog] = useState<"train" | "questions" | null>(null);
+  const [aside, setAside] = useState(false);
+  const startsAt = store.autoStartAt.value;
+  const now = useNow(startsAt !== null);
   if (room === null) return null;
-  const { view, me } = room;
+  const { view, info, me } = room;
+  const invited = invites(
+    view,
+    me.id,
+    info.questionnaireAfter,
+    store.questionnaire.value.sentAt !== null,
+    aside || inviteSetAside(window.localStorage, code, me.id),
+  );
+  const putAside = () => {
+    setInviteAside(window.localStorage, code, me.id);
+    setAside(true);
+  };
   const mode = (value: "play" | "watch", label: string) => (
     <button
       class={me.mode === value ? "active" : undefined}
@@ -155,6 +179,45 @@ export function PlayActions() {
         <button onClick={() => openSession(null)}>Sessão</button>
       </div>
       <p class="muted">{standingText(view, me)}</p>
+      {view.open && (
+        <label class="room-check">
+          <input
+            type="checkbox"
+            checked={me.alternateDna}
+            onChange={(e) =>
+              void control.send({
+                type: "alternateDna",
+                on: e.currentTarget.checked,
+              })
+            }
+          />{" "}
+          Alternar DNA{" "}
+          <span class="muted">
+            (a cada batalha, o próximo: quadrado, triângulo, círculo)
+          </span>
+        </label>
+      )}
+      {startsAt !== null && (
+        <p class="room-auto">{autoStartText(startsAt, now)}</p>
+      )}
+      {me.away && me.mode === "watch" && <p class="room-away">{AWAY_NOTICE}</p>}
+      {invited && (
+        <div class="room-invite">
+          <p>{inviteText(battlesPlayed(view, me.id))}</p>
+          <p class="room-buttons">
+            <button
+              class="primary"
+              onClick={() => {
+                putAside();
+                setDialog("questions");
+              }}
+            >
+              Responder
+            </button>
+            <button onClick={putAside}>Agora não</button>
+          </p>
+        </div>
+      )}
       {dialog === "train" && <TrainingDialog onClose={close} />}
       {dialog === "questions" && <QuestionnaireDialog onClose={close} />}
     </section>

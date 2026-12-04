@@ -32,6 +32,7 @@ export type RoomInfo = Pick<
   | "defaultParams"
   | "resultMs"
   | "pauseCountdownMs"
+  | "questionnaireAfter"
 >;
 
 export type RoomScreen = FramedScreen & {
@@ -103,6 +104,11 @@ export function playedSeat(screen: RoomScreen, player: number): number | null {
   return screen.current.participants.some((p) => p.id === id) ? id : null;
 }
 
+/** When the room's own start comes, on the page's clock (P's D15). */
+function startAt(room: RoomView, now: number): number | null {
+  return room.autoStartMs === null ? null : now + room.autoStartMs;
+}
+
 /** How much of a new round trip goes into the average (per mille). */
 const RTT_WEIGHT_PERMILLE = 200;
 
@@ -120,6 +126,8 @@ export class RoomStore {
   /** The last params file the admin imported here (plan 7.3, note 7). */
   readonly imported = signal<string | null>(null);
   readonly questionnaire = signal<Questionnaire>(EMPTY_QUESTIONNAIRE);
+  /** The open room's own start (P's D15), on this page's clock; or null. */
+  readonly autoStartAt = signal<number | null>(null);
   /**
    * The battle inputs' round trip, smoothed (ms): how far the predict motion
    * option lets one's creep run ahead. 0 until one comes back.
@@ -131,7 +139,7 @@ export class RoomStore {
     switch (message.type) {
       case "roomWelcome": {
         const { playerId, arenas, presets, defaultParams } = message;
-        const { resultMs, pauseCountdownMs } = message;
+        const { resultMs, pauseCountdownMs, questionnaireAfter } = message;
         this.info.value = {
           playerId,
           arenas,
@@ -139,15 +147,18 @@ export class RoomStore {
           defaultParams,
           resultMs,
           pauseCountdownMs,
+          questionnaireAfter,
         };
         // A new socket: its opening follows when there is one.
         this.screen.value = null;
         this.hold.value = null;
         this.room.value = message.room;
+        this.autoStartAt.value = startAt(message.room, now);
         return;
       }
       case "roomState": {
         this.room.value = message.room;
+        this.autoStartAt.value = startAt(message.room, now);
         const info = this.info.value;
         if (info === null) return;
         const screen = screenAfter(

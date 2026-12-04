@@ -3,11 +3,12 @@
 // the pages of a room that is not there or has closed.
 
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
-import { ApiError } from "../api.ts";
+import { useEffect, useState } from "preact/hooks";
+import { ApiError, serverConfig } from "../api.ts";
 import { loadName, saveName } from "../session.ts";
 import { joinRoom } from "./api.ts";
 import { codeText, guestName, saveRoomToken } from "./location.ts";
+import { RECORDING_NOTICE } from "./open-room.ts";
 import { roomHttpText } from "./texts.ts";
 import "./room.css";
 
@@ -42,6 +43,14 @@ export function RoomEntry(props: {
   const [error, setError] = useState(props.message);
   const [busy, setBusy] = useState(false);
   const [closed, setClosed] = useState(false);
+  // P's D24: the open room says it records before one enters.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    serverConfig().then(
+      (config) => setOpen(config.openRoom === props.code.toLowerCase()),
+      () => {},
+    );
+  }, [props.code]);
   const submit = async (event: Event) => {
     event.preventDefault();
     setBusy(true);
@@ -70,6 +79,7 @@ export function RoomEntry(props: {
             onInput={(e) => setName(e.currentTarget.value)}
           />
         </label>
+        {open && <p class="room-recording">{RECORDING_NOTICE}</p>}
         <p>
           <button class="primary" disabled={busy}>
             Entrar na sala

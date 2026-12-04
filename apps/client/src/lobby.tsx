@@ -44,12 +44,22 @@ type Props = {
 };
 
 export function Lobby(props: Props) {
-  const { slot, highlight, message, onEnter } = props;
+  const { slot, message, onEnter } = props;
   const storage = window.localStorage;
   const [worlds, setWorlds] = useState<WorldSummary[] | null>(null);
   const [error, setError] = useState<string | null>(message);
   const [name, setName] = useState(() => loadName(storage));
   const [busy, setBusy] = useState(false);
+  // P's D20: a server in open mode has only its room; null until known.
+  const [openRoom, setOpenRoom] = useState<string | null | undefined>(
+    undefined,
+  );
+  useEffect(() => {
+    serverConfig().then(
+      (config) => setOpenRoom(config.openRoom),
+      () => setOpenRoom(null),
+    );
+  }, []);
 
   const refresh = () =>
     listWorlds()
@@ -118,13 +128,15 @@ export function Lobby(props: Props) {
         {error !== null && <p class="error">{error}</p>}
       </section>
 
-      <CombatMode
-        slot={slot}
-        name={name}
-        disabled={busy}
-        onRoom={props.onRoom}
-        onError={setError}
-      />
+      {openRoom === null && (
+        <CombatMode
+          slot={slot}
+          name={name}
+          disabled={busy}
+          onRoom={props.onRoom}
+          onError={setError}
+        />
+      )}
 
       <LobbyRooms
         refreshMs={REFRESH_MS}
@@ -132,14 +144,42 @@ export function Lobby(props: Props) {
         onSession={props.onRoomSession}
       />
 
+      {openRoom === null && (
+        <Worlds
+          {...props}
+          worlds={worlds}
+          busy={busy}
+          join={(id, team) => void join(id, team)}
+          onCreated={(id) => {
+            void refresh();
+            setError(null);
+            document.getElementById(`world-${id}`)?.scrollIntoView();
+          }}
+          onError={setError}
+        />
+      )}
+    </main>
+  );
+}
+
+/** The worlds, out of sight on a server in open mode (P's D20). */
+function Worlds(
+  props: Props & {
+    worlds: WorldSummary[] | null;
+    busy: boolean;
+    join(worldId: number, team: number): void;
+    onCreated(id: number): void;
+    onError(text: string): void;
+  },
+) {
+  const { slot, highlight, onEnter, worlds, busy, join } = props;
+  const storage = window.localStorage;
+  return (
+    <>
       <CreateWorld
         disabled={busy}
-        onCreated={(id) => {
-          void refresh();
-          setError(null);
-          document.getElementById(`world-${id}`)?.scrollIntoView();
-        }}
-        onError={setError}
+        onCreated={props.onCreated}
+        onError={props.onError}
       />
 
       <ReplayFile onOpen={props.onReplayFile} />
@@ -191,7 +231,7 @@ export function Lobby(props: Props) {
                     {session === null && (
                       <button
                         disabled={busy}
-                        onClick={() => void join(world.id, team)}
+                        onClick={() => join(world.id, team)}
                       >
                         Entrar
                       </button>
@@ -218,7 +258,7 @@ export function Lobby(props: Props) {
           );
         })}
       </section>
-    </main>
+    </>
   );
 }
 

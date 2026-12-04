@@ -85,6 +85,8 @@ export type RoomPlayerView = {
   away: boolean;
   /** "Alternar DNA" (P's D18): on unless they keep their pick. */
   alternateDna: boolean;
+  /** The admin removed them (P's D22). */
+  removed: boolean;
 };
 
 /** The room as everyone in it sees it (roomState), no tokens. */
@@ -308,6 +310,11 @@ export type RoomWelcomeMessage = {
   resultMs: number;
   /** The pause's countdown, both ways (room params `pause.countdownMs`). */
   pauseCountdownMs: number;
+  /**
+   * The open room's questionnaire invite after this many battles played
+   * (P's D23, room params `open.questionnaireAfter`); null elsewhere.
+   */
+  questionnaireAfter: number | null;
   room: RoomView;
 };
 

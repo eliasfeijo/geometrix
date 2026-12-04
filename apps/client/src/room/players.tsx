@@ -12,6 +12,7 @@ import {
   scoreTitle,
   sortedScore,
 } from "./format.ts";
+import { present } from "./open-room.ts";
 import { rankedBadges } from "./session/texts.ts";
 import { useSessionData } from "./session/use-session.ts";
 
@@ -25,11 +26,25 @@ export function PlayerList() {
       void control.send({ type: "passAdmin", to });
     }
   };
+  // P's D22: only the browser's token; whoever insists comes back another way.
+  const kick = (player: number, name: string) => {
+    if (
+      window.confirm(
+        `Expulsar ${name} da sala? O navegador dele não entra mais.`,
+      )
+    ) {
+      void control.send({ type: "kick", player });
+    }
+  };
+  const players = present(view);
+  // P's D14: the open room's admin never passes the role on.
+  const passes = admin && !view.open;
+  const kicks = admin && view.open;
   return (
     <section class="panel">
-      <h2>Na sala · {view.players.length}</h2>
+      <h2>Na sala · {players.length}</h2>
       <ul class={admin ? "room-players room-players-admin" : "room-players"}>
-        {view.players.map((p) => (
+        {players.map((p) => (
           <li key={p.id} class={p.connected ? undefined : "muted"}>
             <span class="room-star">{p.id === view.admin ? "★" : ""}</span>
             <span class="room-player">
@@ -41,9 +56,15 @@ export function PlayerList() {
               {modeText(view, p)}
             </span>
             <span class={`room-rtt rtt-${rttBand(p)}`}>{rttText(p)}</span>
-            {admin &&
+            {passes &&
               (p.connected && p.id !== me.id ? (
                 <button onClick={() => pass(p.id, p.name)}>tornar admin</button>
+              ) : (
+                <span />
+              ))}
+            {kicks &&
+              (p.id !== me.id ? (
+                <button onClick={() => kick(p.id, p.name)}>expulsar</button>
               ) : (
                 <span />
               ))}

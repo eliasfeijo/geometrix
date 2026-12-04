@@ -1527,3 +1527,15 @@ button.danger {
   font-size: 9px;
   line-height: 11px;
 }
+
+/* P's D26: only text is selectable. The game's drawings (the arena, creeps,
+   actors, the session's covers, every SVG) and the buttons select nothing,
+   and a long press on a phone opens no callout; on the desktop too. */
+svg,
+img,
+button,
+.battle-stage {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

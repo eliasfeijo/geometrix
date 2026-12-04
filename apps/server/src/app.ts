@@ -143,6 +143,7 @@ export async function startApp(options: AppOptions): Promise<App> {
     closedRoom: (code) =>
       (store.room(canonicalRoomCode(code))?.closedAt ?? null) !== null,
     pauseCountdownMs: roomParams.pause.countdownMs,
+    questionnaireAfter: roomParams.open.questionnaireAfter,
     timers,
     pingMs: roomParams.times.pingMs,
     pingTimeoutMs: roomParams.times.pingTimeoutMs,
