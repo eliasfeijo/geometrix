@@ -1,8 +1,9 @@
-// The open room's next battle (M2 friends' playtest spec section 11, D16-D19):
-// from the players in "Jogar", one battle with every human on one side
+// The open room's next battle (M2 friends' playtest spec section 11, D16-D19,
+// D31): from the players in "Jogar", one battle with every human on one side
 // against bots, the next with the humans spread over the sides; a preset
 // drawn among those the humans fit in, kept while they still fit; the places
-// left to bots at the normal reaction. Pure: the draw is the caller's.
+// left to bots at the normal reaction. With nobody in "Jogar", a bots'
+// battle on any preset. Pure: the draw is the caller's.
 
 import { DEFAULT_PRESETS, DNAS, type Dna } from "@geometrix/battle";
 import type { Place, RoomForm, RoomPreset } from "@geometrix/protocol";
@@ -27,7 +28,7 @@ export function openFormats(catalog: readonly RoomArena[]): OpenFormat[] {
   });
 }
 
-/** The turn after `turns` battles: together first (D16). */
+/** The turn after `turns` battles with humans: together first (D16, D31). */
 export function turnOf(turns: number): Turn {
   return turns % 2 === 0 ? "together" : "against";
 }
@@ -95,6 +96,30 @@ export function autoForm(
       }
     }
   }
+  return { sides: withBots(format, sides), arena: format.arena };
+}
+
+/**
+ * A bots' battle (D31): a preset drawn among all of them, every place a bot
+ * as in a humans' form. `pick(n)` draws in [0, n).
+ */
+export function botsForm(
+  formats: readonly OpenFormat[],
+  pick: (n: number) => number,
+): RoomForm | null {
+  if (formats.length === 0) return null;
+  const format = formats[pick(formats.length)]!;
+  return {
+    sides: withBots(
+      format,
+      format.sizes.map(() => []),
+    ),
+    arena: format.arena,
+  };
+}
+
+/** The places left to bots (D19): normal, their DNA's preset, DNAs spread. */
+function withBots(format: OpenFormat, sides: Place[][]): Place[][] {
   for (const [side, size] of format.sizes.entries()) {
     while (sides[side]!.length < size) {
       const dna = DNAS[(side + sides[side]!.length) % DNAS.length]!;
@@ -106,5 +131,5 @@ export function autoForm(
       });
     }
   }
-  return { sides, arena: format.arena };
+  return sides;
 }

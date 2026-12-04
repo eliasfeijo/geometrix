@@ -297,11 +297,11 @@ Branch `m2/playtest-o5-bot-battles`. The room's code: `apps/server/src/room/room
 the start timer), `auto.ts` (`autoForm`, `openFormats`), `model.ts` `openAfter`; the client's countdown in
 `apps/client/src/room/room-screen.tsx` (`.room-auto`) and `open-room.ts` (`autoStartText`).
 
-- [ ] D31, server: with someone connected and nobody in "Jogar", `openUpkeep` draws a bots' form (a format among the
+- [x] D31, server: with someone connected and nobody in "Jogar", `openUpkeep` draws a bots' form (a format among the
       open formats at random, every place a normal bot with its DNA's preset, DNAs spread) and sets the start; nobody
       connected, nothing starts. The together/against turn (D16) counts only battles with humans, so bots' battles do
       not shift it
-- [ ] D32, server: the start timer goes back to `open.startDelayMs` whenever the next battle's humans change, and the
+- [x] D32, server: the start timer goes back to `open.startDelayMs` whenever the next battle's humans change, and the
       view's `autoStartMs` follows it
 - [ ] D34: a battle is bots-only when its form has no human place; the session marks it (derived or a field, the
       simplest), `geo room report` counts bots' battles apart (their own line, out of the visitors' tables), and the
