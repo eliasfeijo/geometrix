@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; O2 ✅; O3 ✅; **O4: the pre-flight done, the owner's checkpoint next**. Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; O2 ✅; O3 ✅; **O4: the pre-flight done, the checkpoint's first round answered; O5 next** (D31–D34), then the checkpoint resumes. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -277,6 +277,42 @@ Interpretations to validate (the checkpoint or the open day):
 1. Through one tunnel every visitor shares no address with another (the limit is per `CF-Connecting-IP`); a group
    behind one home router does share one: 6 joins a minute from a house, then a minute's wait.
 2. The admin link is `localhost`: the owner administers from the machine that runs the server only.
+
+**Checkpoint, first round** (2026-12-04, PLAYTEST group O-0, the owner on the PC and a phone on mobile data):
+
+- **Q1:** the room started no battle until a human sat in "Jogar". The owner expected battles all along, bots only,
+  arena and size drawn, until a human presses "Jogar"; the 15 s countdown to restart when someone sits or leaves, and
+  to be more visible, counting the result's time left too. Recorded as **D31–D34** (spec §11.1); the owner chose to
+  implement them before the open day (**O5**). On "Jogar" during a bots' battle: a human reaches "Jogar" only between
+  battles and during a result, so the battle runs to its end and the rules stay (D31).
+- **Q2:** to test again on bigger arenas, and the long press (forgotten). The bots' battles of D31 bring the big
+  arenas with no one else playing.
+- **Q3:** the away notice and the expulsion as described.
+- **Q4:** the link preview showed in WhatsApp.
+- **Q5:** the open day today, after O5, in a WhatsApp community group; the group is not named in the repository.
+
+## O5 — Bots' battles and the countdown (D31–D34)
+
+Branch `m2/playtest-o5-bot-battles`. The room's code: `apps/server/src/room/room.ts` `openUpkeep` (the form drawn and
+the start timer), `auto.ts` (`autoForm`, `openFormats`), `model.ts` `openAfter`; the client's countdown in
+`apps/client/src/room/room-screen.tsx` (`.room-auto`) and `open-room.ts` (`autoStartText`).
+
+- [ ] D31, server: with someone connected and nobody in "Jogar", `openUpkeep` draws a bots' form (a format among the
+      open formats at random, every place a normal bot with its DNA's preset, DNAs spread) and sets the start; nobody
+      connected, nothing starts. The together/against turn (D16) counts only battles with humans, so bots' battles do
+      not shift it
+- [ ] D32, server: the start timer goes back to `open.startDelayMs` whenever the next battle's humans change, and the
+      view's `autoStartMs` follows it
+- [ ] D34: a battle is bots-only when its form has no human place; the session marks it (derived or a field, the
+      simplest), `geo room report` counts bots' battles apart (their own line, out of the visitors' tables), and the
+      session's cards say "só bots"
+- [ ] D33, client: the banner at the top of the room and of the result ("Próxima batalha em N s"; during a result the
+      result's time left plus the start delay, with "(placar X s + preparo 15 s)"); on a bots' battle the spectators'
+      line "Batalha de bots: no fim dela, aperte Jogar para entrar na próxima"; phone and desktop
+- [ ] Tests (room, auto, ws, client), `npm run smoke:open` updated (a bots' battle starts with only a spectator; the
+      banner; the countdown restarts on "Jogar"), and PLAYTEST group O-0 rewritten for the checkpoint's second round
+      (a bots' battle on a big arena on the phone, the long press, the banner, the restart on "Jogar")
+- [ ] **Checkpoint (owner):** the second round of group O-0; then the open day
 
 ## F3 — The session (checkpoint P)
 
