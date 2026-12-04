@@ -26,6 +26,30 @@ export function useFeed(): boolean {
   return feed;
 }
 
+/**
+ * Whether the element has come within a screen of the visible part, for
+ * good: a card's cover is fetched and replayed only then, since an open room
+ * playing bots' battles all day (P's D31) leaves hundreds of cards.
+ */
+export function useNear(ref: RefObject<Element | null>): boolean {
+  const [near, setNear] = useState(() => !("IntersectionObserver" in window));
+  useEffect(() => {
+    const element = ref.current;
+    if (near || element === null) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting !== true) return;
+        setNear(true);
+        observer.disconnect();
+      },
+      { rootMargin: "100% 0px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [near]);
+  return near;
+}
+
 /** Whether most of the element is on screen, while `watching`. */
 export function useOnScreen(
   ref: RefObject<Element | null>,
