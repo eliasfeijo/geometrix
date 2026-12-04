@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; O2 ✅; O3 ✅; **O4: the pre-flight done, the checkpoint's first round answered; O5 next** (D31–D34), then the checkpoint resumes. Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; O2 ✅; O3 ✅; O4: the pre-flight done, the checkpoint's first round answered; **O5 ✅** (D31–D34, 2026-12-04); **next: the checkpoint's second round** (PLAYTEST group O-0), then the open day. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -297,22 +297,61 @@ Branch `m2/playtest-o5-bot-battles`. The room's code: `apps/server/src/room/room
 the start timer), `auto.ts` (`autoForm`, `openFormats`), `model.ts` `openAfter`; the client's countdown in
 `apps/client/src/room/room-screen.tsx` (`.room-auto`) and `open-room.ts` (`autoStartText`).
 
-- [ ] D31, server: with someone connected and nobody in "Jogar", `openUpkeep` draws a bots' form (a format among the
+- [x] D31, server: with someone connected and nobody in "Jogar", `openUpkeep` draws a bots' form (a format among the
       open formats at random, every place a normal bot with its DNA's preset, DNAs spread) and sets the start; nobody
       connected, nothing starts. The together/against turn (D16) counts only battles with humans, so bots' battles do
       not shift it
-- [ ] D32, server: the start timer goes back to `open.startDelayMs` whenever the next battle's humans change, and the
+- [x] D32, server: the start timer goes back to `open.startDelayMs` whenever the next battle's humans change, and the
       view's `autoStartMs` follows it
-- [ ] D34: a battle is bots-only when its form has no human place; the session marks it (derived or a field, the
+- [x] D34: a battle is bots-only when its form has no human place; the session marks it (derived or a field, the
       simplest), `geo room report` counts bots' battles apart (their own line, out of the visitors' tables), and the
       session's cards say "só bots"
-- [ ] D33, client: the banner at the top of the room and of the result ("Próxima batalha em N s"; during a result the
+- [x] D33, client: the banner at the top of the room and of the result ("Próxima batalha em N s"; during a result the
       result's time left plus the start delay, with "(placar X s + preparo 15 s)"); on a bots' battle the spectators'
       line "Batalha de bots: no fim dela, aperte Jogar para entrar na próxima"; phone and desktop
-- [ ] Tests (room, auto, ws, client), `npm run smoke:open` updated (a bots' battle starts with only a spectator; the
+- [x] Tests (room, auto, ws, client), `npm run smoke:open` updated (a bots' battle starts with only a spectator; the
       banner; the countdown restarts on "Jogar"), and PLAYTEST group O-0 rewritten for the checkpoint's second round
       (a bots' battle on a big arena on the phone, the long press, the banner, the restart on "Jogar")
 - [ ] **Checkpoint (owner):** the second round of group O-0; then the open day
+
+**O5 record (2026-12-04).** Branch `m2/playtest-o5-bot-battles`. `RoomHost.openUpkeep` now draws, with someone
+connected (any non-removed player, the admin included) and nobody in "Jogar", a bots' form (`auto.ts` `botsForm`: one
+of the six presets at random, every place a normal bot with its DNA's preset, DNAs spread as in a humans' form) and
+sets the start; with nobody connected nothing is drawn or started. D16's turn reads `RoomModel.turns` (battles with a
+human, counted in `openAfter`; absent on older rooms = 0) instead of `battles`. D32: the start is set for the list of
+connected players in "Jogar" (`timedFor`), and a different list clears it and sets the full delay again. D34:
+`botsOnly(summary)` in the protocol (derived: every participant's `player` null), used by `geo room report` (a
+"Bots' battles" count and section; out of the §7 readings, the battles, players and RTT tables) and by the session's
+card line ("… · só bots"). D33: `RoomView.autoStartMs` is, while a result shows in the open room, the result's time
+left plus `open.startDelayMs`; the welcome carries `startDelayMs` (null outside the open room); **`PROTOCOL_VERSION`
+17**; `next-battle.tsx` `NextBattleBanner` at the top of the room's screen and inside the result's overlay (so the
+arena's size does not change on the desktop or the phone); the old countdown line in "Jogar"/"Assistir" is gone.
+Tests: `room-auto.test.ts` 12 (bots' form over every draw, bots' battles keep the turn and the score, nobody connected
+starts nothing, the restart on sit, leave, disconnect and reconnect, a spectator's change keeps the time, the result's
+`autoStartMs`), `room-records.test.ts` (a bots' battle stored, `botsOnly`, replayed to its hash, no score),
+`room-report.test.ts`, the client's `open-room` and `room-session`. `npm run smoke:open`: **25 of 25** (the banner
+watching alone, a bots' battle on a 5 × 5 with its line, the admin's stop, the countdown 11 s → 15 s on "Jogar", the
+result's banner "(placar 45 s + preparo 15 s)").
+
+Interpretations to validate (the second round or the open day):
+1. **The admin tab keeps the room going:** any connected player counts as "someone", so the owner's open tab alone
+   runs bots' battles all day; with every page closed the room idles.
+2. Bots' battles draw among the six presets with equal chances (a 1 × 1 as likely as a 5 × 5 × 5), anew each battle.
+3. D32's "the next battle's humans" is the set of connected players in "Jogar": a spectator entering or leaving keeps
+   the time; during a result nothing restarts (the start's delay counts from the result's end anyway).
+4. The banner shows only while a start is coming: none while a battle runs; on the battle screen only in a room
+   battle's result (not a training's). Phone and desktop share it.
+5. The bots' line replaces "Você assiste. H mostra os controles." while a bots' battle runs, not in its result
+   (where the banner is).
+6. The admin's "Parar batalha" on a bots' battle counts nothing (as any stop), and the bots' countdown starts again
+   from 15 s.
+7. Bots' battles take the room's numbers (#n, `battles`) but count for no score, no D16 turn and no D23 invite.
+
+Found while closing: with the admin tab open all day, the room plays a bots' battle every 1–3 minutes, so the session
+may hold hundreds of cards, and **every card fetched and replayed its battle on mount** for its cover. Fixed in O5
+(`feed.ts` `useNear`): a cover loads once its card comes within a screen of the visible part, and the smoke checks a
+cover draws. Bots' logs hold no commands (small); a session of hundreds of cards was still not measured, on the phone
+least of all.
 
 ## F3 — The session (checkpoint P)
 

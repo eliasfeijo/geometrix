@@ -27,6 +27,7 @@ import type { Timers } from "../loop.ts";
 import type { RoomArena } from "./arenas.ts";
 import {
   autoForm,
+  botsForm,
   firstDna,
   nextDna,
   openFormats,
@@ -128,6 +129,8 @@ export class RoomHost {
   /** The open room's own start (P's D15) and when it fires. */
   private autoTimer: unknown = null;
   private autoAt: number | null = null;
+  /** The humans the start was set for (D32), as `openUpkeep` lists them. */
+  private timedFor = "";
   /** The open room's humans and battles of the form last drawn (D16, D17). */
   private drawnFor: string | null = null;
   private readonly formats: readonly OpenFormat[];
@@ -274,8 +277,20 @@ export class RoomHost {
         this.options.catalog,
       ),
       open: m.open === true,
-      autoStartMs: this.autoAt === null ? null : this.autoAt - this.now,
+      autoStartMs: this.nextStartMs(),
     };
+  }
+
+  /**
+   * The open room's next start, ms from now (P's D15, D33): its own start's
+   * time left, or while a result shows its time left plus the start's delay
+   * (the room starts one then with anyone connected, D31); else null.
+   */
+  private nextStartMs(): number | null {
+    if (this.autoAt !== null) return this.autoAt - this.now;
+    const left = this.resultRemaining();
+    if (this.current.open !== true || left === null) return null;
+    return left + this.options.roomParams.open.startDelayMs;
   }
 
   /**
@@ -482,43 +497,58 @@ export class RoomHost {
   }
 
   /**
-   * The open room before each roomState (P's D15-D17): the next battle's
-   * form drawn again when its humans or the turn changed (the same arena
-   * while they still fit it, a new draw after each battle), and its own start
-   * set while nothing runs and someone plays, cleared otherwise.
+   * The open room before each roomState (P's D15-D17, D31, D32): the next
+   * battle's form drawn again when its humans or the turn changed (the same
+   * arena while they still fit it, a new draw after each battle), a bots'
+   * form while someone is connected and nobody plays; its own start set
+   * while nothing runs and someone is connected, back to the full delay
+   * whenever the next battle's humans change, cleared otherwise.
    */
   private openUpkeep(): void {
     const { timers } = this.options;
     const m = this.current;
-    const humans =
-      m.open === true
-        ? m.players
-            .filter((p) => p.connected && p.mode === "play" && !p.removed)
-            .map((p) => ({ player: p.id, dna: p.dna ?? firstDna(p.id) }))
-        : [];
-    if (m.open === true && humans.length > 0) {
-      const key = `${m.battles}:${humans.map((h) => h.player).join(",")}`;
+    const open = m.open === true;
+    const humans = open
+      ? m.players
+          .filter((p) => p.connected && p.mode === "play" && !p.removed)
+          .map((p) => ({ player: p.id, dna: p.dna ?? firstDna(p.id) }))
+      : [];
+    const someone =
+      open && m.players.some((p) => p.connected && p.removed !== true);
+    const who = humans.length > 0 ? humans.map((h) => h.player).join(",") : "";
+    if (someone) {
+      const key = `${m.battles}:${who}`;
       if (key !== this.drawnFor) {
         const sameBattle = this.drawnFor?.split(":")[0] === `${m.battles}`;
-        const form = autoForm(
-          humans,
-          turnOf(m.battles),
-          this.formats,
-          (n) => this.options.seed() % n,
-          sameBattle ? m.form.arena : null,
-        );
+        const pick = (n: number) => this.options.seed() % n;
+        const form =
+          humans.length > 0
+            ? autoForm(
+                humans,
+                turnOf(m.turns ?? 0),
+                this.formats,
+                pick,
+                sameBattle ? m.form.arena : null,
+              )
+            : botsForm(this.formats, pick);
         if (form !== null) this.current = { ...structuredClone(m), form };
         this.drawnFor = key;
       }
     }
     const due =
-      humans.length > 0 &&
+      someone &&
       this.currentPhase === "waiting" &&
       !this.isClosed &&
       startIssue(this.current, false, this.options.catalog) === null;
+    // D32: the next battle's humans changed: the full delay again.
+    if (due && this.autoTimer !== null && this.timedFor !== who) {
+      timers.clearTimeout(this.autoTimer);
+      this.autoTimer = this.autoAt = null;
+    }
     if (due && this.autoTimer === null) {
       const delay = this.options.roomParams.open.startDelayMs;
       this.autoAt = this.now + delay;
+      this.timedFor = who;
       this.autoTimer = timers.setTimeout(() => {
         this.autoTimer = this.autoAt = null;
         if (this.start() !== null) this.changed();

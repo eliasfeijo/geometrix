@@ -13,9 +13,12 @@ export function useCover(
   code: string,
   n: number,
   token: string | null,
+  /** Fetched only once this holds (the card near the screen). */
+  wanted = true,
 ): CoverState {
   const [state, setState] = useState<CoverState>({ cover: null, error: null });
   useEffect(() => {
+    if (!wanted) return;
     let live = true;
     sessionRecords.cover(code, n, token).then(
       (cover) => {
@@ -28,7 +31,7 @@ export function useCover(
     return () => {
       live = false;
     };
-  }, [code, n, token]);
+  }, [code, n, token, wanted]);
   return state;
 }
 

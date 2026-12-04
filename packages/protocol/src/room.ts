@@ -113,7 +113,8 @@ export type RoomView = {
   open: boolean;
   /**
    * The open room's own start (P's D15): ms left when sent, or null when
-   * none is coming.
+   * none is coming. While a result shows, its time left plus the start's
+   * delay (P's D33).
    */
   autoStartMs: number | null;
 };
@@ -285,6 +286,16 @@ export type BattleSummary = {
   coverTick: number;
 };
 
+/**
+ * A battle with no human in it (P's D34): the open room's bots' battle,
+ * recorded as any other and counted apart.
+ */
+export function botsOnly(
+  summary: Pick<BattleSummary, "participants">,
+): boolean {
+  return summary.participants.every((p) => p.player === null);
+}
+
 // The socket's messages (P8, P10) ----------------------------------------------
 
 /** Close codes of /ws/room, in the private range, as the world's. */
@@ -315,6 +326,11 @@ export type RoomWelcomeMessage = {
    * (P's D23, room params `open.questionnaireAfter`); null elsewhere.
    */
   questionnaireAfter: number | null;
+  /**
+   * The open room's start delay after a result (room params
+   * `open.startDelayMs`, P's D15, D33); null elsewhere.
+   */
+  startDelayMs: number | null;
   room: RoomView;
 };
 

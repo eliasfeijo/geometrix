@@ -93,6 +93,11 @@ export type RoomModel = {
    * passes on, and the room never closes for being empty.
    */
   open?: true;
+  /**
+   * The open room's scored battles with a human in them: D16's turn, which
+   * bots' battles do not shift (P's D31). Absent: none.
+   */
+  turns?: number;
 };
 
 export type ModelResult = RoomModel | RoomRefusal;
@@ -383,9 +388,10 @@ export function alternateDna(
 }
 
 /**
- * The open room after one of its battles (P's D18, D21): each seated player
- * who alternates gets the next DNA; one who sent no input in the whole
- * battle goes back to watching, marked away. Other rooms: unchanged.
+ * The open room after one of its battles (P's D18, D21, D31): each seated
+ * player who alternates gets the next DNA; one who sent no input in the whole
+ * battle goes back to watching, marked away; a battle with a human moves
+ * the together/against turn. Other rooms: unchanged.
  */
 export function openAfter(
   model: RoomModel,
@@ -395,6 +401,7 @@ export function openAfter(
 ): RoomModel {
   if (model.open !== true) return model;
   const after = copy(model);
+  if (played.size > 0) after.turns = (after.turns ?? 0) + 1;
   for (const [player, dna] of played) {
     const who = playerOf(after, player);
     if (who === undefined) continue;

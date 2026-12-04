@@ -38,6 +38,8 @@ import { CardOverlay } from "./controls-card.tsx";
 import { placeOf, rttText } from "./format.ts";
 import { PlayerList } from "./players.tsx";
 import { ResultRows } from "./result-rows.tsx";
+import { NextBattleBanner } from "./next-battle.tsx";
+import { BOTS_BATTLE_TEXT, botsBattle } from "./open-room.ts";
 import { useTally } from "./use-tally.ts";
 import { playedSeat, type RoomResultSeen, type RoomScreen } from "./store.ts";
 
@@ -130,7 +132,14 @@ export function RoomBattleScreen({ screen }: { screen: RoomScreen }) {
             </span>
           </div>
           <p class="battle-hint battle-who">
-            {running ? helpText(you ?? null) : "A batalha acabou."}
+            {!running ? (
+              "A batalha acabou."
+            ) : view.open && !screen.training && botsBattle(screen.seats) ? (
+              // P's D33: a bots' battle (D31) says how to get into the next.
+              <strong>{BOTS_BATTLE_TEXT}</strong>
+            ) : (
+              helpText(you ?? null)
+            )}
           </p>
           <p class="battle-hint battle-idle-meter">
             {running &&
@@ -361,6 +370,8 @@ function Result({
     summary.winnerSide === null ? undefined : sideColor(summary.winnerSide);
   return (
     <div class={announced ? "room-end room-end-table" : "room-end"}>
+      {/* P's D33: the open room's next start, at the top of the result. */}
+      {!training && <NextBattleBanner />}
       <div class="room-verdict" role="status" style={{ borderColor: color }}>
         <h2 style={{ color }}>{resultTitle(summary)}</h2>
         {standing !== null && <p>{standing}</p>}

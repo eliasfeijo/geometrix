@@ -27,6 +27,34 @@
   padding: 16px;
 }
 
+/* The open room's next start (P's D33): a banner at the top of the room's
+   screen and of the result. */
+.room-next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 10px 12px 0;
+  padding: 8px 16px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel-2);
+  text-align: center;
+}
+
+.room-next strong {
+  font: 700 26px/1.2 var(--font-game);
+}
+
+.room-next span {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.room-end .room-next {
+  margin: 0;
+}
+
 /* The room screen (plan 7.2). */
 
 .room {
@@ -683,4 +711,9 @@ input.room-changed {
 .battle-side .room-players-admin li > .muted,
 .battle-side .room-players-admin li > .room-rtt {
   display: none;
+}
+
+/* P's D33: a bots' battle tells its spectators how to get into the next. */
+.room-battle .battle-who strong {
+  color: var(--text);
 }

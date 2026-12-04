@@ -15,7 +15,7 @@ import { Podium } from "./podium.tsx";
 import { roomHttpText } from "../texts.ts";
 import { sessionFile } from "./api.ts";
 import { Cover, useCover } from "./cover.tsx";
-import { useFeed, useOnScreen } from "./feed.ts";
+import { useFeed, useNear, useOnScreen } from "./feed.ts";
 import type { SessionPagesProps } from "./live.ts";
 import { Preview } from "./preview.tsx";
 import { RunningNotice } from "./session-pages.tsx";
@@ -157,11 +157,11 @@ function Cards(props: CardsProps) {
 function Card(props: CardsProps & { battle: RoomBattleListing }) {
   const { battle, live, code, token, data } = props;
   const { summary } = battle;
-  const cover = useCover(code, battle.n, token);
+  const item = useRef<HTMLLIElement>(null);
+  const cover = useCover(code, battle.n, token, useNear(item));
   const [over, setOver] = useState(false);
   // P's D28: on a phone the card on screen plays, with no hover.
   const feed = useFeed();
-  const item = useRef<HTMLLIElement>(null);
   const onScreen = useOnScreen(item, feed);
   const playing = feed ? onScreen : over;
   const tps =

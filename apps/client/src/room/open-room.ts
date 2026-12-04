@@ -1,6 +1,7 @@
 // The open room's texts and rules on the page (M2 friends' playtest spec
-// section 11, D15, D21-D24): its own start's countdown, the away notice, the
-// questionnaire's invite and the recording notice.
+// section 11, D15, D21-D24, D31, D33): its own start's banner, the bots'
+// battle line, the away notice, the questionnaire's invite and the
+// recording notice.
 
 import type { RoomPlayerView, RoomView } from "@geometrix/protocol";
 
@@ -12,10 +13,33 @@ export const RECORDING_NOTICE =
 export const AWAY_NOTICE =
   'Você voltou a assistir: não houve nenhum comando seu na última batalha. "Jogar" te traz de volta.';
 
-/** D15: the countdown to the room's own start, whole seconds up. */
-export function autoStartText(at: number, now: number): string {
+/**
+ * D33: the banner of the room's next start, whole seconds up; while a
+ * result shows, its parts: the result's time left and the start's delay.
+ */
+export function nextBattleText(
+  at: number,
+  now: number,
+  delayMs: number | null,
+  result: boolean,
+): { title: string; parts: string | null } {
   const seconds = Math.max(0, Math.ceil((at - now) / 1000));
-  return `A próxima batalha começa sozinha em ${seconds} s.`;
+  const title = `Próxima batalha em ${seconds} s`;
+  if (!result || delayMs === null) return { title, parts: null };
+  const delay = Math.ceil(delayMs / 1000);
+  const score = Math.max(0, seconds - delay);
+  return { title, parts: `(placar ${score} s + preparo ${delay} s)` };
+}
+
+/** D33: what the spectators of a bots' battle read (D31). */
+export const BOTS_BATTLE_TEXT =
+  "Batalha de bots: no fim dela, aperte Jogar para entrar na próxima";
+
+/** D31: a battle with nobody playing, from who plays each participant. */
+export function botsBattle(
+  seats: readonly { player: number | null }[],
+): boolean {
+  return seats.every((s) => s.player === null);
 }
 
 /** D23: the invite after one's `after`-th battle played. */

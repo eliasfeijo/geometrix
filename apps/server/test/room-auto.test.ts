@@ -8,6 +8,7 @@ import { describe, expect, test } from "vitest";
 import { arenaCatalog } from "../src/room/arenas.ts";
 import {
   autoForm,
+  botsForm,
   firstDna,
   nextDna,
   openFormats,
@@ -139,6 +140,32 @@ describe("the form (D16-D19)", () => {
     expect(autoForm([], "together", formats, cycle())).toBeNull();
   });
 
+  test("a bots' form (D31): any preset, every place a normal bot, DNAs spread", () => {
+    const drawn = new Set<string>();
+    for (let start = 0; start < 6; start++) {
+      const form = botsForm(formats, cycle(start))!;
+      drawn.add(form.arena);
+      const model = {
+        ...createRoom("abc", { name: "A", tokenHash: "a" }, params),
+        form,
+      };
+      expect(startIssue(model, false, catalog), form.arena).toBeNull();
+      const places = form.sides.flat();
+      expect(
+        places.every((p) => p.kind === "bot" && p.reaction === "normal"),
+      ).toBe(true);
+      for (const p of places)
+        if (p.kind === "bot") expect(p.preset).toBe(DEFAULT_PRESETS[p.dna]);
+      expect(form.sides.map((s) => s.length)).toEqual(
+        formats.find((f) => f.arena === form.arena)!.sizes,
+      );
+      if (places.length >= 3)
+        expect(new Set(places.map((p) => p.dna)).size).toBe(DNAS.length);
+    }
+    expect(drawn.size).toBe(formats.length);
+    expect(botsForm([], cycle())).toBeNull();
+  });
+
   test("turns and DNAs", () => {
     expect([0, 1, 2, 3].map(turnOf)).toEqual([
       "together",
@@ -208,7 +235,10 @@ const bia = (host: RoomHost) => host.model.players.find((p) => p.id === 2)!;
 describe("the open room's own battles (D15, D18, D21)", () => {
   test("its own start, DNAs in turn, the away player back to watching", () => {
     const { host, timers, opened } = room();
-    expect(host.view().autoStartMs).toBeNull();
+    expect(host.view().autoStartMs, "a bots' battle is coming").toBe(
+      startDelayMs,
+    );
+    timers.advance(5000);
     expect(host.command(2, { type: "setMode", mode: "play" })).toBeNull();
     const view = host.view();
     expect(view.open).toBe(true);
@@ -234,10 +264,11 @@ describe("the open room's own battles (D15, D18, D21)", () => {
     });
     expect(
       host.view().autoStartMs,
-      "no start while the result shows",
-    ).toBeNull();
+      "while the result shows: its time and the delay (D33)",
+    ).toBe(resultMs + startDelayMs);
     timers.advance(1000);
     expect(host.resultRemaining()).toBe(resultMs - 1000);
+    expect(host.view().autoStartMs).toBe(resultMs - 1000 + startDelayMs);
     timers.advance(resultMs - 1000);
     expect(host.phase).toBe("waiting");
     expect(host.view().autoStartMs).toBe(startDelayMs);
@@ -252,10 +283,9 @@ describe("the open room's own battles (D15, D18, D21)", () => {
     expect(host.view().players[1]).toMatchObject({ away: true, mode: "watch" });
     timers.advance(resultMs);
     expect(host.phase).toBe("waiting");
-    expect(host.view().autoStartMs, "nobody plays").toBeNull();
-    timers.advance(startDelayMs * 3);
-    expect(opened).toHaveLength(2);
-    // "Jogar" again clears the mark and brings the start back.
+    expect(host.view().autoStartMs, "nobody plays: bots").toBe(startDelayMs);
+    timers.advance(5000);
+    // "Jogar" again clears the mark and restarts the countdown (D32).
     expect(host.command(2, { type: "setMode", mode: "play" })).toBeNull();
     expect(bia(host).away).toBeUndefined();
     expect(host.view().autoStartMs).toBe(startDelayMs);
@@ -286,10 +316,82 @@ describe("the open room's own battles (D15, D18, D21)", () => {
     runToEnd(opened[0]!, timers, 2);
     timers.advance(resultMs);
     expect(host.view().autoStartMs).toBe(startDelayMs);
+    timers.advance(5000);
     expect(host.command(2, { type: "setMode", mode: "watch" })).toBeNull();
-    expect(host.view().autoStartMs).toBeNull();
+    expect(host.view().autoStartMs, "bots, from the full delay").toBe(
+      startDelayMs,
+    );
     timers.advance(startDelayMs);
+    expect(opened).toHaveLength(2);
+    expect(opened[1]!.seats.every((s) => s.player === null)).toBe(true);
+  });
+
+  test("bots' battles while nobody plays (D31); the turn counts humans' only", () => {
+    const { host, timers, opened } = room();
+    const arenas: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      timers.advance(startDelayMs);
+      expect(host.phase, `bots' battle ${i + 1}`).toBe("running");
+      const battle = opened[i]!;
+      expect(battle.seats.every((s) => s.player === null)).toBe(true);
+      expect(host.view().autoStartMs).toBeNull();
+      arenas.push(battle.arena);
+      runToEnd(battle, timers);
+      expect(host.phase).toBe("result");
+      timers.advance(resultMs);
+    }
+    expect(host.model.battles).toBe(3);
+    expect(host.model.turns ?? 0, "bots' battles keep the turn").toBe(0);
+    expect(host.model.score).toEqual([]);
+    expect(new Set(arenas).size, "drawn each battle").toBeGreaterThan(1);
+
+    // Bia plays: together (the first turn), then against.
+    expect(host.command(2, { type: "setMode", mode: "play" })).toBeNull();
+    timers.advance(startDelayMs);
+    const first = opened[3]!;
+    expect(first.seats.filter((s) => s.player !== null)).toHaveLength(1);
+    runToEnd(first, timers, 2);
+    expect(host.model.turns).toBe(1);
+
+    // Nobody connected: nothing starts, bots or not.
+    timers.advance(resultMs);
+    for (const id of [1, 2]) host.disconnect(id);
+    expect(host.view().autoStartMs).toBeNull();
+    timers.advance(startDelayMs * 3);
+    expect(opened).toHaveLength(4);
+    // A spectator alone brings the bots back.
+    expect(host.connect(1)).toBeNull();
+    expect(host.view().autoStartMs).toBe(startDelayMs);
+  });
+
+  test("the countdown restarts when the next battle's humans change (D32)", () => {
+    const { host, timers, opened } = room();
+    expect(host.join("Caio", "h3")).toBe(3);
+    expect(host.connect(3)).toBeNull();
+    timers.advance(10_000);
+    expect(host.view().autoStartMs).toBe(startDelayMs - 10_000);
+    expect(host.command(2, { type: "setMode", mode: "play" })).toBeNull();
+    expect(host.view().autoStartMs, "Bia sits").toBe(startDelayMs);
+    timers.advance(10_000);
+    expect(host.command(3, { type: "setMode", mode: "play" })).toBeNull();
+    expect(host.view().autoStartMs, "Caio sits").toBe(startDelayMs);
+    timers.advance(10_000);
+    host.disconnect(3);
+    expect(host.view().autoStartMs, "Caio goes").toBe(startDelayMs);
+    timers.advance(10_000);
+    expect(host.connect(3)).toBeNull();
+    expect(host.view().autoStartMs, "Caio is back").toBe(startDelayMs);
+    timers.advance(10_000);
+    expect(host.command(1, { type: "setMode", mode: "watch" })).toBeNull();
+    expect(host.view().autoStartMs, "a spectator's change keeps the time").toBe(
+      startDelayMs - 10_000,
+    );
+    expect(opened).toHaveLength(0);
+    timers.advance(startDelayMs - 10_000);
     expect(opened).toHaveLength(1);
+    expect(
+      opened[0]!.seats.flatMap((s) => (s.player === null ? [] : [s.player])),
+    ).toEqual([2, 3]);
   });
 
   test("an ordinary room: no own start, no away mark", () => {

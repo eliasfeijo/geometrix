@@ -3,9 +3,11 @@
 // see it (M2 friends' playtest spec section 11, task O3). It builds the
 // client, starts a private server in open mode (GEO_OPEN_ROOM) on its own
 // port with a throwaway database, checks the visitors' reach over HTTP, then
-// drives a desktop visitor who plays, a phone visitor who watches and is
-// expelled, the admin's page, a phone that enters during the result, and the
-// session as a phone's feed, in a headless Chromium (Playwright).
+// drives a desktop visitor who first watches a bots' battle the room starts
+// by itself (D31, D33) and then plays (the countdown restarting on "Jogar",
+// D32), a phone visitor who watches and is expelled, the admin's page, a
+// phone that enters during the result, and the session as a phone's feed, in
+// a headless Chromium (Playwright).
 // Screenshots and a report in runs/smoke-open-<id>/ (ignored by git); exits 1
 // on any failed check. Development only.
 
@@ -174,22 +176,45 @@ async function main(): Promise<void> {
     await shot(ana, "entry");
     await enter(ana, "Ana");
 
-    // The admin's page, by the printed link.
+    // D31, D33: a spectator alone, and the room counts down to a bots' battle.
+    await ana.waitForSelector(".room-next", { timeout: 10_000 });
+    check(
+      "the banner, watching alone",
+      /^Próxima batalha em \d+ s$/.test(
+        await ana.locator(".room-next strong").innerText(),
+      ),
+    );
+    await shot(ana, "banner");
+    await ana.waitForSelector(".battle-screen", { timeout: 30_000 });
+    const who = await ana.locator(".battle-who").innerText();
+    check(
+      "a bots' battle with only a spectator, and its line",
+      who.includes("Batalha de bots") && who.includes("aperte Jogar"),
+      who,
+    );
+    await shot(ana, "bots-battle");
+
+    // The admin's page, by the printed link: it stops the bots' battle.
     const adminContext = await desktop();
     const admin = await adminContext.newPage();
     admin.on("dialog", (dialog) => void dialog.accept());
     await admin.goto(adminLink);
-    await admin.waitForSelector(".room");
+    await admin.waitForSelector(".battle-screen, .room");
     await admin.keyboard.press("Escape");
-
-    // D15: "Jogar" starts the countdown, and the room its own battle.
+    await admin
+      .getByRole("button", { name: "Parar batalha" })
+      .click({ timeout: 10_000 });
+    await ana.waitForSelector(".room-next", { timeout: 10_000 });
+    await sleep(4000);
+    const before = await bannerSeconds(ana);
+    // D32: "Jogar" restarts the countdown.
     await ana.getByRole("button", { name: "Jogar" }).click();
-    await ana.waitForSelector(".room-auto");
+    await waitUntil(async () => (await bannerSeconds(ana)) > before, 5000);
+    const after = await bannerSeconds(ana);
     check(
-      "the countdown",
-      /começa sozinha em \d+ s/.test(
-        await ana.locator(".room-auto").innerText(),
-      ),
+      'the countdown restarts on "Jogar"',
+      before <= 12 && after >= 14,
+      `${before} s, then ${after} s`,
     );
     check(
       "Alternar DNA, on",
@@ -261,6 +286,17 @@ async function main(): Promise<void> {
       500,
     );
     check("the battle ended", ended);
+    // D33: the result's banner, its parts under it.
+    const parts = await ana
+      .locator(".room-end .room-next span")
+      .innerText({ timeout: 5000 })
+      .catch(() => "");
+    check(
+      "the result's banner and its parts",
+      /^\(placar \d+ s \+ preparo 15 s\)$/.test(parts),
+      parts,
+    );
+    await shot(ana, "result-banner");
     const caioContext = await phone();
     const caio = await caioContext.newPage();
     await enter(caio, "Caio");
@@ -283,7 +319,7 @@ async function main(): Promise<void> {
       );
     }
     // Back in the room, the next countdown.
-    await ana.waitForSelector(".room-auto", { timeout: 60_000 });
+    await ana.waitForSelector(".room .room-next", { timeout: 60_000 });
     check("back to the room, the next countdown", true);
 
     // D28: the session as a phone's feed, the card on screen playing.
@@ -294,6 +330,12 @@ async function main(): Promise<void> {
       10_000,
     );
     check("phone: the card on screen plays its preview (D28)", playing);
+    // A cover loads once its card nears the screen (bots' battles, D31).
+    const covered = await waitUntil(
+      async () => (await caio.locator(".session-cover svg").count()) > 0,
+      10_000,
+    );
+    check("the card's cover, loaded near the screen", covered);
     const card = await caio.evaluate(() => {
       const li = document
         .querySelector(".session-cards li")!
@@ -329,6 +371,15 @@ async function main(): Promise<void> {
   writeFileSync(`${outDir}/smoke.md`, lines.join("\n"));
   console.log(`report and screenshots in ${outDir}`);
   process.exit(failed.length === 0 ? 0 : 1);
+}
+
+/** The banner's seconds on a page, or -1 without one. */
+async function bannerSeconds(page: Page): Promise<number> {
+  const text = await page
+    .locator(".room-next strong")
+    .innerText({ timeout: 1000 })
+    .catch(() => "");
+  return Number(/(\d+) s/.exec(text)?.[1] ?? "-1");
 }
 
 await main();

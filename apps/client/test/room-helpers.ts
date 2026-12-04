@@ -114,6 +114,7 @@ export function welcome(patch: Partial<RoomView> = {}): RoomWelcomeMessage {
     resultMs: 45000,
     pauseCountdownMs: 3000,
     questionnaireAfter: null,
+    startDelayMs: null,
     room: roomView(patch),
   };
 }
