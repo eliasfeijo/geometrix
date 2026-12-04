@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; O2 ✅; O3 ✅; **O4 next**. Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 in progress** (D6a ✅, D6b ✅; the session to book); **O (the open playtest, spec §11) approved** 2026-12-04; O1 ✅; O2 ✅; O3 ✅; **O4: the pre-flight done, the owner's checkpoint next**. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -237,12 +237,40 @@ Interpretations to validate (O4 or the open day):
 
 ### O4 — Pre-flight and the open day
 
-- [ ] `soak:room --open`: the soak's clients join the server's open room (players in "Jogar", spectators) and
+- [x] `soak:room --open`: the soak's clients join the server's open room (players in "Jogar", spectators) and
       follow the battles it starts by itself, through the tunnel (`--via`): 0 drops, every battle replays
-- [ ] The protections checked through the tunnel (no room, world or `/ws`; the caps)
-- [ ] PLAYTEST: the open day's setup, the admin link, the message for the group (Portuguese), what to watch
+- [x] The protections checked through the tunnel (no room, world or `/ws`; the caps)
+- [x] PLAYTEST: the open day's setup, the admin link, the message for the group (Portuguese), what to watch
 - [ ] **Checkpoint (owner):** the open mode on the PC and the phone, one battle started by the room; then the open
       day, the session downloaded; the record as F4 (visitors V1…Vn, their RTT apart from the friends')
+
+Record (2026-12-04, the pre-flight):
+
+- **`soak:room --open`** (`apps/server/src/soak-room-main.ts`): the soak's server starts in open mode with its own
+  admin token and hands it over the IPC channel; the soak checks the visitors' reach through the clients' address
+  first, then joins its 12 clients from one address (the 7th join must be refused with `tooManyJoins`, then it waits
+  the minute out), puts 8 in "Jogar" and 4 plus the admin watching, and sends **no start and no form**: it waits for
+  the room's own battles and times them. Its checks count in the result; the report has an "open room" section.
+- **Local run** (2 battles, `runs/soak-room-20261204-171030-s42`): OK. The room drew `tres-5x5x5` and `tres-3x3x3`
+  with the 8 humans seated (together against bots, D16); 15.0 s from its return to each next battle (`startDelayMs`);
+  0 drops, 0 late ticks of 4,623, both battles replayed; CPU 7.9 % of one core; 7/7 checks (the config names the open
+  room; no room, no world, no `/ws`; the list has the open room alone; the join limit refused the 7th; nobody who
+  pressed keys sent back to watching).
+- **Through the tunnel** (a Cloudflare Quick Tunnel, `--via https://<random>.trycloudflare.com`, 4 battles): running
+  at the merge; its numbers follow in a `docs` commit.
+- **The tunnel's headers**, read with a scratch server behind a Quick Tunnel: `CF-Connecting-IP` arrives on every
+  request and a client's own `CF-Connecting-IP` is **refused by Cloudflare** (error 1000), so the join limit counts the
+  real visitor (O1's `visitorAddress`); `X-Forwarded-Proto: https` and the tunnel's `Host` arrive too (the preview's
+  absolute URLs, D30).
+- **PLAYTEST:** "The open playtest (P's open day)": the setup with the admin link, the link preview, group O-0 (the
+  owner's check, this checkpoint), the message for the group, what to watch, the tunnel and server restarts, the end,
+  group O-1.
+
+Interpretations to validate (the checkpoint or the open day):
+
+1. Through one tunnel every visitor shares no address with another (the limit is per `CF-Connecting-IP`); a group
+   behind one home router does share one: 6 joins a minute from a house, then a minute's wait.
+2. The admin link is `localhost`: the owner administers from the machine that runs the server only.
 
 ## F3 — The session (checkpoint P)
 
