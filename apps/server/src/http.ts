@@ -8,6 +8,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import {
+  canonicalRoomCode,
   createWorldRequest,
   joinRequest,
   type JoinResponse,
@@ -25,6 +26,7 @@ import {
 } from "./http-util.ts";
 import type { Store } from "./persistence.ts";
 import { roomRoute, type RoomHttpContext } from "./room/http.ts";
+import { originOf, roomShare, SHARE_DESCRIPTION, shareTags } from "./share.ts";
 import type { Worlds } from "./worlds.ts";
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -123,7 +125,36 @@ async function route(
   if (req.method !== "GET") throw new HttpError(405, { error: "method" });
   const file = staticFile(context.staticDir, path);
   if (file === null) throw new HttpError(404, { error: "notFound" });
+  if (path === "/") {
+    // P's D30: the link preview, with the room's name for a room's link.
+    const html = shareTags(file.file.toString("utf8"), {
+      origin: originOf(req),
+      path: url.pathname + url.search,
+      ...sharedRoom(context.rooms, url.searchParams.get("room")),
+    });
+    return { status: 200, ...file, file: Buffer.from(html, "utf8") };
+  }
   return { status: 200, ...file };
+}
+
+/**
+ * The preview's title and text: a room's that a visitor may reach (only the
+ * open room in the open mode, D20), else the game's.
+ */
+function sharedRoom(
+  context: RoomHttpContext,
+  wanted: string | null,
+): { title: string; description: string } {
+  const plain = { title: "geometrix", description: SHARE_DESCRIPTION };
+  if (wanted === null || wanted.length > 64) return plain;
+  const code = canonicalRoomCode(wanted);
+  if (context.open !== null && code !== context.open.code) return plain;
+  const host = context.rooms.find(code);
+  if (host === undefined || host.closed) return plain;
+  // As the client's bar names it (location.ts roomName).
+  const label = host.model.title ?? code;
+  const name = /^sala\s/i.test(label) ? label : `Sala ${label}`;
+  return roomShare(name, host.model.open === true);
 }
 
 function listWorlds(context: HttpContext): WorldSummary[] {
