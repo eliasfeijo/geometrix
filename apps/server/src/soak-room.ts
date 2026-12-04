@@ -25,12 +25,18 @@ per second of the 5x5 battles; and replays each room's downloaded session.
 Samples and the report go to runs/soak-room-<id>/. Battles run in real time:
 the default takes about 7 minutes, --battles 20 (the plan's load) about 30.
 
+With --via, the server still runs here on --port, but the clients' HTTP and
+WebSocket go to the given address instead (a tunnel to that port, M2 friends'
+playtest D6a); the sessions are downloaded locally.
+
   --rooms <n>     rooms running at once (default 2)
   --battles <n>   battles per room (default 4)
   --seed <n>      seed of the clients' inputs (default 42)
   --port <n>      server port (default 8087)
   --db <file>     SQLite file (default: a new one in the OS temp dir)
   --out <dir>     runs directory (default runs)
+  --via <url>     the clients' address, http(s)://host[:port] with no path
+                  (default http://localhost:<port>)
 `;
 
 export type SoakRoomOptions = {
@@ -40,6 +46,8 @@ export type SoakRoomOptions = {
   port: number;
   db: string | undefined;
   out: string;
+  /** The clients' origin when not the local server's (D6a). */
+  via: string | undefined;
 };
 
 export class SoakRoomError extends Error {}
@@ -70,6 +78,7 @@ export function parseSoakRoomArgs(args: readonly string[]): SoakRoomOptions {
         port: { type: "string" },
         db: { type: "string" },
         out: { type: "string" },
+        via: { type: "string" },
       },
       strict: true,
     }));
@@ -92,7 +101,43 @@ export function parseSoakRoomArgs(args: readonly string[]): SoakRoomOptions {
     port: number("port", 8087, 1, 65_535),
     db: values.db,
     out: values.out ?? "runs",
+    via: values.via === undefined ? undefined : viaOrigin(values.via),
   };
+}
+
+/** --via's address as an origin: http or https, no path, query or user. */
+function viaOrigin(raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new SoakRoomError(`--via must be a URL: ${raw}`);
+  }
+  if (
+    (url.protocol !== "http:" && url.protocol !== "https:") ||
+    url.pathname !== "/" ||
+    url.search !== "" ||
+    url.hash !== "" ||
+    url.username !== "" ||
+    url.password !== ""
+  ) {
+    throw new SoakRoomError(
+      `--via must be http(s)://host[:port] with no path: ${raw}`,
+    );
+  }
+  return url.origin;
+}
+
+/**
+ * Where the soak's clients connect: --via's address, or the local server.
+ * A page on https builds wss, as the game's client does.
+ */
+export function clientBase(options: SoakRoomOptions): {
+  http: string;
+  ws: string;
+} {
+  const http = options.via ?? `http://localhost:${options.port}`;
+  return { http, ws: http.replace(/^http/, "ws") };
 }
 
 // The battles -------------------------------------------------------------------
@@ -301,6 +346,23 @@ export function checkSession(session: RoomSessionFile): SessionCheck {
   };
 }
 
+/** The RTT summaries of every player in every battle (D26), whole ms. */
+export type RttReading = {
+  /** Player-battles with a summary. */
+  readings: number;
+  medians: Spread;
+  p95s: Spread;
+};
+
+export function rttReading(sessions: readonly RoomSessionFile[]): RttReading {
+  const rtts = sessions.flatMap((s) => s.battles.flatMap((b) => b.summary.rtt));
+  return {
+    readings: rtts.length,
+    medians: spread(rtts.map((r) => r.medianMs)),
+    p95s: spread(rtts.map((r) => r.p95Ms)),
+  };
+}
+
 export type SoakRoomResult = {
   id: string;
   options: SoakRoomOptions;
@@ -317,8 +379,10 @@ export type SoakRoomResult = {
   sessions: SessionCheck[];
   /** The database file and its WAL at the end, MB. */
   dbMb: number;
-  /** Sockets that agreed on permessage-deflate (D38), of all of them. */
-  compressed: { sockets: number; of: number };
+  /** Sockets by the extensions they agreed on ("" for none; D38, D6a). */
+  extensions: Record<string, number>;
+  /** The server's RTT of the sessions' players (P's D6a). */
+  rtt: RttReading;
   /** Sockets the server dropped, rejects by reason and client errors. */
   drops: number;
   rejects: Record<string, number>;
@@ -359,6 +423,12 @@ export function report(result: SoakRoomResult): string {
   const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)}`;
   const cpuShare = (100 * server.cpuMs) / server.wallMs;
   const seconds = result.battles.reduce((a, b) => a + b.seconds, 0);
+  const sockets = Object.values(result.extensions).reduce((a, b) => a + b, 0);
+  const extensions = Object.entries(result.extensions)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([ext, n]) => `${ext === "" ? "none" : `\`${ext}\``} on ${n}`)
+    .join(", ");
+  const { rtt } = result;
   const rejects = Object.entries(result.rejects)
     .map(([reason, n]) => `${reason} ${n}`)
     .join(", ");
@@ -374,6 +444,10 @@ export function report(result: SoakRoomResult): string {
     `- ${options.rooms} rooms at once, ${PLAYERS} players and ${SPECTATORS} ` +
       `spectators each (WebSocket), ${options.battles} battles per room, ` +
       `input seed ${options.seed}; ${result.minutes.toFixed(1)} min real`,
+    `- **Clients' address:** ${clientBase(options).http}` +
+      (options.via === undefined
+        ? " (the local server)"
+        : ` (the server on localhost:${options.port})`),
     `- Battles: ${result.battles.length} played (${ok(v.played)}), ` +
       `${seconds.toFixed(0)} battle-seconds; draws ` +
       `${result.battles.filter((b) => b.winner === null).length}`,
@@ -399,14 +473,20 @@ export function report(result: SoakRoomResult): string {
     `- Server memory max ${server.maxRssMb.toFixed(0)} MB; database ` +
       `${result.dbMb.toFixed(1)} MB at the end`,
     "",
-    `- Compression (permessage-deflate): agreed on ` +
-      `${result.compressed.sockets} of ${result.compressed.of} sockets`,
+    `- **Extensions negotiated:** ${extensions === "" ? "no socket" : extensions} ` +
+      `(of ${sockets} sockets)`,
+    `- **RTT** (the server's pings to every player of the room, ` +
+      `spectators included; ${rtt.readings} player-battles): median ` +
+      `of the battles' medians ${rtt.medians.median} ms (worst ` +
+      `${rtt.medians.max}); p95 median ${rtt.p95s.median} ms, worst ` +
+      `${rtt.p95s.max} ms`,
     "",
     "## Bytes per socket per second, during battles (KB)",
     "",
     "One reading per socket per battle, from the battle's opening to its " +
       "result. The wire columns are everything the socket read, compressed " +
-      "and framed (frames, roomState, pings, acks): the budgeted ones. The " +
+      "when the socket agreed to it, and framed (frames, roomState, pings, " +
+      "acks), before TLS on wss: the budgeted ones. The " +
       "others are the messages' JSON before compression; roomState goes out " +
       "on every change, the RTTs included.",
     "",

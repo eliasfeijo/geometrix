@@ -27,7 +27,8 @@ import { HttpError, parse, readJson, type Reply } from "../http-util.ts";
 import type { RoomRow, Store } from "../persistence.ts";
 import { isRefusal, playerByToken, type RoomPlayer } from "./model.ts";
 import type { Rooms } from "./rooms.ts";
-import { readQuestions, sessionFile, sessionRoom } from "./session.ts";
+import { readQuestions } from "./questions.ts";
+import { sessionFile, sessionRoom } from "./session.ts";
 
 export type RoomHttpContext = {
   rooms: Rooms;

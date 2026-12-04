@@ -19,6 +19,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import {
   bandwidth,
   checkSession,
+  clientBase,
   formatOf,
   humanCount,
   Lateness,
@@ -28,6 +29,7 @@ import {
   random,
   randomInput,
   report,
+  rttReading,
   SOAK_FORMATS,
   soakForm,
   SoakRoomError,
@@ -47,15 +49,57 @@ describe("parseSoakRoomArgs", () => {
       port: 8087,
       db: undefined,
       out: "runs",
+      via: undefined,
     });
   });
 
-  test.each([["--rooms", "0"], ["--battles", "x"], ["--nothing"]])(
-    "refuses %s %s",
-    (...args) => {
-      expect(() => parseSoakRoomArgs(args)).toThrow(SoakRoomError);
-    },
-  );
+  test("--via: the clients' origin, a trailing slash dropped", () => {
+    expect(
+      parseSoakRoomArgs(["--via", "https://a-b-c.trycloudflare.com/"]).via,
+    ).toBe("https://a-b-c.trycloudflare.com");
+    expect(parseSoakRoomArgs(["--via", "http://127.0.0.1:9000"]).via).toBe(
+      "http://127.0.0.1:9000",
+    );
+  });
+
+  test.each([
+    ["--rooms", "0"],
+    ["--battles", "x"],
+    ["--nothing"],
+    ["--via", "a-b-c.trycloudflare.com"],
+    ["--via", "ftp://example.com"],
+    ["--via", "https://example.com/room"],
+    ["--via", "https://example.com/?x=1"],
+    ["--via", "https://user:pw@example.com"],
+  ])("refuses %s %s", (...args) => {
+    expect(() => parseSoakRoomArgs(args)).toThrow(SoakRoomError);
+  });
+});
+
+describe("clientBase", () => {
+  test("the local server by default", () => {
+    expect(clientBase(parseSoakRoomArgs(["--port", "9001"]))).toEqual({
+      http: "http://localhost:9001",
+      ws: "ws://localhost:9001",
+    });
+  });
+
+  test("--via's address, wss for an https one; the server keeps its port", () => {
+    const options = parseSoakRoomArgs([
+      "--via",
+      "https://a-b-c.trycloudflare.com",
+      "--port",
+      "9001",
+    ]);
+    expect(options.port).toBe(9001);
+    expect(clientBase(options)).toEqual({
+      http: "https://a-b-c.trycloudflare.com",
+      ws: "wss://a-b-c.trycloudflare.com",
+    });
+    expect(clientBase(parseSoakRoomArgs(["--via", "http://box:8080"])).ws).toBe(
+      "ws://box:8080",
+    );
+  });
 });
 
 describe("the soak's battles", () => {
@@ -184,7 +228,12 @@ describe("the readings", () => {
     battles: [{ room: 0, n: 1, format: "5x5", seconds: 10, winner: 0 }],
     sessions: [{ battles: 1, mismatches: [] }],
     dbMb: 1,
-    compressed: { sockets: 12, of: 12 },
+    extensions: { "permessage-deflate": 12 },
+    rtt: {
+      readings: 8,
+      medians: { median: 4, mean: 5, max: 9 },
+      p95s: { median: 7, mean: 8, max: 12 },
+    },
     drops: 0,
     rejects: {},
     errors: [],
@@ -223,6 +272,47 @@ describe("the readings", () => {
     ["a replay that differs", { sessions: [{ battles: 1, mismatches: [1] }] }],
   ])("%s fails it", (_, over) => {
     expect(passed(result(over))).toBe(false);
+  });
+
+  test("the report names the clients' address, extensions and RTT", () => {
+    expect(report(result())).toContain(
+      "**Clients' address:** http://localhost:8087 (the local server)",
+    );
+    const via = result({
+      options: parseSoakRoomArgs(["--via", "https://x.trycloudflare.com"]),
+      extensions: { "": 10, "permessage-deflate": 2 },
+    });
+    expect(report(via)).toContain(
+      "**Clients' address:** https://x.trycloudflare.com (the server on localhost:8087)",
+    );
+    expect(report(via)).toContain(
+      "**Extensions negotiated:** none on 10, `permessage-deflate` on 2 (of 12 sockets)",
+    );
+    expect(report(via)).toContain("p95 median 7 ms, worst 12 ms");
+  });
+
+  test("RTT over every player of every battle", () => {
+    const battle = (rtt: { medianMs: number; p95Ms: number }[]) => ({
+      summary: {
+        rtt: rtt.map((r, player) => ({ player, samples: 5, ...r })),
+      },
+    });
+    const sessions = [
+      { battles: [battle([{ medianMs: 10, p95Ms: 20 }])] },
+      {
+        battles: [
+          battle([
+            { medianMs: 30, p95Ms: 60 },
+            { medianMs: 20, p95Ms: 40 },
+          ]),
+        ],
+      },
+    ] as unknown as RoomSessionFile[];
+    expect(rttReading(sessions)).toEqual({
+      readings: 3,
+      medians: { median: 20, mean: 20, max: 30 },
+      p95s: { median: 40, mean: 40, max: 60 },
+    });
   });
 
   test("no 5x5, no bandwidth verdict", () => {

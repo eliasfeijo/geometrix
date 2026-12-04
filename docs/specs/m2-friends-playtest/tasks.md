@@ -1,6 +1,6 @@
 # M2 tasks — The friends' playtest
 
-**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); **F1 next**. Branches `m2/playtest-f<n>-<slug>` (skill
+**Status:** F0 ✅ (spec approved 2026-12-04, no plan by D13); F1 ✅ (2026-12-04); **F2 next**. Branches `m2/playtest-f<n>-<slug>` (skill
 `commit`).
 **Spec:** [spec.md](spec.md)
 
@@ -14,20 +14,59 @@
 
 ## F1 — Tools and docs (agent)
 
-- [ ] `soak:room --via <url>`: the server stays local on `--port`, the soak's clients (HTTP and WebSocket) go to the
+- [x] `soak:room --via <url>`: the server stays local on `--port`, the soak's clients (HTTP and WebSocket) go to the
       given address; the report records the address, the extensions negotiated and bytes per socket per second on the
       wire, as today (D6a). Tests for the option's parsing and the client's base address
-- [ ] `geo room report <session.json>` in `apps/cli`, writing `runs/<id>/room.md`: per battle (format, arena,
+- [x] `geo room report <session.json>` in `apps/cli`, writing `runs/<id>/room.md`: per battle (format, arena,
       duration, winner or draw, the humans and their DNAs), per player (battles, DNAs, wins, kills, deaths, the kit
       and duelist moves, RTT median and p95 per battle, trainings if the session holds them) and the answers by
       question; players by name in `runs/` (the record in the repo uses J1…Jn, D10). Tested on a small session
       fixture; run once on a V2 session file (D11)
-- [ ] `params/questions.txt`: the ten questions of spec §5.3, one per line; checked in the game's form
-- [ ] [PLAYTEST](../../PLAYTEST.md): "The friends' playtest (checkpoint P)", with the setup (spec §5.1: server,
+- [x] `params/questions.txt`: the ten questions of spec §5.3, one per line; checked in the game's form
+- [x] [PLAYTEST](../../PLAYTEST.md): "The friends' playtest (checkpoint P)", with the setup (spec §5.1: server,
       tunnel, the phone check, nothing else uploading, keeping the machine awake, "Baixar sessão"), what to do if the
       tunnel drops, the fallback (Tailscale Funnel) in short, the message to the friends (P-0) in Portuguese, and the
       groups P-0 to P-6 as outlines to re-plan on the day (D7)
-- [ ] `npm run check` green; the dashboard's Now updated
+- [x] `npm run check` green; the dashboard's Now updated
+
+### F1 record (2026-12-04)
+
+Branch `m2/playtest-f1-tools`. No owner question was needed: F1 adds no value or rule.
+
+**Delivered.**
+- `npm run soak:room -- --via <url>` (`apps/server/src/soak-room*.ts`): the server stays local on `--port`; the
+  clients' HTTP and WebSocket go to the given origin (`clientBase`: `https` gives `wss`); the sessions are still
+  downloaded from `localhost`. The report adds the clients' address, each socket's negotiated extensions (`none` when
+  the tunnel drops compression) and the sessions' RTT (the server's pings to every player, spectators included).
+  Smoke run through a second origin of the same server (`--via http://127.0.0.1:8087`, 1 room, one 5×5 of 109 s): 0
+  drops, the session replays, `permessage-deflate` on 12 of 12 sockets, RTT median 6 ms and p95 at most 11 ms, 0
+  late ticks; per socket 2.6 KB/s on the wire (compressed) and **31.7 KB/s of frames' JSON** plus 1.6 KB/s of
+  roomState. So through the tunnel, with no compression, expect **~33 KB/s per socket in a 5×5**, a little above the
+  spec §5.1 estimate (22–30): about 10 sockets would be ~2.7 Mbit/s of the owner's upload, still under 1% of it.
+- `npm run geo -- room report <session.json>` (`apps/cli/src/room-report.ts`, `runs/<id>/room.md`): spec §7's
+  readings (scored battles, fewest battles by a player, battles with a human on each DNA, all-triangle battles,
+  humans with no RTT, who did not send the questionnaire), the battles table, the players table, the kit and duelist
+  moves, RTT per player against D12's lines (≤ 100, 101–150, > 150 ms per battle's p95) and per battle, and the
+  answers under each question (`--questions`, default `params/questions.txt`, now read through
+  `@geometrix/server/room`'s `readQuestions`). Run on V2's session (room `ND6E15YN4MAX`, from a copy of the integration
+  checkout's database): 3 battles, 1 player, one of them a 4 × 5 in `tres-5x5x5` (the report read it right).
+- `params/questions.txt`: the ten questions of spec §5.3, word for word; seen in the game's form on a real server
+  (Playwright): ten numbered questions with "Enviar" below, the dialog scrolls.
+- [PLAYTEST](../../PLAYTEST.md), "The friends' playtest (checkpoint P)": setup, the end, the tunnel dropping, the
+  fallback, the message to the friends and the groups P-0 to P-6 with answer templates.
+
+**Interpretations to validate** (in F2 or at P):
+1. **Trainings are not in the session file** (only scored battles and answers): the report says so, and §7's
+   "trained at least once" comes from the owner's notes (P-1's stop condition asks for it).
+2. The report's RTT tables count only the battles each player **played**; a watcher's RTT is in the session but not
+   in the tables. The soak's RTT line counts every player (spectators included).
+3. The report numbers sides from 1 ("side 1"), as a person would; the summary and the soak's console count from 0.
+4. `--via` takes an origin only (`http(s)://host[:port]`, no path, query or user).
+5. The wire bytes come from the socket's `bytesRead`; on `wss` that should be the WebSocket bytes after TLS (Node
+   counts the TLS socket's cleartext), not checked: F2 compares them with the frames' JSON.
+6. **The owner's tab is on `localhost`**, so its "copiar link" gives a `localhost` address: PLAYTEST has the owner
+   post the tunnel's address with `?room=playtest-1` instead. No code for P (D4's spirit); a candidate fix after P.
+7. The Tailscale Funnel commands in PLAYTEST were not tried (the fallback only runs if F2's D6 fails).
 
 ## F2 — Pre-flight
 

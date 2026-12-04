@@ -1,1 +1,10 @@
-(Pergunta provisória) O que você quer contar sobre a sessão?
+De 0 a 10, quanto você quer jogar de novo? O que mais pesou na nota?
+Qual foi o melhor momento da sessão para você?
+O que foi frustrante, chato ou injusto?
+Com qual forma (quadrado, triângulo, círculo) você mais gostou de jogar, e por quê? Alguma pareceu forte ou fraca demais?
+Jogando de triângulo: você conseguiu aparar, contra-atacar, dar o passo das sombras ou acertar pelas costas? O que foi difícil?
+Depois de quanto tempo você sentiu que estava jogando e não mais aprendendo? O cartão de controles e o treino ajudaram?
+O que ficou confuso na tela (quem é quem, quem acertou quem, o que significa cada sinal)?
+O jogo respondeu na hora aos seus comandos? Em algum momento travou, pulou ou atrasou?
+O que você preferiu: lutar junto com os outros, contra eles, ou os duelos 1×1? E os bots: fáceis, justos ou difíceis?
+Seu computador, navegador e conexão (cabo ou Wi-Fi), e qualquer outra coisa que queira contar.
