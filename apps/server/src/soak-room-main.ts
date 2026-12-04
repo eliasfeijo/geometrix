@@ -36,10 +36,12 @@ import {
   SoakRoomError,
   SPECTATORS,
   type ServerReading,
+  type OpenReading,
   type SocketBattle,
   type SoakRoomOptions,
   type SoakRoomResult,
 } from "./soak-room.ts";
+import { WebSocket } from "ws";
 import { SoakRoomClient } from "./soak-room-client.ts";
 
 /** A player presses something this often, ms (plus up to as much again). */
@@ -48,6 +50,8 @@ const INPUT_MS = 200;
 const BATTLE_TIMEOUT_MS = 10 * 60_000;
 /** Past the room's result time, which the soak waits out. */
 const RESULT_TIMEOUT_MS = 2 * 60_000;
+/** The join limit's window (room params open.joinsPerMinute), and a margin. */
+const JOIN_WINDOW_MS = 61_000;
 const STARTUP_TIMEOUT_MS = 60_000;
 const ROOT = new URL("../../../", import.meta.url);
 
@@ -87,9 +91,19 @@ const errors: string[] = [];
 const rejects: Record<string, number> = {};
 let drops = 0;
 
-await said(server, "ready", STARTUP_TIMEOUT_MS);
-const rooms = [];
-for (let i = 0; i < options.rooms; i++) rooms.push(await openRoom(i));
+const ready = (await said(server, "ready", STARTUP_TIMEOUT_MS)) as {
+  open: { code: string; token: string } | null;
+};
+const openReading: OpenReading | null = options.open
+  ? { checks: [], gaps: [], drawn: [] }
+  : null;
+const rooms: Room[] = [];
+if (openReading !== null) {
+  if (ready.open === null) throw new Error("the server is not in open mode");
+  rooms.push(await joinOpenRoom(ready.open, openReading));
+} else {
+  for (let i = 0; i < options.rooms; i++) rooms.push(await openRoom(i));
+}
 server.send("watch");
 await said(server, "watching", STARTUP_TIMEOUT_MS);
 console.log(
@@ -98,9 +112,11 @@ console.log(
 );
 await Promise.all(
   rooms.map((room) =>
-    play(room).catch((error: unknown) => {
-      errors.push(`room ${room.index}: ${(error as Error).message}`);
-    }),
+    (openReading === null ? play(room) : playOpen(room, openReading)).catch(
+      (error: unknown) => {
+        errors.push(`room ${room.index}: ${(error as Error).message}`);
+      },
+    ),
   ),
 );
 server.send("report");
@@ -147,6 +163,7 @@ const result: SoakRoomResult = {
   dbMb,
   extensions,
   rtt: rttReading(files),
+  open: openReading,
   drops,
   rejects,
   errors,
@@ -160,9 +177,172 @@ type Room = {
   index: number;
   code: string;
   adminToken: string;
-  /** The first PLAYERS play, the rest watch; the first is the admin. */
+  /**
+   * The first PLAYERS play, the rest watch; the first is the admin. In the
+   * open room the admin is a spectator after them, the last.
+   */
   clients: SoakRoomClient[];
 };
+
+/**
+ * The server's open room (P's O4): the visitors' reach checked first through
+ * the clients' address, then PLAYERS and SPECTATORS join from this one
+ * address, past the join limit, and the admin watches by its token.
+ */
+async function joinOpenRoom(
+  open: { code: string; token: string },
+  reading: OpenReading,
+): Promise<Room> {
+  const check = (name: string, ok: boolean, detail = "") => {
+    reading.checks.push({ name, ok, detail });
+    console.log(
+      `${ok ? "ok    " : "FAILED"} ${name}${detail ? ` (${detail})` : ""}`,
+    );
+  };
+  const at = clientAt.http;
+  const send = async (path: string, body: unknown) => {
+    const res = await fetch(at + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return {
+      status: res.status,
+      body: (await res.json()) as Record<string, unknown>,
+    };
+  };
+  const config = (await (await fetch(`${at}/api/config`)).json()) as {
+    openRoom: string | null;
+  };
+  check(
+    "the config names the open room",
+    config.openRoom === open.code,
+    String(config.openRoom),
+  );
+  const room = await send("/api/rooms", { name: "visita" });
+  check(
+    "no room created",
+    room.status === 403 && room.body.error === "openMode",
+    String(room.status),
+  );
+  const world = await send("/api/worlds", {});
+  check(
+    "no world created",
+    world.status === 403 && world.body.error === "openMode",
+    String(world.status),
+  );
+  const listed = (await (await fetch(`${at}/api/rooms`)).json()) as {
+    rooms: { code: string }[];
+  };
+  const codes = listed.rooms.map((r) => r.code);
+  check(
+    "the list has the open room alone",
+    codes.length === 1 && codes[0] === open.code,
+    codes.join(","),
+  );
+  const worldSocket = await new Promise<string>((done) => {
+    const socket = new WebSocket(`${clientAt.ws}/ws`);
+    socket.on("open", () => {
+      socket.close();
+      done("open");
+    });
+    socket.on("unexpected-response", (_req, res) => {
+      done(String(res.statusCode));
+      socket.terminate();
+    });
+    socket.on("error", () => done("error"));
+  });
+  check("the world's socket refused", worldSocket === "403", worldSocket);
+
+  // The joins, from this one address: the limit refuses one, then waits.
+  const tokens: string[] = [];
+  let refusedAt: number | null = null;
+  for (let i = 1; i <= PLAYERS + SPECTATORS; i++) {
+    const name = `Visita ${i}`;
+    let joined = await send(`/api/rooms/${open.code}/players`, { name });
+    if (joined.status === 429) {
+      refusedAt ??= i;
+      console.log(`join ${i}: ${String(joined.body.error)}; waiting a minute`);
+      await new Promise((done) => setTimeout(done, JOIN_WINDOW_MS));
+      joined = await send(`/api/rooms/${open.code}/players`, { name });
+    }
+    if (joined.status !== 201) throw new Error(`join ${i}: ${joined.status}`);
+    tokens.push(joined.body.token as string);
+  }
+  check(
+    "the join limit per address (6 a minute)",
+    refusedAt === 7,
+    refusedAt === null
+      ? "never refused"
+      : `refused join ${refusedAt}, tooManyJoins`,
+  );
+  const clients: SoakRoomClient[] = [];
+  for (const token of [...tokens, open.token]) {
+    const socket = new SoakRoomClient({
+      base: clientAt.ws,
+      code: open.code,
+      token,
+    });
+    await socket.until(() => socket.room !== null, "the welcome");
+    clients.push(socket);
+  }
+  for (const [i, client] of clients.entries()) {
+    await accepted(client, {
+      type: "setMode",
+      mode: i < PLAYERS ? "play" : "watch",
+    });
+  }
+  return { index: 0, code: open.code, adminToken: open.token, clients };
+}
+
+/**
+ * The open room's battles: it starts each one by itself; the soak only
+ * plays and watches, and times the room's own starts.
+ */
+async function playOpen(room: Room, reading: OpenReading): Promise<void> {
+  const admin = room.clients.at(-1)!;
+  const players = room.clients.slice(0, PLAYERS);
+  let waitingSince = Date.now();
+  for (let n = 1; n <= options.battles; n++) {
+    await admin.until(
+      () => admin.battle === n || ended(admin, n),
+      `the room's own battle ${n}`,
+      RESULT_TIMEOUT_MS,
+    );
+    reading.gaps.push((Date.now() - waitingSince) / 1000);
+    await Promise.all(
+      room.clients.map((c) =>
+        c.until(() => c.battle === n || ended(c, n), `battle ${n} opening`),
+      ),
+    );
+    const seated = players.filter((c) => c.participant !== null).length;
+    const stopInputs = pressKeys(room, n, players);
+    try {
+      await Promise.all(
+        room.clients.map((c) =>
+          c.until(() => ended(c, n), `battle ${n} result`, BATTLE_TIMEOUT_MS),
+        ),
+      );
+    } finally {
+      stopInputs();
+    }
+    const summary = admin.results.find((r) => r.battle === n)!.summary;
+    reading.drawn.push({ n, arena: summary.arena, seated });
+    record(room, n, summary.arena, summary);
+    await admin.until(
+      () => admin.room!.phase === "waiting",
+      `back to the room after ${n}`,
+      RESULT_TIMEOUT_MS,
+    );
+    waitingSince = Date.now();
+  }
+  const away = admin.room!.players.filter((p) => p.away).length;
+  reading.checks.push({
+    name: "nobody who pressed keys sent back to watching",
+    ok: away === 0,
+    detail: `${away} away`,
+  });
+}
 
 async function openRoom(index: number): Promise<Room> {
   const created = await post<CreateRoomResponse>("/api/rooms", {
@@ -227,43 +407,52 @@ async function play(room: Room): Promise<void> {
       stopInputs();
     }
     const summary = admin.results.find((r) => r.battle === n)!.summary;
-    const seconds = summary.ticks / admin.room!.params.tick.ticksPerSecond;
-    battles.push({
-      room: room.index,
-      n,
-      format: format.label,
-      seconds,
-      winner: summary.winnerSide,
-    });
-    for (const [socket, client] of room.clients.entries()) {
-      for (const tally of client.tallies.splice(0)) {
-        readings.push({
-          room: room.index,
-          battle: tally.battle,
-          format: format.label,
-          socket,
-          seconds: (tally.endedAt - tally.openedAt) / 1000,
-          frames: tally.frames,
-          frameBytes: tally.frameBytes,
-          stateBytes: tally.stateBytes,
-          // A hole in the array is a second with no frame.
-          peakFrameBytes: Math.max(0, ...tally.seconds.filter(Boolean)),
-          wireBytes: tally.wireBytes,
-        });
-      }
-    }
-    console.log(
-      `room ${room.index + 1} #${n} ${format.label}: ${seconds.toFixed(1)} s, ` +
-        (summary.winnerSide === null
-          ? "draw"
-          : `side ${summary.winnerSide} won`),
-    );
+    record(room, n, format.label, summary);
     await admin.until(
       () => admin.room!.phase === "waiting",
       `back to the room after ${n}`,
       RESULT_TIMEOUT_MS,
     );
   }
+}
+
+/** A battle's line and its sockets' readings, under `format`. */
+function record(
+  room: Room,
+  n: number,
+  format: string,
+  summary: SoakRoomClient["results"][number]["summary"],
+): void {
+  const admin = room.clients[0]!;
+  const seconds = summary.ticks / admin.room!.params.tick.ticksPerSecond;
+  battles.push({
+    room: room.index,
+    n,
+    format,
+    seconds,
+    winner: summary.winnerSide,
+  });
+  for (const [socket, client] of room.clients.entries()) {
+    for (const tally of client.tallies.splice(0)) {
+      readings.push({
+        room: room.index,
+        battle: tally.battle,
+        format,
+        socket,
+        seconds: (tally.endedAt - tally.openedAt) / 1000,
+        frames: tally.frames,
+        frameBytes: tally.frameBytes,
+        stateBytes: tally.stateBytes,
+        // A hole in the array is a second with no frame.
+        peakFrameBytes: Math.max(0, ...tally.seconds.filter(Boolean)),
+        wireBytes: tally.wireBytes,
+      });
+    }
+  }
+  console.log(
+    `room ${room.index + 1} #${n} ${format}: ${seconds.toFixed(1)} s, ` +
+      (summary.winnerSide === null ? "draw" : `side ${summary.winnerSide} won`),
+  );
 }
 
 function ended(client: SoakRoomClient, battle: number): boolean {
@@ -308,7 +497,14 @@ function startServer(): ChildProcess {
   const log = openSync(join(outDir, "server.log"), "a");
   return spawn(process.execPath, ["apps/server/src/soak-room-server.ts"], {
     cwd: ROOT,
-    env: { ...process.env, GEO_PORT: String(options.port), GEO_DB: db },
+    env: {
+      ...process.env,
+      GEO_PORT: String(options.port),
+      GEO_DB: db,
+      ...(options.open
+        ? { GEO_OPEN_ROOM: "Sala Aberta", GEO_OPEN_ADMIN: "Soak" }
+        : {}),
+    },
     stdio: ["ignore", log, log, "ipc"],
   });
 }

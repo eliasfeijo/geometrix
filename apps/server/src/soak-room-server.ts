@@ -4,6 +4,7 @@
 // the process's CPU, its memory and the event loop's delay. Nothing of the
 // server changes for it; `watch` hooks the rooms already open.
 
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { parseBattleParams } from "@geometrix/battle";
@@ -20,6 +21,8 @@ const store = new Store(config.dbFile);
 const battleParams = parseBattleParams(
   JSON.parse(readFileSync(config.battleParamsFile, "utf8")),
 );
+// In open mode (soak:room --open) the soak plays the open room as its admin.
+const openAdminToken = randomBytes(32).toString("base64url");
 const app = await startApp({
   store,
   config,
@@ -28,6 +31,7 @@ const app = await startApp({
   battleParams,
   roomParams: loadRoomParams(config.roomParamsFile),
   clock: () => new Date().toISOString(),
+  openAdminToken,
 });
 
 const lateness = new Lateness();
@@ -83,4 +87,10 @@ process.on("message", (message) => {
   }
 });
 process.on("disconnect", () => process.exit(0));
-process.send!({ type: "ready" });
+process.send!({
+  type: "ready",
+  open:
+    app.openRoom === null
+      ? null
+      : { code: app.openRoom, token: openAdminToken },
+});

@@ -988,6 +988,118 @@ Q4 Where is the session file?
 **During the whole session** the rules are not changed (spec D5: the default params, every kit on), and the owner notes
 only what the game does not record: who struggled, what was said aloud, any stutter, any restart.
 
+## The open playtest (P's open day)
+
+P's amendment ([spec §11](specs/m2-friends-playtest/spec.md#11-the-open-playtest-amendment-2026-12-04), D14–D30): the combat mode open to
+**anyone with the link**, for a whole day, with **no one organizing**. The server runs in **open mode**: one room of
+its own (no one can create rooms or worlds), which starts battle after battle by itself; visitors type a name and
+watch or play; the owner looks in from time to time through an **admin link** and expels whoever misbehaves. At the
+end the owner downloads the session, and the agent writes the record as F4 (visitors named V1…Vn in the
+repository).
+
+### Setup (owner)
+
+**Once:** `cloudflared` in `~/bin` (already there from F2). The pre-flight is the agent's (O4: `npm run smoke:open`
+and `npm run soak:room -- --open --via <tunnel>`).
+
+**Each time**, in WSL, from the integration checkout on an up-to-date `main`:
+
+```sh
+cd /mnt/c/Users/Elias/workspace/geometrix && npm run build
+mkdir -p ~/geo-open
+GEO_DB=~/geo-open/open.db GEO_OPEN_ROOM="Sala Aberta" GEO_OPEN_ADMIN=Elias npm run server   # terminal 1
+~/bin/cloudflared tunnel --url http://localhost:8080                                          # terminal 2
+```
+
+Terminal 1 prints two lines after the usual one:
+
+```
+open mode: room "Sala Aberta", visitors at <tunnel>/?room=sala-aberta
+admin link (keep it to yourself): http://localhost:8080/?room=sala-aberta#token=…
+```
+
+1. **The admin link** opens on **this machine only** (it is `localhost`), in your own browser: you are the room's
+   admin ("★ Elias · admin"). The link is new on every server start, and only the newest works: **never share it**.
+2. **The visitors' link** is the tunnel's address with the room: `https://<random>.trycloudflare.com/?room=sala-aberta`
+   (a new address may take ~10 s to answer: reload). The plain address (`https://<random>.trycloudflare.com/`) also
+   works: the lobby shows only the open room.
+3. **As in the friends' setup:** nothing else uploading, the machine awake, both terminals open.
+
+**The link preview** (D30): pasted in WhatsApp, Discord or LinkedIn, the link shows the game's image and "Sala Aberta ·
+geometrix". The apps keep the preview of an address for a while: post the address that will stay up, and after a
+tunnel restart post the new one rather than editing the old message.
+
+### Group O-0: the owner's check (checkpoint O4, ~15 min)
+
+Before posting anywhere:
+
+1. Server and tunnel as above. Open the **admin link** on the PC: the room, with you as admin and nobody else.
+2. On the **phone on mobile data**, open the visitors' link. Before entering, the name form says *"As batalhas são
+   gravadas e seu nome aparece no placar e nas gravações. É um teste."* Type a name and enter.
+3. On the **PC**, in a private window, open the visitors' link too, enter with another name and press **"Jogar"**:
+   "A próxima batalha começa sozinha em 15 s." shows on both pages, and the battle **starts by itself**. Play it.
+   - The phone watches it: the arena fills the screen's height with no scroll of its own, and a long press on it
+     selects nothing.
+   - In your admin tab (it watches too), "Na sala" is in the battle's right column, with "expulsar".
+4. After the result, wait for the next battle to start by itself; this time **press nothing**: at its end that
+   player goes back to "Assistir", with the notice saying why.
+5. **Expel** the private window's player from the admin tab: its page says "Você foi removido desta sala.", and
+   entering again in the same window shows the same.
+6. On the phone, **"Sessão"**: the battles come one per screen, and the one on screen plays its preview by itself.
+7. Paste the visitors' link in a chat with yourself (WhatsApp or Discord): the preview with the image.
+
+```
+GROUP O-0
+Q1 Did the room start both battles by itself, with the countdown on both pages?
+Q2 The phone: the arena's fit, the long press, the session's feed. Anything odd?
+Q3 The away notice and the expulsion: as described?
+Q4 The link preview: did it show, in which app?
+Q5 The open day: when, and which group gets the link?
+```
+
+### The open day
+
+**The message for the group** (Portuguese, edit freely):
+
+```
+Estou testando um jogo que fiz: batalhas em tempo real no navegador, feitas só de
+formas geométricas. Fica aberto hoje até <hora>, para quem quiser jogar ou assistir:
+
+<link do túnel>/?room=sala-aberta
+
+- é só digitar um nome; as batalhas começam sozinhas a cada minuto, contra bots e
+  contra quem mais estiver lá;
+- para jogar precisa de teclado (no celular dá para assistir);
+- as batalhas ficam gravadas, com o nome que você digitar;
+- depois de 3 batalhas o jogo pede um questionário curto: ajuda muito.
+
+É um teste: pode cair ou travar. Feedback é bem-vindo aqui mesmo.
+```
+
+**During the day:** look at the admin tab from time to time (the room needs no one to run). If someone misbehaves
+(an offensive name, spam): **"expulsar"** on their line, in the room or in the battle's right column; note the time
+and why (spec §11.4). If the room fills (40 players, the removed included), restart the server with another
+`GEO_OPEN_ROOM` name and post the new link.
+
+**If the tunnel drops:** restart `cloudflared` and post the **new** address with `?room=sala-aberta`. Everyone who
+comes back is a new player with the same name (each address keeps its own browser data); the battles are kept. Note
+the time.
+
+**If the server stops** (Ctrl+C, a crash, a reboot): start it again with the same command and the same `GEO_DB`: the
+same room reopens with its players and battles, and a **new admin link** is printed (the old one no longer works).
+
+**At the end:** in the admin tab, **"Sessão" → "Baixar sessão"** **before** stopping anything; then Ctrl+C in both
+terminals. Keep `~/geo-open/open.db` until the record is written. The agent runs `geo battle verify --log` and `geo
+room report` on the file; the visitors become V1…Vn in the repository, their RTT apart from the friends' (D25).
+
+```
+GROUP O-1 (after the open day)
+Q1 From when to when was it up? Tunnel or server restarts (when, why)?
+Q2 Expulsions (when, why)?
+Q3 Where is the session file?
+Q4 What did people say in the group, in your words?
+```
+
 ## Validating the replay (owner)
 
 Pending since M1 F8. After a session:

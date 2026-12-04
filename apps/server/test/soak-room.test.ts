@@ -50,7 +50,19 @@ describe("parseSoakRoomArgs", () => {
       db: undefined,
       out: "runs",
       via: undefined,
+      open: false,
     });
+  });
+
+  test("--open: the server's one room", () => {
+    expect(parseSoakRoomArgs(["--open"])).toMatchObject({
+      open: true,
+      rooms: 1,
+    });
+    expect(parseSoakRoomArgs(["--open", "--rooms", "1"]).rooms).toBe(1);
+    expect(() => parseSoakRoomArgs(["--open", "--rooms", "2"])).toThrow(
+      SoakRoomError,
+    );
   });
 
   test("--via: the clients' origin, a trailing slash dropped", () => {
@@ -234,6 +246,7 @@ describe("the readings", () => {
       medians: { median: 4, mean: 5, max: 9 },
       p95s: { median: 7, mean: 8, max: 12 },
     },
+    open: null,
     drops: 0,
     rejects: {},
     errors: [],
@@ -272,6 +285,34 @@ describe("the readings", () => {
     ["a replay that differs", { sessions: [{ battles: 1, mismatches: [1] }] }],
   ])("%s fails it", (_, over) => {
     expect(passed(result(over))).toBe(false);
+  });
+
+  test("--open: its checks count, its own starts reported", () => {
+    const open = {
+      checks: [
+        { name: "no room created", ok: true, detail: "403" },
+        {
+          name: "the join limit per address (6 a minute)",
+          ok: true,
+          detail: "refused join 7, tooManyJoins",
+        },
+      ],
+      gaps: [15.1, 15.3],
+      drawn: [{ n: 1, arena: "5x5", seated: 8 }],
+    };
+    expect(passed(result({ open }))).toBe(true);
+    const text = report(result({ open }));
+    expect(text).toContain("## The open room (--open)");
+    expect(text).toContain("median 15.3 s, worst 15.3 s");
+    expect(text).toContain(
+      "| the join limit per address (6 a minute) | OK (refused join 7, tooManyJoins) |",
+    );
+    expect(text).toContain("| 1 | 5x5 | 8 |");
+    const failed = {
+      ...open,
+      checks: [{ name: "no room created", ok: false, detail: "201" }],
+    };
+    expect(passed(result({ open: failed }))).toBe(false);
   });
 
   test("the report names the clients' address, extensions and RTT", () => {
