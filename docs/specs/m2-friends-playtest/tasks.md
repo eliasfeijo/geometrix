@@ -303,7 +303,7 @@ the start timer), `auto.ts` (`autoForm`, `openFormats`), `model.ts` `openAfter`;
       not shift it
 - [x] D32, server: the start timer goes back to `open.startDelayMs` whenever the next battle's humans change, and the
       view's `autoStartMs` follows it
-- [ ] D34: a battle is bots-only when its form has no human place; the session marks it (derived or a field, the
+- [x] D34: a battle is bots-only when its form has no human place; the session marks it (derived or a field, the
       simplest), `geo room report` counts bots' battles apart (their own line, out of the visitors' tables), and the
       session's cards say "só bots"
 - [ ] D33, client: the banner at the top of the room and of the result ("Próxima batalha em N s"; during a result the

@@ -4,15 +4,17 @@
 // kills, deaths, the kit and duelist moves, the RTT of every battle against
 // D12's lines) and the questionnaire's answers by question. Players go by
 // the names they typed: the report lives in runs/, which git ignores; P's
-// record in the repository renames them J1…Jn (D10).
+// record in the repository renames them J1…Jn (D10). The open room's bots'
+// battles (P's D34) are counted apart, out of every table of the humans.
 
 import { DNAS, type Dna } from "@geometrix/battle";
-import type {
-  Counters,
-  ParticipantSummary,
-  RoomBattleRecord,
-  RoomSessionFile,
-  RttSummary,
+import {
+  botsOnly,
+  type Counters,
+  type ParticipantSummary,
+  type RoomBattleRecord,
+  type RoomSessionFile,
+  type RttSummary,
 } from "@geometrix/protocol";
 
 export const ROOM_REPORT_FILE = "room.md";
@@ -80,7 +82,10 @@ export type RoomReport = {
   title: string | null;
   createdAt: string;
   closedAt: string | null;
+  /** The battles with a human in them. */
   battles: BattleRow[];
+  /** The bots' battles (P's D34), apart. */
+  botBattles: BattleRow[];
   /** Players who played a scored battle, in id order. */
   players: PlayerRow[];
   /** Players who never played a scored battle. */
@@ -127,7 +132,7 @@ export function roomReport(
     return player;
   };
 
-  const battles = session.battles.map(({ n, startedAt, summary, log }) => {
+  const rows = session.battles.map(({ n, startedAt, summary, log }) => {
     const humans = summary.participants.filter((p) => p.player !== null);
     const rtt = new Map(summary.rtt.map((r) => [r.player, r]));
     for (const p of humans) {
@@ -165,7 +170,8 @@ export function roomReport(
     title: session.room.title,
     createdAt: session.room.createdAt,
     closedAt: session.room.closedAt,
-    battles,
+    battles: rows.filter((_, i) => !botsOnly(session.battles[i]!.summary)),
+    botBattles: rows.filter((_, i) => botsOnly(session.battles[i]!.summary)),
     players: [...players.values()].sort((a, b) => a.id - b.id),
     others: session.room.players
       .filter((p) => !players.has(p.id))
@@ -222,6 +228,8 @@ export function renderRoomReport(report: RoomReport): string {
         : `; never in a scored battle: ${report.others.join(", ")}`),
     "- Trainings are not in the session file: who trained comes from the " +
       "owner's notes",
+    `- Bots' battles (no human in them, apart from every table below but ` +
+      `their own): ${report.botBattles.length}`,
     "",
     "## Spec section 7 readings",
     "",
@@ -262,6 +270,7 @@ export function renderRoomReport(report: RoomReport): string {
       ]),
     ),
     "",
+    ...botBattlesSection(report.botBattles),
     "## Players",
     "",
     ...table(
@@ -352,6 +361,31 @@ export function renderRoomReport(report: RoomReport): string {
     "",
     ...answersByQuestion(report),
   ].join("\n");
+}
+
+/** The open room's bots' battles (P's D34): their own table, or nothing. */
+function botBattlesSection(battles: readonly BattleRow[]): string[] {
+  if (battles.length === 0) return [];
+  return [
+    "## Bots' battles",
+    "",
+    "Started by the open room while nobody played (D31); not in the readings " +
+      "nor the players' tables.",
+    "",
+    ...table(
+      ["#", "Started", "Format", "Arena", "Length", "Winner", "Bots"],
+      battles.map((b) => [
+        String(b.n),
+        b.startedAt.slice(11, 19),
+        b.format,
+        b.arena,
+        clock(b.seconds),
+        b.winner === null ? "draw" : `side ${b.winner}`,
+        String(b.bots),
+      ]),
+    ),
+    "",
+  ];
 }
 
 function answersByQuestion(report: RoomReport): string[] {

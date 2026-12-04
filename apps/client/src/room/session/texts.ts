@@ -3,12 +3,13 @@
 // tested.
 
 import { BattleVersionError } from "@geometrix/battle";
-import type {
-  Badge,
-  BadgeParams,
-  BattleSummary,
-  ParticipantSummary,
-  RoomBattleListing,
+import {
+  botsOnly,
+  type Badge,
+  type BadgeParams,
+  type BattleSummary,
+  type ParticipantSummary,
+  type RoomBattleListing,
 } from "@geometrix/protocol";
 import { DNA_GLYPHS, sideLetter } from "../../battle/labels.ts";
 import { duration } from "../../format.ts";
@@ -222,6 +223,8 @@ export function cardLine(
       ? []
       : [duration(summary.ticks / ticksPerSecond)]),
     shortWinner(summary.winnerSide),
+    // P's D34: the open room's battles with nobody playing.
+    ...(botsOnly(summary) ? ["só bots"] : []),
   ].join(" · ");
 }
 

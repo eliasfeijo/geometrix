@@ -109,6 +109,18 @@ describe("the session screen", () => {
     const battle = listing(7, [triple]);
     expect(cardLine(battle, 20)).toBe("#7 · 1 × 1 · 1:42 · venceu A");
     expect(cardLine(battle, null)).toBe("#7 · 1 × 1 · venceu A");
+    // P's D34: a battle with nobody playing says so.
+    const bots = {
+      ...battle,
+      summary: {
+        ...battle.summary,
+        participants: battle.summary.participants.map((p) => ({
+          ...p,
+          player: null,
+        })),
+      },
+    };
+    expect(cardLine(bots, 20)).toBe("#7 · 1 × 1 · 1:42 · venceu A · só bots");
     expect(cardSides(battle.summary)).toEqual([
       {
         side: 0,

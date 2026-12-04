@@ -147,6 +147,18 @@ const SESSION: RoomSessionFile = {
       // Bia's socket gave no RTT in this battle.
       [[1, 50, 110]],
     ),
+    // The open room's bots' battle (D34): apart from everything above.
+    battle(
+      3,
+      600,
+      1,
+      [
+        participant(0, 0, "triangle", null, { deaths: 1 }),
+        participant(1, 0, "square", null),
+        participant(2, 1, "circle", null, { kills: 1 }),
+      ],
+      [],
+    ),
   ],
   answers: [
     {
@@ -197,6 +209,19 @@ describe("roomReport", () => {
         noRtt: ["Bia"],
       },
     ]);
+  });
+
+  test("the bots' battles apart (D34)", () => {
+    expect(report.battles.map((b) => b.n)).toEqual([1, 2]);
+    expect(report.botBattles.map((b) => [b.n, b.bots, b.winner])).toEqual([
+      [3, 3, 2],
+    ]);
+    const md = renderRoomReport(report);
+    expect(md).toContain("- Bots' battles (no human in them");
+    expect(md).toContain("their own): 1");
+    expect(md).toContain("## Bots' battles");
+    expect(md).toContain("| 3 | 21:03:00 | 2x1 | 3x3 | 0:30 | side 2 | 3 |");
+    expect(md).not.toContain("| #3 |");
   });
 
   test("each player who played, the watcher apart", () => {

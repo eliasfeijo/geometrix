@@ -17,6 +17,7 @@ import {
   type BattleLog,
 } from "@geometrix/battle";
 import {
+  botsOnly,
   PROTOCOL_VERSION,
   ROOM_CLOSE,
   SESSION_FORMAT,
@@ -35,7 +36,12 @@ import { Store } from "../src/persistence.ts";
 import type { RoomBattle } from "../src/room/battle.ts";
 import { seatOf } from "../src/room/model.ts";
 import type { RoomHost } from "../src/room/room.ts";
-import { testApp, testParams, testRoomParams } from "./helpers.ts";
+import {
+  OPEN_ADMIN_TOKEN,
+  testApp,
+  testParams,
+  testRoomParams,
+} from "./helpers.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "geo-room-records-"));
 const questionsFile = join(scratch, "questions.txt");
@@ -324,6 +330,27 @@ describe("after a restart (K-5, D31)", () => {
     play(second, again.battle!, again, 0);
     expect(second.store.roomBattles(code).map((b) => b.n)).toEqual([1, 2]);
   }, 30_000);
+
+  test("the open room's bots' battle: recorded, marked, replays (P's D34)", async () => {
+    const s = await server(new Store(":memory:"), {
+      openRoom: { title: "Sala Aberta", admin: "Elias" },
+    });
+    const host = s.app.rooms.find("sala-aberta")!;
+    expect(host.connect(1)).toBeNull();
+    s.timers.advance(testRoomParams().open.startDelayMs);
+    const battle = host.battle!;
+    expect(battle.seats.every((seat) => seat.player === null)).toBe(true);
+    play(s, battle, host);
+    s.timers.advance(resultMs);
+    const { res } = await s.get(
+      `/api/rooms/sala-aberta/session?token=${OPEN_ADMIN_TOKEN}`,
+    );
+    const file = (await res.json()) as RoomSessionFile;
+    expect(file.battles.map((b) => b.n)).toEqual([1]);
+    expect(botsOnly(file.battles[0]!.summary)).toBe(true);
+    replayed(file.battles[0]!.log);
+    expect(host.model.score).toEqual([]);
+  });
 
   test("rules this version no longer takes go back to a new room's", async () => {
     const store = new Store(":memory:");

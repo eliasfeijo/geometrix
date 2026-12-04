@@ -285,6 +285,16 @@ export type BattleSummary = {
   coverTick: number;
 };
 
+/**
+ * A battle with no human in it (P's D34): the open room's bots' battle,
+ * recorded as any other and counted apart.
+ */
+export function botsOnly(
+  summary: Pick<BattleSummary, "participants">,
+): boolean {
+  return summary.participants.every((p) => p.player === null);
+}
+
 // The socket's messages (P8, P10) ----------------------------------------------
 
 /** Close codes of /ws/room, in the private range, as the world's. */
