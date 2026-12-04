@@ -330,6 +330,12 @@ async function main(): Promise<void> {
       10_000,
     );
     check("phone: the card on screen plays its preview (D28)", playing);
+    // A cover loads once its card nears the screen (bots' battles, D31).
+    const covered = await waitUntil(
+      async () => (await caio.locator(".session-cover svg").count()) > 0,
+      10_000,
+    );
+    check("the card's cover, loaded near the screen", covered);
     const card = await caio.evaluate(() => {
       const li = document
         .querySelector(".session-cards li")!
