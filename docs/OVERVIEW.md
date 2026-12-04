@@ -7,18 +7,80 @@ playtest, or a developer opening the repository for the first time. It explains 
 today, what is planned, how it works under the hood, and the vocabulary the other documents use. No prior knowledge is
 assumed.
 
-> **Status (early December 2026):** pre-alpha. Everything below marked *playable today* runs on a local machine. The
-> live snapshot of the project is the [status dashboard](dashboard/current-status.md).
+> **Status (early December 2026):** pre-alpha and experimental. What anyone can play today is the **combat mode**, in
+> the browser, by a link: an experimental version, being playtested. The RTS world described further down runs on a
+> local machine, unfinished and paused. The live snapshot of the project is the
+> [status dashboard](dashboard/current-status.md).
 
 ## In one paragraph
 
-geometrix is a **multiplayer strategy game for the browser, drawn only with geometric shapes**. Two teams share a
-jungle split by a river. Each team grows from its **core** (the heart of its base) by gathering two resources,
-**matéria** and **cristal**, and carrying them home, one bag at a time, with small units called **creeps**. The world
-keeps running when you log off: your creeps follow the rules you left them. On the roads, an enemy may stop a loaded
-creep and demand its cargo, or simply attack. When that happens, a small **real-time battle** opens, like a tiny
-action game, and any human on the team can jump in and play it. The economy decides who wins the war; the battles
-decide who wins each clash.
+geometrix is a **multiplayer browser game made only of geometric shapes**. Today it is played as the **combat
+mode**: rooms joined by a link, where squares, triangles and circles fight short **real-time battles** in a grid
+arena, humans and bots together, each shape with its own moves. The project started as a **persistent strategy
+world**: two teams grow from their **cores** by carrying two resources, **matéria** and **cristal**, home one bag at a
+time with small units called **creeps**, which keep working by the rules you left them while you are away; on the
+roads an enemy may stop a loaded creep and demand its cargo, and the same real-time battle opens. That world exists
+but is unfinished and paused, and the game may still evolve in another direction ([below](#where-it-might-go)).
+
+![A 3 × 3 battle in a combat room: two humans and a bot on the blue side against three bots, the participants and their HP on the right, the player's kit and the events](img/overview/room-battle.png)
+
+*A 3 × 3 battle in a combat room. Ana (the blue square, "você") and Bia (the blue triangle) are humans; Ulma is a
+bot on their side, and the three orange creeps are bots. The right column lists who is in the arena, Ana's kit and
+every hit and move.*
+
+## The combat mode
+
+The combat mode is a **room of battles** with no world and no economy. Someone creates a room in the lobby and shares
+its link; whoever opens it types a name and is in.
+
+- **The admin builds each battle**, as freely as in the [battle lab](#the-battle-lab): 2 to 4 sides, 1 to 5 places
+  each, every place a human or a bot (easy, normal or hard). Shortcuts fill the form for the usual formats (1×1, 3×3,
+  5×5 on two sides; 1×1×1, 3×3×3, 5×5×5 on three), each with an arena made for it. The admin may also switch each
+  kit move on or off and change the combat rules for the next battle.
+- **Each player picks their shape** (the admin may lock a place's). There is no escape and no cargo: the last side
+  standing wins, and a battle with no damage for 30 seconds ends in a draw.
+- **Spectators.** Whoever enters while a battle runs watches it; anyone switches between "Jogar" (play in the next
+  battle) and "Assistir" (watch). A player who disconnects mid-battle leaves their creep to the AI until they are
+  back.
+- **Newcomers** get a controls card in the room and on the battle screen, and "Treinar": a private 1×1 against an
+  easy bot.
+- **The score and the session.** The room adds up battles, wins, kills and deaths per player. Every battle is recorded
+  and can be replayed; the session lists the battles as cards with a cover, marks the ones that stood out (a triple
+  kill, a lone winner at low HP, a flawless side, the duelist's combo) and each battle's best moments.
+
+![A combat room seen by its admin: the next battle's form with the format shortcuts, two humans and four bots, the rules panel with the kit switches, and the players in the room with their latency](img/overview/room-admin.png)
+
+*The admin's view of a room: the next battle (a 3 × 3, two humans on side A and the rest bots), the rules on the
+right, and below, who is in the room, playing or watching, with each one's latency.*
+
+![The end of a room's battle: "Venceu o lado B", a table of every participant with who played it, outcome, HP, damage and kills](img/overview/room-result.png)
+
+*The end of the same battle: the orange triangle, a bot, is the last one standing. The room shows the result for a
+while and everyone goes back to it for the next battle.*
+
+### The open room
+
+For a public playtest, the server can run an **open room** that needs nobody to run it. It starts the next battle on
+its own (a banner counts it down: "Próxima batalha em N s"), draws a format the players fit in, fills the empty places
+with bots, and alternates a battle with **every human on one side** against bots with one where the **humans are
+spread** over the sides. Each player gets the next shape in turn unless they opt out ("Alternar DNA"). With nobody
+playing, bots fight each other so a visitor always finds something to watch. A visitor can only join that room,
+nobody can create rooms or worlds, and the owner keeps an admin link to remove a player if needed.
+
+![The open room between battles: the banner "Próxima batalha em 15 s", the next battle (a 3 × 3 × 3 of bots), the Jogar and Assistir buttons with "Alternar DNA" checked, the empty score and the controls card](img/overview/open-room.png)
+
+*The open room with one visitor, Ana, watching: nobody is in "Jogar", so the next battle is all bots, a 3 × 3 × 3.
+Pressing "Jogar" puts her in it, and the countdown starts over. The controls card is on the right.*
+
+Playing needs a keyboard; on a phone you can watch (the arena fits the screen, and the session's replays play one
+after another, like a feed). The interface text is in Portuguese for now.
+
+## The game's world (unfinished, paused)
+
+The rest of this section describes the **RTS world**, where the project started. It exists and runs on a local
+machine, against bots or with friends, but its gameplay is not well defined yet and it is paused: whether it goes on
+is decided at the current playtest's checkpoint. The **battles and the kits** described here are the same in the
+combat mode.
 
 ![A Blue team's view at the start of a match: the core, a first road and a few creeps, surrounded by the black of what the team has never seen](img/overview/world-start.png)
 
@@ -26,15 +88,13 @@ decide who wins each clash.
 work, matéria deposits (green hexagons) and a cristal deposit (the purple diamond at the top). Everything the team
 has never seen is black.*
 
-## The game
-
 ### A world that does not wait for you
 
 A **match** is one persistent **world**: a map generated from a number (the **seed**), mirrored so both teams get
 equivalent conditions, with jungle, rocks that block sight, a river and a few fords to cross it. The long-term design
 target is a match that lasts **days** (three, for now), where you check in a few times a day, like a garden that keeps
-growing while you are away. For the first playtest with friends the default world is a shorter one that lasts **about
-two real hours** (16 world hours at ×8); the three-day world stays as a separate set of numbers.
+growing while you are away. For now the default world is a shorter one that lasts **about two real hours** (16 world
+hours at ×8); the three-day world stays as a separate set of numbers.
 
 The world runs on its own clock, which ticks once per world second. A **multiplier** (written **×N**) says how much
 faster than real time the clock runs: at ×6, a world hour goes by in ten real minutes; at ×2000, a whole three-day
@@ -217,8 +277,8 @@ red box) near the Blue base, wanderers by the fords. The timeline at the top jum
 
 ### How a match ends
 
-The long-term goal is that **destroying the enemy core wins**. Until buildings can be attacked (the siege, planned
-after the first playtest), a match has a **minimal end**: a team with no creep alive, nothing in production and not
+The long-term goal is that **destroying the enemy core wins**. Until buildings can be attacked (the siege, if the
+RTS world goes on), a match has a **minimal end**: a team with no creep alive, nothing in production and not
 enough stock for a new creep is **eliminated**; a team may **concede** after the first quarter of an hour (with two or
 more humans, by a short vote); the bot concedes when it has no chance; and when the clock runs out, the teams still in
 the match **draw**. An **end screen** then sums up the match (the result and how it came, each team's creeps born and
@@ -240,7 +300,7 @@ flowchart LR
 Combat is designed in a separate page, the **battle lab**, before it reaches the world. There you set up a battle by
 hand (arena, sides, shapes, AI difficulty), switch each kit move on or off, watch the AI fight or take over any creep,
 and add fake network delay to feel how the game plays over the internet. It is where new combat ideas are tested and
-tuned: every kit move above was played there at a checkpoint before it reached the world.
+tuned: every kit move above was played there at a checkpoint before it reached the world and the combat mode.
 
 ![The battle lab: an arena with rock walls, five creeps from three sides fighting, a triangle's riposte, the participants' HP on the right and the events list](img/overview/lab.png)
 
@@ -270,17 +330,18 @@ Each milestone is cut into **slices** (pieces of work with a letter). Inside M2:
 | **K · The DNA kits** | A move per shape on Space, and the dodge ([above](#every-shape-has-its-own-moves-the-kits)) | ✅ Done |
 | **K+ · The arcane duelist** | The triangle redone as a melee duelist (wind-up, parry, riposte, shadow step), the backstab for everyone, the square's straight charge | ✅ Done |
 | **R · Rebalance and pace** | A two-hour match, wanderers early, smarter bots with three difficulties, "follow" an ally, help allies in a fight, a red sign over a creep with hostile intent, a pause in battle; the AI's attacking dodge | ✅ Done |
-| **G · Groups and formations** | Squads that follow the creep you play, in formation (below) | Designed, next |
-| **P · The friends' playtest** | Friends joining over the internet, several humans per team and per battle | After R and G |
-| **E · Siege and repair** | Attacking the core and the roads; paid repair; victory by destroying the core | After P |
-| **T · More teams** | Worlds of up to four teams | After P, competing with E |
+| **V · The combat mode** | Rooms of battles with no world, joined by a link, run by an admin; spectators, training, the score and the session's replays ([above](#the-combat-mode)) | ✅ Done |
+| **P · The friends' playtest** | The combat mode played over the internet: friends through a tunnel to the owner's machine, and the open room for anyone with the link; latency measured, a questionnaire | 🟡 In progress |
+| **G · Groups and formations** | Squads that follow the creep you play, in formation (below) | Designed, paused until P's checkpoint |
+| **E · Siege and repair** | Attacking the core and the roads; paid repair; victory by destroying the core | If the RTS world goes on |
+| **T · More teams** | Worlds of up to four teams | If the RTS world goes on, competing with E |
 
-### Planned: squads and formations (slice G)
+### Designed, paused: squads and formations (slice G)
 
-Today you control one creep at a time. Slice G lets a player gather a **squad**: the creep you play (the **embodied**
-creep, shown to everyone with a glow and your name) leads, and the others follow it in formation (squares in front,
-triangles in the middle and on the flanks, circles behind). A panel lists the squad, numbered so keys 1 to 9 pick a
-member, and simple orders (follow, hold, attack a target, fall back) work in the world and in battle.
+In the world, today you control one creep at a time. Slice G lets a player gather a **squad**: the creep you play (the
+**embodied** creep, shown to everyone with a glow and your name) leads, and the others follow it in formation (squares
+in front, triangles in the middle and on the flanks, circles behind). A panel lists the squad, numbered so keys 1 to 9
+pick a member, and simple orders (follow, hold, attack a target, fall back) work in the world and in battle.
 
 ![Mock-up of a squad on the map: Ana's glowing triangle leads six creeps in formation, all marked with her star symbol; an Orange bot squad with a red sword sign chases a loaded Blue creep; a numbered squad panel on the right](img/overview/mockup-squads.svg)
 
@@ -288,9 +349,9 @@ member, and simple orders (follow, hold, attack a target, fall back) work in the
 symbol but no glow, since no human plays it. Its leader carries the red sword of a hostile intent (already in the
 game since slice R), with a red line to the Blue creep it is chasing.*
 
-### Later: the siege (slice E)
+### If the world goes on: the siege (slice E)
 
-Siege and repair have not been designed yet; they get their own design round after the first playtest. What is
+Siege and repair have not been designed yet; they get their own design round if the RTS world goes on. What is
 already decided: the **core**, finished **roads** and roads **under construction** will have HP and can be destroyed,
 and lost HP only comes back through **paid repair**. A proposal on the table is that destroying a core should be a
 process of hours, not an instant, so no team loses while asleep.
@@ -305,24 +366,38 @@ The design documents keep a **Parked** list of the owner's ideas with no milesto
 skills, neutral tribes to befriend, bosses, trees to climb for ambushes, team votes and taxes, a world that ends in an
 apocalypse, chat with console commands. They give a direction, not a promise.
 
+## Where it might go
+
+The combat mode is an experiment, and the game may evolve in another direction. What stays is the idea: **a
+multiplayer browser game made only of geometric shapes**. The gameplay may change: other variants of the combat mode,
+perhaps other modes besides it, and the RTS world above may or may not go on; that is decided at the friends'
+playtest's checkpoint ([roadmap](ROADMAP.md)). Nothing outside the *Decided* items of the [GDD](gdd/README.md) is a
+commitment: the slices above after P, the mock-ups and the parked ideas are a direction the owner may change.
+
 ## Under the hood, in plain words
 
-The interesting engineering is not the graphics (it is all SVG shapes) but a world that runs for days, can be
-replayed exactly, and never shows a team what it should not see.
+The interesting engineering is not the graphics (it is all SVG shapes) but simulations that can be replayed exactly:
+real-time battles that several humans play over the internet, and a world that runs for days and never shows a team
+what it should not see.
 
 ```mermaid
 flowchart LR
     subgraph Browser
+        RC["Combat room client<br/>(lobby, room, battle, session)"]
         UI["World client<br/>(map, panels, battle screen)"]
         LAB["Battle lab"]
     end
     subgraph Server["Game server (Node)"]
+        RH["Room host"] --> BAT["Battle simulation<br/>(packages/battle)"]
         WH["World host"] --> SIM["World simulation<br/>(packages/sim)"]
         WH --> J["Junction<br/>(packages/junction)"]
-        J --> BAT["Battle simulation<br/>(packages/battle)"]
-        DB[("SQLite:<br/>snapshots + command log")]
+        J --> BAT
+        DB[("SQLite:<br/>world snapshots + command logs,<br/>room sessions")]
         WH --> DB
+        RH --> DB
     end
+    RC -- "inputs" --> RH
+    RH -- "battle frames, the room" --> RC
     UI -- "commands" --> WH
     WH -- "what your team sees,<br/>only the changes" --> UI
     LAB -- "runs a battle<br/>in the browser" --> BAT
@@ -332,24 +407,28 @@ flowchart LR
 
 - **Two simulations.** The world (`sim`) and the battle (`battle`) are separate programs with separate clocks: the
   world ticks once per second, a battle 20 times per second. A third piece, the **junction**, runs battles next to the
-  world and passes the results back.
+  world and passes the results back. The combat mode's **room host** drives the battle simulation directly, with no
+  world ([ADR-0011](adr/0011-combat-rooms.md)).
 - **Deterministic.** Given the same starting seed and the same list of commands, the simulations always produce
   exactly the same result, on any machine and any browser engine. To guarantee it, they use whole numbers only (no
   floating point, no randomness except a seeded generator), and the linter forbids anything that could differ between
   machines.
 - **A replay is a seed plus a list of commands.** A whole three-day world between bots fits in a small file.
   The server stores periodic **snapshots** and the **command log** in SQLite, so after a crash it rebuilds the world
-  exactly where it was.
-- **The server is the authority.** Browsers only send commands ("move here", "dominate this creep"); the server
-  checks them, runs the simulation and sends each team a **view**: only what that team sees, and only what changed
+  exactly where it was. A combat room records each battle's setup and inputs the same way: every battle of a session
+  replays to its hash, and a room reopens from its link after a restart.
+- **The server is the authority.** Browsers only send commands ("move here", "dominate this creep") or a battle's
+  key presses; the server checks them and runs the simulation. In a room, it streams each battle's frames to every
+  player and spectator. In the world, it sends each team a **view**: only what that team sees, and only what changed
   since the last message (a **delta**), about 200 bytes per second per player at normal speed.
 - **Network delay.** In a fast battle, a round trip to the server takes time. **Client prediction** means your
   browser draws your own creep moving right away, before the server confirms it, to hide that delay. It exists as an
-  experiment in the lab; whether the game needs it will be decided by measuring a real internet playtest.
+  experiment in the lab; whether the game needs it is decided by the round trips measured in every battle of the
+  playtest over the internet.
 - **Bots and a headless harness.** The command line tool (`geo`) plays whole worlds bot against bot in seconds,
   runs thousands of AI battles across many seeds, and reports wins, durations and balance, so numbers are tuned with
   data before anyone plays. A **soak test** kills the server several times during a whole world and checks that every
-  player ends with exactly the server's view.
+  player ends with exactly the server's view; another puts rooms of eight players and spectators under load.
 - **Stack:** TypeScript on Node 26 (Node runs it directly), Preact with signals and SVG in the browser, Vite, `ws`
   for WebSocket, `better-sqlite3`, zod, Vitest (thousands of tests) and Playwright for screenshots.
 
@@ -359,9 +438,9 @@ flowchart LR
 | `packages/battle` | The battle simulation and its AI |
 | `packages/junction` | Runs battles next to the world and returns their results |
 | `packages/protocol` | The messages between browser and server |
-| `apps/server` | The game server: worlds, players, persistence, WebSocket |
-| `apps/client` | The browser game, the replay viewer and the battle lab |
-| `apps/cli` | `geo`: headless worlds, battle sweeps, determinism and network checks |
+| `apps/server` | The game server: worlds, combat rooms, players, persistence, WebSocket |
+| `apps/client` | The browser game (lobby, combat rooms, the world), the replay viewers and the battle lab |
+| `apps/cli` | `geo`: headless worlds, battle sweeps, determinism and network checks, a room session's report |
 | `params/` | Every balancing number (costs, speeds, HP), as data |
 | `docs/` | Design, decisions, specs, playtests and status |
 | `scripts/capture/` | The tools that took the screenshots and the clips on this page |
@@ -389,7 +468,7 @@ report. Work moves through explicit gates, and nothing becomes a rule of the gam
 | Term | In plain words |
 |---|---|
 | **M0, M1, M1.5, M2** | Milestones: the big steps of the [roadmap](ROADMAP.md). M2, "the ambush", is the current one |
-| **Slice** (A, B, D, R, E-min, K, K+, G, P, E, T) | A piece of a milestone, named by a letter (see the table above) |
+| **Slice** (A, B, D, R, E-min, K, K+, V, P, G, E, T) | A piece of a milestone, named by a letter (see the table above) |
 | **Phase** (F1, F2…) | A step inside a slice, one git branch each. "R F3" is phase 3 of slice R |
 | **Spec / plan / tasks** | The three documents of a slice: what, how, and the steps |
 | **GDD** | Game design document: the rules of the game, one file per system |
@@ -414,7 +493,7 @@ report. Work moves through explicit gates, and nothing becomes a rule of the gam
 | **Creep** | Any unit of a team |
 | **DNA** | A creep's innate shape: square, triangle or circle |
 | **Dominate / release** | Take direct control of one creep / give it back to its rules |
-| **Embodied creep, squad** | The creep a player plays, and the creeps following it (slice G, planned) |
+| **Embodied creep, squad** | The creep a player plays, and the creeps following it (slice G, paused) |
 | **Autopilot, rules, preset** | A creep's `condition → action` list; a preset is a ready-made list |
 | **Stance** | The autopilot rules for encounters: when to pay, fight or flee |
 | **Strategist, bot** | The computer player that runs a whole team |
@@ -425,6 +504,11 @@ report. Work moves through explicit gates, and nothing becomes a rule of the gam
 | **Wanderers** | Hostile neutral creeps that hunt loaded creeps |
 | **Chronicle** | The story of the match, told in sentences |
 | **Battle lab** | The page where combat is tried on its own (`npm run lab`) |
+| **Combat mode, room** | Battles with no world: a room joined by a link, its battles one after another (slice V) |
+| **Admin** | The player who builds a room's battles; the role passes to someone else if they leave |
+| **Spectator** | Someone in a room who watches instead of playing ("Assistir") |
+| **Open room** | A room the server runs by itself for a public playtest: it starts its battles and fills places with bots |
+| **Session** | Every battle of a room, recorded: replays, standouts, best moments, downloadable as a file |
 | **Kit** | A shape's moves in battle, on the Space key, plus the dodge |
 | **Wind-up, parry, riposte, shadow step, backstab** | Kit words: the warning before a blow; the triangle's block on a quick press, its counterattack, its jump behind the target; a hit from behind, for double damage |
 | **Sweep, matrix** | Many simulated worlds or battles over many seeds, to measure balance |
@@ -439,15 +523,30 @@ You need Node 26 (`nvm use` picks it from `.nvmrc`).
 
 ```bash
 npm install
-npm run dev:multi -- --clients 1 --bot   # a world against the bot, one browser tab
+npm run dev:combat -- --clients 3        # a combat room, one browser tab per player
 npm run lab                              # the battle lab
-npm run geo -- sim --seed 42 --days 3    # a whole bot-vs-bot world, report in runs/
+npm run dev:multi -- --clients 1 --bot   # a world against the bot, one browser tab
+npm run geo -- sim --seed 42             # a whole bot-vs-bot world, report in runs/
 npm run capture                          # retake the screenshots of this page, into runs/
 npm run capture:kits                     # retake the kit clips (needs ffmpeg), into runs/
 ```
 
-The game's interface is in Portuguese for now ("Núcleo" is the core, "Dominar" is dominate, "Crônica" is the
-chronicle); everything in the repository is in English. More commands are in [CLAUDE.md](../CLAUDE.md).
+`dev:combat` builds the client, starts a server and opens a tab per player ("Admin", "Jogador 2", "Jogador 3"); a
+room can also be created from the lobby at `http://localhost:8080` after `npm run build` and `npm run server`. The
+game's interface is in Portuguese for now ("Jogar" is play, "Assistir" is watch, "Núcleo" is the core, "Dominar" is
+dominate); everything in the repository is in English. More commands are in [CLAUDE.md](../CLAUDE.md).
+
+## How to help
+
+geometrix is open source under the [GNU AGPL v3.0 or later](../LICENSE), and contributions are welcome:
+
+- **Play** when a playtest link is posted, and say what was fun or confusing. Issues with impressions, ideas and
+  questions about the architecture are welcome.
+- **Code.** Start from the [status dashboard](dashboard/current-status.md); the conventions are in
+  [CLAUDE.md](../CLAUDE.md), and the workflow with AI agents in the [harness guide](HARNESS.md). `npm run check` (types,
+  lint, format and tests) must be green.
+- **Hosting.** Today the game runs on the owner's machine through a tunnel. If it reaches an MVP, it will need a real
+  server; if you can help host it, open an issue.
 
 ## Where to go next
 

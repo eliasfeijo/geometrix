@@ -46,7 +46,9 @@
 4. **Session findings** for the specs that touch them: extortion against the bot is almost free (R's strategist); the
    battle AI is predictable in the corridors (GDD 06, parked); a wanderer cannot be selected with a left click (no
    inspector for it); the soak's server process grows from about 150 MB to 210–256 MB within a run (RSS, not
-   investigated).
+   investigated); `npm run capture`'s `room-battle` scene times out at the training step (2026-12-04, the README
+   refresh: no "Treinar" button within 30 s after the battle; probably the 45 s result, which was 8 s when the script
+   was written); the room, battle and result shots before it work.
 5. **To validate in P:** the interpretations of the junction F4 (1–9), F5 (1–14) and F7 (1–4) records, J6 (two
    humans in one battle, a teammate watching, a third creep joining), and R's F1 record (1–9, the harness's readings
    of the §7 targets).

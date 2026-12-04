@@ -1,99 +1,120 @@
 # geometrix
 
-**A persistent multiplayer strategy game for the browser, drawn only with geometry.** Your creeps haul wealth across
-a fogged jungle for days, even while you sleep. On the way, someone may stop them and ask for a toll, and the fight
-that follows is played in real time.
+**A multiplayer browser game made only of geometric shapes.** Today that means real-time arena battles between
+squares, triangles and circles, played in the browser by a link, with friends, strangers or bots.
 
 [Overview](docs/OVERVIEW.md) ([pt-br](docs/OVERVIEW.pt-br.md)) · [Current status](docs/dashboard/current-status.md) ·
 [Roadmap](docs/ROADMAP.md)
 
+![A 3 × 3 battle in a combat room: two humans and a bot on the blue side against three bots, the participants and their HP on the right, the player's kit and the events](docs/img/overview/room-battle.png)
+
+> **Pre-alpha, and experimental.** What you can play today is the **combat mode**: an experimental version, being
+> playtested now. The game started as a persistent RTS world, which exists but is unfinished and paused (below).
+
+## Play it today: the combat mode
+
+A **room** is joined by a link. Its admin builds each battle as they like: 2 to 4 sides, each place a human or a bot
+(easy, normal or hard), with shortcuts for the usual formats (1×1, 3×3, 5×5 and three-sided 1×1×1, 3×3×3, 5×5×5) and
+an arena made for each. Every player picks their shape. There is no economy and no escape: the last side standing
+wins, and a battle with no damage for 30 seconds ends in a draw.
+
+Each shape has a **kit**: its moves on one key, Space (a tap attacks, a hold fills a bar).
+
+| Shape | Plays like | Its moves |
+|---|---|---|
+| ■ Square | A slow, sturdy melee tank | A heavy blow on the cell in front; a charged strike that stuns; a straight charge that catches runners |
+| ▲ Triangle | A demanding duelist | A quick blow; a parry just before a hit lands, then a riposte; shots caught and sent back; the shadow step behind its target; a guard |
+| ● Circle | A fast, fragile marksman | Projectiles that can be dodged; a fan of three whose reach grows with the bar |
+
+Everyone **dodges** (tap a direction twice), and a hit from behind is a **backstab**, for double damage. The bots use
+the same moves.
+
+![The triangle parries a square's blows three times, answering each with a riposte, then steps behind the square and strikes its back](docs/img/overview/kit-triangle-combo.gif)
+
+Around the battles:
+
+- **Spectators.** Whoever enters during a battle watches it; anyone switches between "Jogar" (play) and "Assistir"
+  (watch). A controls card is in the room and on the battle screen, and "Treinar" opens a private 1×1 against an easy
+  bot.
+- **A score and a session.** The room adds up wins, kills and deaths per player. Every battle is recorded: the
+  session shows them as cards with a replay, the battles that stood out (a triple kill, a lone winner at low HP) and
+  each battle's best moments.
+- **The open room.** A room that runs by itself all day, for a public playtest: it starts the next battle on its own
+  (a banner counts it down), fills empty places with bots, alternates "every human together against bots" with
+  "humans against each other", and gives each player the next shape in turn unless they opt out.
+
+![The open room between battles: the banner "Próxima batalha em 15 s", the next battle of bots, the Jogar and Assistir buttons and the controls card](docs/img/overview/open-room.png)
+
+Playing needs a keyboard; on a phone you can watch. The interface text is in Portuguese for now.
+
+## Where it might go
+
+The combat mode is an experiment, and the game may evolve in another direction. What stays is the idea: **a
+multiplayer browser game made only of geometric shapes**. The gameplay may change: other variants of the combat mode,
+perhaps other modes besides it, and the RTS world may or may not go on. That last question is decided at the current
+playtest's checkpoint ([roadmap](docs/ROADMAP.md)). Nothing outside the *Decided* items of the
+[game design document](docs/gdd/README.md) is a commitment.
+
+## The unfinished RTS world
+
+The project began as a **persistent strategy world**, and that world exists and runs locally, against bots or with
+friends. Two teams share a fogged jungle split by a river. Creeps gather matéria and cristal and haul them home one bag
+at a time, following autopilot rules (`condition → action`) while you are away. An enemy may stop a loaded creep and
+demand a toll, and a refusal opens the same real-time battle, played by any human on the team or by the AI. A team is
+eliminated, concedes or draws at the clock, and every world can be replayed. It is **paused**: its gameplay is not
+well defined yet, and whether it goes on is the checkpoint's call. The [overview](docs/OVERVIEW.md) describes it in
+full.
+
 ![A world on day 3: the blue team's roads, creeps and core, with the river and its fords in the middle](docs/img/world-day3.png)
 
-> **Pre-alpha.** The world, the economy, the autopilot, the fog of war and roadside encounters are playable locally,
-> against bots or with friends on the same machine. Real-time battles are playable in a separate battle lab. Joining
-> the two is the milestone being built now; after it comes the first playtest with friends over the internet.
-
-## Why it might be your kind of game
-
-- **The world keeps going without you.** A match lasts days (three, for now). When you log off, your creeps keep
-  working by the rules you left them: an ordered list of `condition → action`, like the gambits of Final Fantasy XII.
-  "Deliver when full; gather cristal; explore while you know no cristal; otherwise go home."
-- **Wealth is physical.** Matéria and cristal sit somewhere on the map and must be carried home, one bag at a time. A
-  loaded creep is slower, and it is a target. Roads are built cell by cell, and they are neutral: the enemy walks on
-  yours too.
-- **Ambush, extortion, flight.** An enemy creep can approach yours and attack, or demand a toll. Pay and walk away with
-  a safe-conduct, refuse and fight, or drop the bag and run. Your autopilot rules decide when nobody is watching.
-- **Battles you can play.** A fight opens a small grid arena: four facing directions, a square that blocks the way and
-  hits the cell in front, triangles and circles that shoot projectiles you can dodge, and an escape through the border.
-  With no human around, the same simulation runs headless, decided by the gambits AI.
-- **Stories, not spreadsheets.** Creeps have names and die for good. A chronicle narrates what happened: the toll paid
-  at the ford, the scout that never came back.
-- **Any creep can be the hero.** There is no fixed hero: take direct control of any creep on your team, play it, then
-  release it back to its autopilot.
-- **Fog of war, enforced by the server.** Each team only ever receives what it sees and remembers.
-- **Shape is meaning.** A square is a slow, sturdy hauler; a circle is a fast, far-sighted scout; a triangle sits in
-  between. No art pipeline, just geometry.
-
-![The start of a match: the core, a first road and two cristal haulers, surrounded by the black of the never-seen](docs/img/world-fog-start.png)
-
-## What you can play today
-
-- A procedurally generated map, mirrored for both teams, with a river, a few fords and rocks that block sight.
-- Gathering, hauling and delivering matéria and cristal; building roads; producing creeps; a cargo upgrade.
-- An autopilot editor with presets (gatherer, scout, road builder, raider), and direct control of one creep at a time.
-- Fog of war in three states (never seen, remembered, in sight), with the team's memory of what it has seen.
-- Encounters between creeps (attack, extort, pay, refuse, flee), HP, death, spoils and a chronicle. The fight in the
-  world is still a throwaway roll.
-- **The battle lab** (`npm run lab`): set up a battle of 2 to 4 sides, dominate a creep against the AI, and feel the
-  combat under simulated latency.
-- Bots that play a whole match by the same rules, and an in-browser replay of any finished world.
-
-## What comes next
-
-| Milestone | Question it answers | Status |
-|---|---|---|
-| **M1 · The wealth cycle** | Is gathering, hauling and investing interesting on its own? | ✅ Done |
-| **M1.5 · The fog** | Does hiding information create decisions without making the map unreadable? | ✅ Done |
-| **M2 · The ambush** | Can a fight change the course of the world without dominating the game? | 🟡 The encounter ✅ and the battle lab ✅; next, the junction (the encounter opens a real-time battle), then a playtest with friends |
-
 ## Under the hood
-
-The interesting engineering is not the graphics but a world that runs for days and can be replayed exactly:
 
 - **Two deterministic simulations** (`packages/sim` for the world, `packages/battle` for combat; TypeScript, no
   runtime dependencies) run on the server, in a headless CLI and in the browser. Integer math only: positions in
   cells, speeds in per-mille, no `Math.random`, no floating-point literals. The linter enforces it.
-- **Replay = seed + command log.** A three-day bot-vs-bot world logs about 90 commands. Replays give the same state
-  hash in V8 (Chromium) and JavaScriptCore (WebKit).
-- **Server-authoritative, per-team view deltas** over WebSocket: about 200 bytes per second per client at real speed,
-  numbered, checked by hash and resumable after a drop.
-- **SQLite with snapshots and a command log.** A soak test kills the server with `kill -9` five times during a whole
-  world and checks that every client ends with the server's exact view.
-- **A headless harness** runs three days of world in about 13 seconds, and 9,200 AI battles in under a minute, so
-  balance is tuned with data from many seeds before anyone plays.
-- **Stack:** Node 26, TypeScript, Preact + signals with SVG, Vite, `ws`, `better-sqlite3`, zod, Vitest. About 2,700
-  tests.
+- **Replay = seed + command log.** A world, or any battle of a combat room's session, replays to the same state hash;
+  world replays match in V8 (Chromium) and JavaScriptCore (WebKit).
+- **Server-authoritative.** Battles run on the server at 20 ticks per second and stream to every player and
+  spectator over WebSocket, with each player's round trip measured in every battle. In the world, each team receives
+  only what it sees, as small numbered deltas checked by hash.
+- **SQLite** keeps the worlds (snapshots and command logs) and the rooms' sessions; a room reopens from its link after
+  a restart.
+- **A headless harness** plays whole bot-vs-bot worlds in seconds, runs thousands of AI battles across seeds for
+  balance, and soak-tests the server (rooms under load; a world killed with `kill -9` and resumed).
+- **Stack:** Node 26, TypeScript, Preact + signals with SVG, Vite, `ws`, `better-sqlite3`, zod, Vitest (about 3,750
+  tests), Playwright.
 
-## Quick start
+## Run it locally
 
 ```bash
 nvm use                                  # Node 26
 npm install
-npm run dev:multi -- --clients 2         # builds, starts a server and opens one tab per player
-npm run lab                              # the battle lab
-npm run geo -- sim --seed 42 --days 3    # a whole bot-vs-bot world, with a report in runs/
+npm run dev:combat -- --clients 3        # builds, starts a server and a combat room, one tab per player
+npm run lab                              # the battle lab: set up any battle and play it against the AI
+npm run dev:multi -- --clients 1 --bot   # the RTS world against the bot
 npm run check                            # typecheck, lint, format and tests (what CI runs)
 ```
 
-More commands (server, replay, network, battle and soak tests) are listed in [CLAUDE.md](CLAUDE.md).
+More commands (server, replay, network, battle sweeps and soak tests) are listed in [CLAUDE.md](CLAUDE.md).
+
+## How to help
+
+Contributions are welcome. The project is open source (below) and early, so the most useful things right now are:
+
+- **Play** when a playtest link is posted, and say what was fun or confusing. Issues with impressions, ideas and
+  questions about the architecture are welcome.
+- **Code.** Start from the [overview](docs/OVERVIEW.md) and the [status dashboard](docs/dashboard/current-status.md);
+  the conventions are in [CLAUDE.md](CLAUDE.md), and the workflow with AI agents in the
+  [harness guide](docs/HARNESS.md). `npm run check` must be green.
+- **Hosting.** Today the game runs on the owner's machine through a tunnel. If it reaches an MVP, it will need a real
+  server; if you can help host it, open an issue.
 
 ## How it is built
 
 Design and code move through explicit gates: pillars and a game design document, then a spec, a plan and tasks for
 each slice, with the owner approving every step, architecture decisions recorded as ADRs, and small phases merged one
 at a time. Development is done with [Claude Code](https://claude.com/claude-code): the owner decides the design and
-approves each gate, and the workflow lives in [`CLAUDE.md`](CLAUDE.md) and `.claude/skills/`. To work on it with
-AI agents (Claude Code, opencode, Kilo), see the [harness guide](docs/HARNESS.md).
+approves each gate, and the workflow lives in [`CLAUDE.md`](CLAUDE.md) and `.claude/skills/`.
 
 | To… | Read |
 |---|---|
@@ -106,12 +127,7 @@ AI agents (Claude Code, opencode, Kilo), see the [harness guide](docs/HARNESS.md
 
 The game's interface text is in Portuguese for now; everything else in the repository is in English.
 
-## Contributing
-
-The project is early and the design moves fast. Issues and discussions are welcome: ideas, playtest impressions and
-questions about the architecture are the most useful right now.
-
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE). You can play, study, modify and host the game; if you run a
-modified version for others over a network, you must offer them its source code.
+[GNU Affero General Public License v3.0 or later](LICENSE). You can play, study, modify and host the game; if you run
+a modified version for others over a network, you must offer them its source code.
