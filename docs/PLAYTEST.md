@@ -5,8 +5,9 @@ lab groups 1–6 and 8) are done; their scripts are summarized below, and their 
 `tasks.md`. The junction groups J1–J5 were played freely at slice D's checkpoint C2 (2026-11-25; J6 left to P).
 The rebalance groups (checkpoint C3) were played on 2026-11-28 (R4 and R5 skipped by the owner; findings in R's
 [F7 record](specs/m2-rebalance/tasks.md)).
-**Pending:** the combat mode's V2 (after F7) and lab group 7 (the movement options).
-**Next:** the friends' playtest (slice P, [ROADMAP](ROADMAP.md)), whose script is written in P's spec.
+The combat mode's V1 and V2 were played on 2026-12-03 ([records](specs/m2-combat-mode/tasks.md)).
+**Pending:** lab group 7 (the movement options).
+**Next:** the friends' playtest (slice P, [ROADMAP](ROADMAP.md)): [setup and groups P-0 to P-6](#the-friends-playtest-checkpoint-p).
 
 The game's interface is in Portuguese; the labels below are quoted as they appear on screen, with a gloss.
 
@@ -823,6 +824,168 @@ Q2 The timeline's marks: readable?
 Q3 The end (the table in the arena's place) and "replay confere": anything missing?
 Q4 Is anything in these screens needed before the friends (P)?
 ```
+
+## The friends' playtest (checkpoint P)
+
+Slice P ([spec](specs/m2-friends-playtest/spec.md), [tasks](specs/m2-friends-playtest/tasks.md)): friends play the
+**combat mode only**, on the owner's machine through a free tunnel, talking on **Discord**. It asks the spec's four
+questions again with real people over a real network: is the battle fun between humans, can a newcomer learn it in
+minutes, does the network hold it (each player's RTT against what they say; it decides client prediction, spec D12),
+and can the owner run the session alone. About **2 hours**; at the end every friend fills in the game's questionnaire.
+
+The groups below are **outlines**: on the day the agent sends **one group per message**, re-planned from the earlier
+ones and from how many friends came (spec D7). Battle formats assume 3 to 7 friends; bots fill the empty places.
+
+### Setup (owner)
+
+**Once, before the day:** `cloudflared` for Linux amd64 (Cloudflare's GitHub releases) in `~/bin`, and the pre-flight
+done (P's F2: the agent's soak through the tunnel, the phone check below).
+
+**30 minutes before**, in WSL, from the integration checkout on an up-to-date `main`:
+
+```sh
+cd /mnt/c/Users/Elias/workspace/geometrix && npm run build
+mkdir -p ~/geo-p && GEO_DB=~/geo-p/p.db npm run server   # terminal 1: a new database, P's room alone in the lobby
+~/bin/cloudflared tunnel --url http://localhost:8080      # terminal 2: prints https://<random>.trycloudflare.com
+```
+
+Then, in order:
+
+1. **Nothing else uploading** on the machine or the home network: cloud backups and syncs paused, no Discord screen
+   share (voice only), no sweeps, lanes or `dev:*` running. A full upload raised the ping to 150 ms in the owner's
+   speed test (spec §5.1), and every friend's RTT with it.
+2. **The machine stays awake:** Windows' "Screen and sleep" set to never while plugged in (or
+   `powercfg /change standby-timeout-ac 0` in PowerShell, and back afterwards). Both terminals stay open.
+3. **Your own tab on `http://localhost:8080`** (it does not cross the tunnel): "Modo combate", "Nome da sala"
+   **Playtest 1** (its address becomes `?room=playtest-1`), "Criar sala", your name.
+4. **The phone check** (spec D6b): on a phone **on mobile data** (Wi-Fi off), open
+   `https://<random>.trycloudflare.com/?room=playtest-1`, type a name, stay on "Assistir". Start a 1×1 against a bot
+   from your tab and play it; the phone watches it, and its RTT shows next to its name in "Na sala". Then the phone
+   leaves.
+5. **The link for the friends** is the tunnel's address with the room: `https://<random>.trycloudflare.com/?room=playtest-1`.
+   **Not** what "copiar link" gives in your tab, which is `localhost`. Post it on Discord when the session starts,
+   only there: anyone who opens the site sees every room in the lobby.
+
+**At the end:** in your tab, "Sessão" → **"Baixar sessão"** (admin only; the file lands in the browser's downloads)
+**before** stopping anything, then Ctrl+C in both terminals. Keep `~/geo-p/p.db` until the record is written. The
+agent runs `geo battle verify --log` and `geo room report` on the file (P's F4).
+
+**If the tunnel drops** (the friends' pages say disconnected, your tab does not): the battle running goes on for those
+still connected, and the others' creeps fight by their gambits. Ctrl+C `cloudflared`, start it again, and post the
+**new** address with `?room=playtest-1` on Discord. Each friend opens it and types **the same name**: the room
+remembers a browser per address, so they come back as a new player with the same name; the session and its battles
+are kept, only their score line splits (spec D2). Note the time of every restart.
+
+**The fallback, if Cloudflare fails the pre-flight** (spec §5.1): Tailscale Funnel, free with a Tailscale account,
+with a stable `https://<machine>.<tailnet>.ts.net` address. In short: install Tailscale in WSL, log in
+(`sudo tailscale up`), enable HTTPS and Funnel for the tailnet in Tailscale's admin console, then
+`sudo tailscale funnel 8080`. Not tried yet: follow Tailscale's current Funnel docs, and run the pre-flight again
+through it.
+
+### Group P-0: before (the day before, and the 30 minutes before)
+
+**The day before**, the owner sends the friends (Portuguese, edit freely):
+
+```
+Playtest do geometrix — <dia>, <hora>, uns 2h, no Discord (canal <canal>).
+
+É um jogo de batalhas no navegador, feito de formas geométricas. Vocês vão jogar
+uns contra os outros e contra bots, e no fim respondem um questionário curto.
+
+Precisa de:
+- computador com teclado (no celular não dá para jogar);
+- Chrome ou Firefox atualizado;
+- fone de ouvido, para conversar no Discord sem eco;
+- se puder, cabo em vez de Wi-Fi.
+
+Na hora eu mando o link no Discord. Abram, digitem seu nome e pronto. Usem só o
+"Modo combate" (não criem "Novo mundo"). Nada para instalar.
+```
+
+**30 minutes before:** the setup above, steps 1 to 5. **Stop** when the phone watched a battle with its RTT showing.
+
+```
+GROUP P-0
+Q1 The setup: did anything fail or need a second try (build, server, tunnel, phone)?
+Q2 The phone's RTT on mobile data: about how many ms?
+Q3 Who is coming (how many, from where, wired or Wi-Fi if known)?
+```
+
+### Group P-1: arrival and training (~15 min)
+
+Post the link. Each friend opens it, types a name; the controls card opens by itself on the first visit. Each one
+**trains** ("Treinar": a 1×1 against an easy bot) until they feel ready, while the others arrive. Watch each friend's
+RTT next to their name. **Stop** when everyone has trained at least once, or after 15 minutes.
+
+```
+GROUP P-1
+Q1 Did everyone get in? Anyone stuck (browser, link, name), and how was it solved?
+Q2 The RTTs in "Na sala": the highest you saw, and whose (J1…Jn are assigned in the record)?
+Q3 What did they ask aloud about the controls?
+```
+
+### Group P-2: together against bots (~15 min)
+
+2–3 battles with **all humans on one side** against hard bots (e.g. a 3×3 or a 5×5), each choosing their DNA. Low
+pressure, first teamwork. **Stop** after the third battle, or earlier if the group wants to fight each other.
+
+```
+GROUP P-2
+Q1 Did they win? Who carried, who struggled?
+Q2 Any stutter, jump or disconnection (and whose)?
+Q3 What did they say aloud?
+```
+
+### Group P-3: humans against humans (~30 min)
+
+Teams mixed by the owner, bots filling: a 3×3, a 5×5 and a three-side format (1×1×1 or 3×3×3). Reshuffle the teams
+each battle so nobody always loses. **Stop** after about 30 minutes or 5–6 battles.
+
+```
+GROUP P-3
+Q1 Which battle was the best and which the worst, and why?
+Q2 Balance: did one DNA or one side win too often?
+Q3 Building each battle as admin: fast enough between battles?
+```
+
+### Group P-4: the duelist (~15 min)
+
+One or two battles with **every place locked to the triangle** ("trava" on each place), then **1×1 duels between
+humans**, the winner stays and the others watch. **Stop** after everyone has dueled once, or after 15 minutes.
+
+```
+GROUP P-4
+Q1 Did the duelist's loop (parry, riposte, shadow step, backstab) happen between humans? Who managed it?
+Q2 The duels watched: were the watchers into it?
+```
+
+### Group P-5: free, and a friend as admin (~15 min)
+
+Pass the admin role to a friend ("tornar admin" next to their name), who builds the next battles as the group asks.
+Take it back at the end. **Stop** after about 15 minutes.
+
+```
+GROUP P-5
+Q1 Did the friend find how to build and start a battle without help?
+Q2 What did the group ask for?
+```
+
+### Group P-6: questionnaire and talk (~15 min)
+
+Everyone opens **"Questionário"** and sends it **before leaving** (a room left empty closes after 10 minutes, and a
+closed room refuses answers). Then 10–15 minutes of open talk on Discord, not recorded; the owner takes notes
+(spec D9). Then **"Baixar sessão"** and the server and tunnel stopped (setup, "At the end").
+
+```
+GROUP P-6
+Q1 Did everyone send the questionnaire?
+Q2 The talk: the main points, in your words.
+Q3 Tunnel restarts or terminal use during the session (when, why)?
+Q4 Where is the session file?
+```
+
+**During the whole session** the rules are not changed (spec D5: the default params, every kit on), and the owner notes
+only what the game does not record: who struggled, what was said aloud, any stutter, any restart.
 
 ## Validating the replay (owner)
 

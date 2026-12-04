@@ -23,7 +23,7 @@
       question; players by name in `runs/` (the record in the repo uses J1…Jn, D10). Tested on a small session
       fixture; run once on a V2 session file (D11)
 - [x] `params/questions.txt`: the ten questions of spec §5.3, one per line; checked in the game's form
-- [ ] [PLAYTEST](../../PLAYTEST.md): "The friends' playtest (checkpoint P)", with the setup (spec §5.1: server,
+- [x] [PLAYTEST](../../PLAYTEST.md): "The friends' playtest (checkpoint P)", with the setup (spec §5.1: server,
       tunnel, the phone check, nothing else uploading, keeping the machine awake, "Baixar sessão"), what to do if the
       tunnel drops, the fallback (Tailscale Funnel) in short, the message to the friends (P-0) in Portuguese, and the
       groups P-0 to P-6 as outlines to re-plan on the day (D7)
