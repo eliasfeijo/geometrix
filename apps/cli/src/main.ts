@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // geo: headless simulation tools (plan section 9).
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -17,8 +17,17 @@ import {
 } from "@geometrix/sim";
 import { parseBattleParams } from "@geometrix/battle";
 import { BATTLE_FILES, battleSweep, writeBattleSweep } from "./battle.ts";
-import { loadRoomParams, roomBattleParams } from "@geometrix/server/room";
+import {
+  loadRoomParams,
+  readQuestions,
+  roomBattleParams,
+} from "@geometrix/server/room";
 import { roomSweep, writeRoomSweep } from "./room-sweep.ts";
+import {
+  renderRoomReport,
+  ROOM_REPORT_FILE,
+  roomReport,
+} from "./room-report.ts";
 import {
   battleVerify,
   sessionIn,
@@ -55,6 +64,7 @@ import { verify } from "./verify.ts";
 const DEFAULT_PARAMS = new URL("../../../params/default.json", import.meta.url);
 const BATTLE_PARAMS = new URL("../../../params/battle.json", import.meta.url);
 const ROOM_PARAMS = new URL("../../../params/room.json", import.meta.url);
+const QUESTIONS = new URL("../../../params/questions.txt", import.meta.url);
 
 const USAGE = `usage: geo <command> [options]
 
@@ -151,7 +161,16 @@ commands:
              --params <file>     default params/default.json
              --battle-params <file>  default params/battle.json
              --kits <on,off>     as in battle sweep
-             --out, --id         as in sim`;
+             --out, --id         as in sim
+  room     a combat room's downloaded session (M2 friends' playtest):
+           geo room report <session.json>: each battle (format, arena,
+           length, result, the humans), each player (battles, DNAs, wins,
+           kills, deaths, kit and duelist moves, RTT per battle) and the
+           questionnaire's answers by question; writes runs/<id>/room.md
+             --questions <file>  the questions' text (default
+                                 params/questions.txt)
+             --out <dir>         runs directory (default runs)
+             --id <id>           run id (default <utc time>-room-<code>)`;
 
 export type Output = {
   log(line: string): void;
@@ -761,6 +780,55 @@ function runJunction(args: string[], out: Output): number {
   }
 }
 
+function runRoomReport(args: string[], out: Output): number {
+  const { values, positionals } = parseArgs({
+    args,
+    options: {
+      questions: { type: "string" },
+      out: { type: "string", default: "runs" },
+      id: { type: "string" },
+    },
+    allowPositionals: true,
+    strict: true,
+  });
+  if (positionals.length !== 1) {
+    throw new UsageError("geo room report takes one session file");
+  }
+  const file = positionals[0]!;
+  const session = sessionIn(readFileSync(file, "utf8"));
+  if (session === null) {
+    throw new UsageError(`not a room session file: ${file}`);
+  }
+  const questionsFile = values.questions ?? fileURLToPath(QUESTIONS);
+  if (!existsSync(questionsFile)) {
+    throw new UsageError(`no questions file: ${questionsFile}`);
+  }
+  const id =
+    values.id ?? `${runId(0).replace(/-s\d+$/, "")}-room-${session.room.code}`;
+  const dir = join(values.out, id);
+  if (existsSync(dir)) throw new UsageError(`run already exists: ${dir}`);
+  const report = roomReport(session, readQuestions(questionsFile));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, ROOM_REPORT_FILE), renderRoomReport(report));
+  out.log(
+    `geo room report ${file}: room ${session.room.code}, ` +
+      `${report.battles.length} battles, ${report.players.length} players, ` +
+      `${report.answers.length} answers`,
+  );
+  out.log(`  ${join(dir, ROOM_REPORT_FILE)}`);
+  return 0;
+}
+
+function runRoom(args: string[], out: Output): number {
+  const [sub, ...rest] = args;
+  switch (sub) {
+    case "report":
+      return runRoomReport(rest, out);
+    default:
+      throw new UsageError(`unknown room command: ${String(sub)}`);
+  }
+}
+
 /** Runs the CLI and returns the exit code: 0 ok, 1 check failed, 2 usage. */
 export function run(argv: string[], out: Output = console): number {
   const [command, ...args] = argv;
@@ -780,6 +848,8 @@ export function run(argv: string[], out: Output = console): number {
         return runBattle(args, out);
       case "junction":
         return runJunction(args, out);
+      case "room":
+        return runRoom(args, out);
       case undefined:
       case "help":
       case "--help":

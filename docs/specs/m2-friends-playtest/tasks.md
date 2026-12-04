@@ -17,7 +17,7 @@
 - [x] `soak:room --via <url>`: the server stays local on `--port`, the soak's clients (HTTP and WebSocket) go to the
       given address; the report records the address, the extensions negotiated and bytes per socket per second on the
       wire, as today (D6a). Tests for the option's parsing and the client's base address
-- [ ] `geo room report <session.json>` in `apps/cli`, writing `runs/<id>/room.md`: per battle (format, arena,
+- [x] `geo room report <session.json>` in `apps/cli`, writing `runs/<id>/room.md`: per battle (format, arena,
       duration, winner or draw, the humans and their DNAs), per player (battles, DNAs, wins, kills, deaths, the kit
       and duelist moves, RTT median and p95 per battle, trainings if the session holds them) and the answers by
       question; players by name in `runs/` (the record in the repo uses J1…Jn, D10). Tested on a small session
