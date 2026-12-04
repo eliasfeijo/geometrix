@@ -14,7 +14,7 @@
 
 ## F1 — Tools and docs (agent)
 
-- [ ] `soak:room --via <url>`: the server stays local on `--port`, the soak's clients (HTTP and WebSocket) go to the
+- [x] `soak:room --via <url>`: the server stays local on `--port`, the soak's clients (HTTP and WebSocket) go to the
       given address; the report records the address, the extensions negotiated and bytes per socket per second on the
       wire, as today (D6a). Tests for the option's parsing and the client's base address
 - [ ] `geo room report <session.json>` in `apps/cli`, writing `runs/<id>/room.md`: per battle (format, arena,

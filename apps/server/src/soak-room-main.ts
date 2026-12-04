@@ -26,9 +26,11 @@ import {
   parseSoakRoomArgs,
   passed,
   PLAYERS,
+  clientBase,
   random,
   randomInput,
   report,
+  rttReading,
   SOAK_ROOM_USAGE,
   soakForm,
   SoakRoomError,
@@ -58,7 +60,9 @@ try {
   process.exit(2);
 }
 
-const base = `http://localhost:${options.port}`;
+/** The server, here; the clients may reach it another way (--via). */
+const local = `http://localhost:${options.port}`;
+const clientAt = clientBase(options);
 const id = `soak-room-${stamp(new Date())}-s${options.seed}`;
 const outDir = resolve(options.out, id);
 const db =
@@ -89,7 +93,8 @@ for (let i = 0; i < options.rooms; i++) rooms.push(await openRoom(i));
 server.send("watch");
 await said(server, "watching", STARTUP_TIMEOUT_MS);
 console.log(
-  `${options.rooms} rooms, ${options.battles} battles each, db ${db}`,
+  `${options.rooms} rooms, ${options.battles} battles each, db ${db}, ` +
+    `clients on ${clientAt.http}`,
 );
 await Promise.all(
   rooms.map((room) =>
@@ -106,19 +111,22 @@ const dbMb = (size(db) + size(`${db}-wal`)) / 2 ** 20;
 
 // The sessions, downloaded after the battles: reading a big one stalls the
 // loop (F4's record), which is not a tick's lateness.
-const sessions = [];
+const files: RoomSessionFile[] = [];
 for (const room of rooms) {
   const res = await fetch(
-    `${base}/api/rooms/${room.code}/session?token=${room.adminToken}`,
+    `${local}/api/rooms/${room.code}/session?token=${room.adminToken}`,
   );
   if (!res.ok) {
     errors.push(`room ${room.index}: session ${res.status}`);
     continue;
   }
-  sessions.push(checkSession((await res.json()) as RoomSessionFile));
+  files.push((await res.json()) as RoomSessionFile);
 }
+const sessions = files.map(checkSession);
+const extensions: Record<string, number> = {};
 for (const room of rooms) {
   for (const client of room.clients) {
+    extensions[client.extensions] = (extensions[client.extensions] ?? 0) + 1;
     if (client.dropped !== null) drops++;
     for (const reason of client.rejects) {
       rejects[reason] = (rejects[reason] ?? 0) + 1;
@@ -127,7 +135,6 @@ for (const room of rooms) {
   }
 }
 server.send("stop");
-const sockets = rooms.flatMap((room) => room.clients);
 
 const result: SoakRoomResult = {
   id,
@@ -138,11 +145,8 @@ const result: SoakRoomResult = {
   battles,
   sessions,
   dbMb,
-  compressed: {
-    sockets: sockets.filter((c) => c.extensions.includes("permessage-deflate"))
-      .length,
-    of: sockets.length,
-  },
+  extensions,
+  rtt: rttReading(files),
   drops,
   rejects,
   errors,
@@ -174,13 +178,13 @@ async function openRoom(index: number): Promise<Room> {
   }
   const clients: SoakRoomClient[] = [];
   for (const token of tokens) {
-    const client = new SoakRoomClient({
-      base: base.replace("http", "ws"),
+    const socket = new SoakRoomClient({
+      base: clientAt.ws,
       code: created.code,
       token,
     });
-    await client.until(() => client.room !== null, "the welcome");
-    clients.push(client);
+    await socket.until(() => socket.room !== null, "the welcome");
+    clients.push(socket);
   }
   for (const [i, client] of clients.entries()) {
     await accepted(client, {
@@ -334,14 +338,14 @@ function said(
 
 async function answers(): Promise<boolean> {
   try {
-    return (await fetch(`${base}/api/worlds`)).ok;
+    return (await fetch(`${local}/api/worlds`)).ok;
   } catch {
     return false;
   }
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(base + path, {
+  const res = await fetch(clientAt.http + path, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
