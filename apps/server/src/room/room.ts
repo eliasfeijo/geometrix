@@ -25,8 +25,17 @@ import type {
 import { battleHash } from "../hash.ts";
 import type { Timers } from "../loop.ts";
 import type { RoomArena } from "./arenas.ts";
+import {
+  autoForm,
+  firstDna,
+  nextDna,
+  openFormats,
+  turnOf,
+  type OpenFormat,
+} from "./auto.ts";
 import { RoomBattle } from "./battle.ts";
 import {
+  alternateDna,
   clearScore,
   connect,
   disconnect,
@@ -37,6 +46,7 @@ import {
   join,
   kick,
   lock,
+  openAfter,
   passAdmin,
   pickDna,
   playerByToken,
@@ -76,8 +86,11 @@ export type FinishedBattle = {
   summary: BattleSummary;
 };
 
-/** A battle's end as the screens get it (the roomResult message's body). */
-export type RoomResult = Omit<RoomResultMessage, "type">;
+/**
+ * A battle's end as the screens get it: the roomResult message's body, but
+ * the time left, which the socket adds when it sends it.
+ */
+export type RoomResult = Omit<RoomResultMessage, "type" | "remainingMs">;
 
 /** Why a room closed: nobody for too long (V-8), or the server stopping. */
 export type RoomCloseReason = "empty" | "shutdown";
@@ -110,6 +123,14 @@ export class RoomHost {
   private nextTraining = 1;
   private readonly lastRtt = new Map<number, number>();
   private resultTimer: unknown = null;
+  /** When the result's time ends (P's D29), while it shows. */
+  private resultEndsAt: number | null = null;
+  /** The open room's own start (P's D15) and when it fires. */
+  private autoTimer: unknown = null;
+  private autoAt: number | null = null;
+  /** The open room's humans and battles of the form last drawn (D16, D17). */
+  private drawnFor: string | null = null;
+  private readonly formats: readonly OpenFormat[];
   private handoverTimer: unknown = null;
   private emptyTimer: unknown = null;
   private isClosed = false;
@@ -134,6 +155,7 @@ export class RoomHost {
    */
   constructor(options: RoomHostOptions) {
     this.options = options;
+    this.formats = openFormats(options.catalog);
     this.current = structuredClone(options.model);
     this.lastScored = options.lastResult ?? null;
     for (const player of this.current.players) {
@@ -235,6 +257,8 @@ export class RoomHost {
         mode: p.mode,
         connected: p.connected,
         rttMs: this.lastRtt.get(p.id) ?? null,
+        away: p.away === true,
+        alternateDna: p.keepDna !== true,
       })),
       form: structuredClone(m.form),
       params: m.params,
@@ -248,7 +272,19 @@ export class RoomHost {
         this.currentPhase === "running",
         this.options.catalog,
       ),
+      open: m.open === true,
+      autoStartMs: this.autoAt === null ? null : this.autoAt - this.now,
     };
+  }
+
+  /**
+   * The room's result time left (P's D29): while its result shows, else
+   * null.
+   */
+  resultRemaining(): number | null {
+    if (this.currentPhase !== "result" || this.resultEndsAt === null)
+      return null;
+    return Math.max(0, this.resultEndsAt - this.now);
   }
 
   // Players ------------------------------------------------------------------
@@ -379,8 +415,11 @@ export class RoomHost {
         return this.apply(passAdmin(m, player, command.to));
       case "kick":
         return this.apply(kick(m, player, command.player));
+      case "alternateDna":
+        return this.apply(alternateDna(m, player, command.on));
       case "start":
-        return this.start(player);
+        if (player !== this.current.admin) return "notAdmin";
+        return this.start();
       case "stop":
         return this.stop(player);
       case "train":
@@ -414,9 +453,15 @@ export class RoomHost {
     this.running = null;
     for (const training of this.trainings.values()) training.stop();
     this.trainings.clear();
-    for (const timer of [this.resultTimer, this.handoverTimer, this.emptyTimer])
+    for (const timer of [
+      this.resultTimer,
+      this.handoverTimer,
+      this.emptyTimer,
+      this.autoTimer,
+    ])
       if (timer !== null) this.options.timers.clearTimeout(timer);
     this.resultTimer = this.handoverTimer = this.emptyTimer = null;
+    this.autoTimer = this.autoAt = null;
     for (const listener of this.closeListeners) listener(reason);
   }
 
@@ -431,7 +476,56 @@ export class RoomHost {
   }
 
   private changed(): void {
+    this.openUpkeep();
     for (const listener of this.changeListeners) listener();
+  }
+
+  /**
+   * The open room before each roomState (P's D15-D17): the next battle's
+   * form drawn again when its humans or the turn changed (the same arena
+   * while they still fit it, a new draw after each battle), and its own start
+   * set while nothing runs and someone plays, cleared otherwise.
+   */
+  private openUpkeep(): void {
+    const { timers } = this.options;
+    const m = this.current;
+    const humans =
+      m.open === true
+        ? m.players
+            .filter((p) => p.connected && p.mode === "play" && !p.removed)
+            .map((p) => ({ player: p.id, dna: p.dna ?? firstDna(p.id) }))
+        : [];
+    if (m.open === true && humans.length > 0) {
+      const key = `${m.battles}:${humans.map((h) => h.player).join(",")}`;
+      if (key !== this.drawnFor) {
+        const sameBattle = this.drawnFor?.split(":")[0] === `${m.battles}`;
+        const form = autoForm(
+          humans,
+          turnOf(m.battles),
+          this.formats,
+          (n) => this.options.seed() % n,
+          sameBattle ? m.form.arena : null,
+        );
+        if (form !== null) this.current = { ...structuredClone(m), form };
+        this.drawnFor = key;
+      }
+    }
+    const due =
+      humans.length > 0 &&
+      this.currentPhase === "waiting" &&
+      !this.isClosed &&
+      startIssue(this.current, false, this.options.catalog) === null;
+    if (due && this.autoTimer === null) {
+      const delay = this.options.roomParams.open.startDelayMs;
+      this.autoAt = this.now + delay;
+      this.autoTimer = timers.setTimeout(() => {
+        this.autoTimer = this.autoAt = null;
+        if (this.start() !== null) this.changed();
+      }, delay);
+    } else if (!due && this.autoTimer !== null) {
+      timers.clearTimeout(this.autoTimer);
+      this.autoTimer = this.autoAt = null;
+    }
   }
 
   private apply(result: ModelResult): RoomRefusal | null {
@@ -475,11 +569,10 @@ export class RoomHost {
   }
 
   /**
-   * B-1: the admin starts the form's battle. The seated players' trainings
-   * end (T-2).
+   * B-1: the form's battle starts, by the admin's hand or the open room's
+   * own start (P's D15). The seated players' trainings end (T-2).
    */
-  private start(by: number): RoomRefusal | null {
-    if (by !== this.current.admin) return "notAdmin";
+  private start(): RoomRefusal | null {
     const issue = startIssue(
       this.current,
       this.currentPhase === "running",
@@ -508,6 +601,7 @@ export class RoomHost {
       this.options.timers.clearTimeout(this.resultTimer);
       this.resultTimer = null;
     }
+    this.resultEndsAt = null;
     this.running = battle;
     this.startedAt = this.options.isoNow();
     this.currentPhase = "running";
@@ -537,7 +631,12 @@ export class RoomHost {
   private ended(battle: RoomBattle): void {
     if (this.running !== battle) return;
     const summary = this.summaryOf(battle);
-    this.current = scoreAfter(this.current, battle.seats, scoreInput(summary));
+    this.current = openAfter(
+      scoreAfter(this.current, battle.seats, scoreInput(summary)),
+      battle.dnas,
+      battle.active,
+      nextDna,
+    );
     battle.log.finalHash = battleHash(battle.state);
     const finished: FinishedBattle = {
       n: battle.id,
@@ -548,10 +647,12 @@ export class RoomHost {
     this.currentPhase = "result";
     for (const listener of this.finishListeners) listener(finished);
     this.lastScored = { battle: battle.id, training: false, summary };
+    this.resultEndsAt = this.now + this.times.resultMs;
     this.told(this.lastScored, null);
     this.changed();
     this.resultTimer = this.options.timers.setTimeout(() => {
       this.resultTimer = null;
+      this.resultEndsAt = null;
       if (this.running !== battle) return;
       this.running = null;
       this.currentPhase = "waiting";

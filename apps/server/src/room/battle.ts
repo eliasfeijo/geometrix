@@ -25,6 +25,7 @@ import {
   type BattleState,
   type BattleView,
   type Controller,
+  type Dna,
 } from "@geometrix/battle";
 import {
   diffBattleView,
@@ -86,6 +87,10 @@ export class RoomBattle implements RealtimeTicking {
   readonly events: BattleEvent[] = [];
   /** RTT samples (ms) of each player received while the battle ran (P10). */
   readonly rtt = new Map<number, number[]>();
+  /** The players who sent any input to their participant (P's D21). */
+  readonly active = new Set<number>();
+  /** Each seated player's DNA in this battle (P's D18). */
+  readonly dnas = new Map<number, Dna>();
   readonly pause: RoomPause;
   private readonly clock: BattleClock;
   private readonly sent: BattleSent = emptyBattleSent();
@@ -115,6 +120,10 @@ export class RoomBattle implements RealtimeTicking {
       ...seat,
       participant: this.state.participants[i]!.id,
     }));
+    options.seats.forEach((seat, i) => {
+      if (seat.player !== null)
+        this.dnas.set(seat.player, this.state.participants[i]!.dna);
+    });
     this.isConnected = options.connected;
     this.clock = new BattleClock(
       this,
@@ -207,6 +216,7 @@ export class RoomBattle implements RealtimeTicking {
   input(player: number, command: BattleInputCommand): RoomRefusal | null {
     if (this.status === "ended") return "noBattle";
     if (this.participantOf(player) !== command.id) return "notYourParticipant";
+    this.active.add(player);
     if (this.pause.held) {
       if (command.type !== "intent") return null;
       this.inputs = this.inputs.filter(

@@ -30,6 +30,8 @@ export * from "./room.ts";
  * V). 13: a room's title in the room, its session and the lobby's list, the
  * name and address asked for on creating one, and their refusals (M2 V). 14:
  * the open mode's room (its config field, "kick" and its close code, the
- * open mode's HTTP refusals; M2 P, spec section 11).
+ * open mode's HTTP refusals; M2 P, spec section 11). 15: the open room's own
+ * start, "Alternar DNA", the away players and the result's remaining time
+ * (M2 P, D15, D18, D21, D29).
  */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;

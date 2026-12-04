@@ -64,6 +64,14 @@ export type RoomPlayer = {
   disconnectedAt: number | null;
   /** The admin removed them (P's D22): their token is refused for good. */
   removed?: true;
+  /**
+   * The open room's (P's D18): the DNA of their next battle (absent: their
+   * first, `firstDna`), and whether they keep it instead of alternating.
+   */
+  dna?: Dna;
+  keepDna?: true;
+  /** Sent back to watching for a battle with no input (P's D21). */
+  away?: true;
 };
 
 export type RoomModel = {
@@ -333,6 +341,7 @@ export function setMode(
   const who = playerOf(next, player);
   if (who === undefined) return "unknownPlayer";
   who.mode = mode;
+  if (mode === "play") delete who.away;
   if (mode === "watch") unseat(next, player);
   fill(next);
   return next;
@@ -350,7 +359,53 @@ export function pickDna(
   if (seat === undefined) return "notSeated";
   if (seat.at.locked) return seat.at.dna === dna ? next : "dnaLocked";
   seat.at.dna = dna as Dna;
+  // P's D18: the open room keeps the pick for the forms it draws.
+  if (next.open === true) playerOf(next, player)!.dna = dna as Dna;
   return next;
+}
+
+/**
+ * P's D18: whether a player of the open room alternates DNAs battle after
+ * battle (on, the default) or keeps the one they pick.
+ */
+export function alternateDna(
+  model: RoomModel,
+  player: number,
+  on: unknown,
+): ModelResult {
+  if (typeof on !== "boolean") return "invalidForm";
+  const next = copy(model);
+  const who = playerOf(next, player);
+  if (who === undefined) return "unknownPlayer";
+  if (on) delete who.keepDna;
+  else who.keepDna = true;
+  return next;
+}
+
+/**
+ * The open room after one of its battles (P's D18, D21): each seated player
+ * who alternates gets the next DNA; one who sent no input in the whole
+ * battle goes back to watching, marked away. Other rooms: unchanged.
+ */
+export function openAfter(
+  model: RoomModel,
+  played: ReadonlyMap<number, Dna>,
+  active: ReadonlySet<number>,
+  next: (dna: Dna) => Dna,
+): RoomModel {
+  if (model.open !== true) return model;
+  const after = copy(model);
+  for (const [player, dna] of played) {
+    const who = playerOf(after, player);
+    if (who === undefined) continue;
+    who.dna = who.keepDna === true ? dna : next(dna);
+    if (active.has(player) || who.mode !== "play") continue;
+    who.mode = "watch";
+    who.away = true;
+    unseat(after, player);
+  }
+  fill(after);
+  return after;
 }
 
 // The admin's commands -----------------------------------------------------------

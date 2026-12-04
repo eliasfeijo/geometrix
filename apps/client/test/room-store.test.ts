@@ -93,7 +93,11 @@ describe("the room's store", () => {
 
   it("keeps the room's result and a training's apart", () => {
     const { store, battle } = opened(true);
-    const result = { type: "roomResult" as const, summary: SUMMARY };
+    const result = {
+      type: "roomResult" as const,
+      summary: SUMMARY,
+      remainingMs: null,
+    };
     store.receive({ ...result, battle: 7, training: false }, 40);
     store.receive({ ...result, battle: 1, training: true }, 50);
     expect(store.result.value).toMatchObject({ battle: 7, at: 40 });
